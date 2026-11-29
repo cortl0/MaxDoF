@@ -14,10 +14,19 @@
 #include "Game/Utils/Converters.h"
 #endif
 
+//#define MaxDoF_PROFILER_MANAGER
+#ifdef MaxDoF_PROFILER_MANAGER
+#include "Common/Utils/Profiler.h"
+#endif
+
 #include "Common/Utils/SystemUtils.h"
 
 namespace MaxDoF::Common::World
 {
+#ifdef MaxDoF_PROFILER_MANAGER
+    MaxDoF::Common::Utils::Profiler profiler;
+#endif
+
     Manager::Manager()
 #ifdef MAXDOF_CLIENT_BUILD
         : mGraphics("")
@@ -55,6 +64,9 @@ namespace MaxDoF::Common::World
 
     void Manager::update(float timeSinceLast, const JPH::BodyID& shipBodyId)
     {
+#ifdef MaxDoF_PROFILER_MANAGER
+    auto tTotal = profiler.Measure("Manager::update");
+#endif
         //TODO
         mShipBodyId = shipBodyId;
         if (!mPhysics.getPhysicsSystem())
@@ -123,6 +135,11 @@ namespace MaxDoF::Common::World
             }
         }
 
+#ifdef MaxDoF_PROFILER_MANAGER
+{
+    auto tAudio = profiler.Measure("Audio");
+#endif
+
         auto forward = shipOrientation * -JPH::Vec3::sAxisZ();
         auto up = shipOrientation * JPH::Vec3::sAxisY();
         mAudioEngine.Update(
@@ -130,6 +147,11 @@ namespace MaxDoF::Common::World
             {forward.GetX(), forward.GetY(), forward.GetZ()},
             {up.GetX(), up.GetY(), up.GetZ()}
         );
+
+#ifdef MaxDoF_PROFILER_MANAGER
+}
+#endif
+
 #endif
     }
 

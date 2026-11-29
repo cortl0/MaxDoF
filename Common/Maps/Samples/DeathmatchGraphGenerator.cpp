@@ -15,7 +15,7 @@ namespace MaxDoF::Common::Maps
     void DeathmatchGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
-        const auto& nodesBaseIndex = graph.nodes.size();
+        const auto& nodeBaseIndex = graph.nodes.size();
         LevelGraphs::Tetrahedron tetrahedron;
         LevelGraphs::Triangle triangle;
         LevelGraphs::Pipe pipe;
@@ -37,7 +37,7 @@ namespace MaxDoF::Common::Maps
 
         for (std::size_t i = 0; i < 4; ++i)
         {
-            const auto& tetrahedronNode = graph.nodes[nodesBaseIndex];
+            const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices(graph,
                 graph.triangles[
                     graph.orientedTriangles[tetrahedronNode.orientedTriangleKeys[i]].triangleKey]

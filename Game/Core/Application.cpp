@@ -10,8 +10,17 @@
 #include <OgreRoot.h>
 #include <OgreWindow.h>
 
+// #define MaxDoF_PROFILER_APPLICATION
+#ifdef MaxDoF_PROFILER_APPLICATION
+#include "Common/Utils/Profiler.h"
+#endif
+
 namespace MaxDoF::Game::Core
 {
+#ifdef MaxDoF_PROFILER_APPLICATION
+    MaxDoF::Common::Utils::Profiler profiler;
+#endif
+
     Application::~Application()
     {
         shutdown();
@@ -56,6 +65,10 @@ namespace MaxDoF::Game::Core
 
     void Application::run( const Ogre::String &windowTitle, const Ogre::String &helpDescription )
     {
+#ifdef MaxDoF_PROFILER_APPLICATION
+    auto tApp = profiler.Measure("Application::run");
+#endif
+
         initialize( windowTitle, helpDescription );
 
         mTimer.reset();
@@ -69,7 +82,14 @@ namespace MaxDoF::Game::Core
             if( mQuit || mGraphicsSystem->getRenderWindow()->isClosed() )
                 break;
 
+#ifdef MaxDoF_PROFILER_APPLICATION
+{
+    auto tGame = profiler.Measure("mGame->update");
+#endif
             mGame->update( static_cast<float>( timeSinceLast ) );
+#ifdef MaxDoF_PROFILER_APPLICATION
+}
+#endif
 
             if( !mGraphicsSystem->getRoot()->renderOneFrame() )
                 break;

@@ -61,16 +61,16 @@ namespace MaxDoF::Common::Meshes
         const Types::Level::Graph::Triangle::Key& begin,
         const Types::Level::Graph::Triangle::Key& end)
     {
-        const auto& interface = graph.triangles[begin];
-        const auto& interfaceEnd = graph.triangles[end];
+        const auto& triangleBegin = graph.triangles[begin];
+        const auto& triangleEnd = graph.triangles[end];
 
         // 1. Заполняем позиции вершин для обоих торцов
         std::array<JPH::DVec3, 3> posA, rawPosB;
 
         for (int i = 0; i < 3; ++i)
         {
-            posA[i] = graph.vertices[interface.vertexKeys[i]];
-            rawPosB[i] = graph.vertices[interfaceEnd.vertexKeys[i]];
+            posA[i] = graph.vertices[triangleBegin.vertexKeys[i]];
+            rawPosB[i] = graph.vertices[triangleEnd.vertexKeys[i]];
         }
 
         if (pipeNode.inverted)
@@ -231,15 +231,15 @@ namespace MaxDoF::Common::Meshes
         // =========================================================================
         // ЭТАП 2: УНИВЕРСАЛЬНАЯ СБОРКА ЗАГЛУШЕК ДЛЯ АБСОЛЮТНО ВСЕХ УЗЛОВ ГРАФА
         // =========================================================================
-        for (const auto& orientedInterface : graph.orientedTriangles)// node.orientedInterfacesKeys)
+        for (const auto& orientedTriangle : graph.orientedTriangles)
         {
-            const auto& face = graph.triangles[orientedInterface.triangleKey];
+            const auto& triangle = graph.triangles[orientedTriangle.triangleKey];
             // Если грань официально ведет в монолитный камень — строим заглушку!
-            if (orientedInterface.type == Types::Level::Graph::OrientedTriangle::Type::cSolidRock)
+            if (orientedTriangle.type == Types::Level::Graph::OrientedTriangle::Type::cSolidRock)
             {
-                const auto& pos0 = graph.vertices[face.vertexKeys[0]];
-                const auto& pos1 = graph.vertices[face.vertexKeys[1]];
-                const auto& pos2 = graph.vertices[face.vertexKeys[2]];
+                const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
+                const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];
+                const auto& pos2 = graph.vertices[triangle.vertexKeys[2]];
 
                 // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
                 auto edge1 = pos1 - pos0;
@@ -264,7 +264,7 @@ namespace MaxDoF::Common::Meshes
                 MeshBuilder::UVVertex p1{ pos1, len1, 0.0f };
                 MeshBuilder::UVVertex p2{ pos2, u2,   v2   };
 
-                if (orientedInterface.flip)
+                if (orientedTriangle.flip)
                     AddTriangle(meshData, p0, p2, p1);
                 else
                     AddTriangle(meshData, p0, p1, p2);
