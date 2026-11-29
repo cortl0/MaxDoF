@@ -24,9 +24,21 @@ namespace MaxDoF::Game::Audio
         iplSceneCreate(mIPLContext, &sceneSettings, &mIPLScene);
 
         IPLSimulationSettings simSettings{};
-        simSettings.flags = IPL_SIMULATIONFLAGS_DIRECT;
+        simSettings.flags = static_cast<IPLSimulationFlags>(
+            IPL_SIMULATIONFLAGS_DIRECT |
+            IPL_SIMULATIONFLAGS_REFLECTIONS
+        );
+        simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
         simSettings.sceneType = IPL_SCENETYPE_DEFAULT;
         simSettings.maxNumOcclusionSamples = 16;
+        simSettings.maxNumRays = 512;
+        simSettings.numDiffuseSamples = 32;
+        simSettings.maxDuration = cMaxReflectionDuration;
+        simSettings.maxOrder = 2;
+        simSettings.maxNumSources = 64;
+        simSettings.numThreads = 8;
+        simSettings.samplingRate = cAudioSampleRate;
+        simSettings.frameSize = cAudioFrameSize;
         iplSimulatorCreate(mIPLContext, &simSettings, &mIPLSimulator);
         iplSimulatorSetScene(mIPLSimulator, mIPLScene);
     }
@@ -65,7 +77,7 @@ namespace MaxDoF::Game::Audio
 
         iplStaticMeshCreate(dyn.subScene, &meshSettings, &dyn.staticMesh);
         iplStaticMeshAdd(dyn.staticMesh, dyn.subScene);
-        iplSceneCommit(dyn.subScene); // Строим локальное дерево ОДИН раз!
+        iplSceneCommit(dyn.subScene);
 
         // 3. Создаем инстанс в основной сцене с матрицей трансформации
         IPLInstancedMeshSettings instSettings{};
@@ -102,23 +114,6 @@ namespace MaxDoF::Game::Audio
             iplStaticMeshAdd(mesh, mIPLScene);
             mIPLStaticMeshes.push_back(mesh);
         }
-    }
-
-    void AcousticWorld::ClearScene()
-    {
-        ReleaseAllMeshes();
-
-        if (mIPLScene)
-            iplSceneCommit(mIPLScene);
-
-        if (mIPLSimulator)
-            iplSimulatorCommit(mIPLSimulator);
-    }
-
-    void AcousticWorld::CommitScene()
-    {
-        iplSceneCommit(mIPLScene);
-        iplSimulatorCommit(mIPLSimulator);
     }
 
     IPLMatrix4x4 AcousticWorld::MakeIPLTransform(
@@ -201,11 +196,31 @@ namespace MaxDoF::Game::Audio
         mDynamicMeshes.clear();
     }
 
-    void AcousticWorld::RunDirectSimulation(const IPLCoordinateSpace3& listener)
+    void AcousticWorld::RunDirectSimulation(const IPLCoordinateSpace3& listener, bool needCommit)
     {
+        if (mIPLScene)
+            iplSceneCommit(mIPLScene);
+
+        if(needCommit)
+        {
+            if (mIPLSimulator)
+                iplSimulatorCommit(mIPLSimulator);
+        }
+
         IPLSimulationSharedInputs sharedInputs{};
         sharedInputs.listener = listener;
-        iplSimulatorSetSharedInputs(mIPLSimulator, IPL_SIMULATIONFLAGS_DIRECT, &sharedInputs);
+        sharedInputs.numRays = 512;
+        sharedInputs.numBounces = 2;
+        sharedInputs.duration = cMaxReflectionDuration;
+        sharedInputs.order = 2;
+        sharedInputs.irradianceMinDistance = 1.0f;
+
+        auto flags = static_cast<IPLSimulationFlags>(
+            IPL_SIMULATIONFLAGS_DIRECT |
+            IPL_SIMULATIONFLAGS_REFLECTIONS
+        );
+
+        iplSimulatorSetSharedInputs(mIPLSimulator, flags, &sharedInputs);
         iplSimulatorRunDirect(mIPLSimulator);
     }
 

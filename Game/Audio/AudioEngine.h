@@ -26,7 +26,6 @@ namespace MaxDoF::Game::Audio
         AudioEngine& operator=(const AudioEngine&) = delete;
 
         void ClearAllSources();
-        void CommitScene();
         void DestroySource(SourceId id);
         AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
         void SetSourcePosition(SourceId id, IPLVector3 pos);
@@ -36,6 +35,7 @@ namespace MaxDoF::Game::Audio
         bool Start();
         void Stop();
         void Update(IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
+        bool mSimulatorDirty{false};
     private:
         static constexpr size_t cFifoCapacity = 8192;
         using Sources = std::unordered_map<SourceId, std::unique_ptr<SoundSource>>;
@@ -61,5 +61,15 @@ namespace MaxDoF::Game::Audio
         std::vector<float> masterMixMem;
         float* masterMixPtrs[2]{nullptr, nullptr};
         IPLAudioBuffer masterMixBuf{};
+
+        IPLAmbisonicsBinauralEffect mAmbisonicsBinaural = nullptr;
+
+        std::vector<float> ambisonicsMixMem;
+        float* ambisonicsMixPtrs[cAmbisonicsChannels]{};
+        IPLAudioBuffer ambisonicsMixBuf{};
+
+        std::vector<float> ambisonicsStereoMem;
+        float* ambisonicsStereoPtrs[2]{nullptr, nullptr};
+        IPLAudioBuffer ambisonicsStereoBuf{};
     };
 }

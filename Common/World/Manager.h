@@ -41,8 +41,10 @@ namespace MaxDoF::Common::World
         
         Game::Audio::AudioEngine mAudioEngine;
         std::vector<int> staticAudioMeshIds;
-        Game::Audio::SourceId ambientSource = Game::Audio::cInvalidSourceId;
-        Game::Audio::SourceId mEngineSourceId = Game::Audio::cInvalidSourceId;
+        Game::Audio::SourceId ambientSource{Game::Audio::cInvalidSourceId};
+        Game::Audio::SourceId shipTorqueAudioSource0{Game::Audio::cInvalidSourceId};
+        Game::Audio::SourceId shipTorqueAudioSource1{Game::Audio::cInvalidSourceId};
+        Game::Audio::SourceId mEngineSourceId{Game::Audio::cInvalidSourceId};
 
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};

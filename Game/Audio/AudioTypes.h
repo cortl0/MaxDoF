@@ -29,7 +29,14 @@ namespace MaxDoF::Game::Audio
         constexpr IPLMaterial cGlass            { {0.180f, 0.060f, 0.040f},     0.010f,                     {0.400f, 0.250f, 0.150f} };
         constexpr IPLMaterial cSoundproof       { {0.500f, 0.500f, 0.500f},     0.010f,                     {0.000f, 0.000f, 0.000f} };
         constexpr IPLMaterial cWood             { {0.110f, 0.080f, 0.060f},     0.050f,                     {0.200f, 0.080f, 0.030f} };
+        constexpr IPLMaterial cWorldWall        { {0.150f, 0.220f, 0.300f},     0.120f,                     {0.180f, 0.040f, 0.005f} };
+        constexpr IPLMaterial cWorldWallMiror   { {0.050f, 0.070f, 0.100f},     0.050f,                     {0.000f, 0.000f, 0.000f} };
     }
+
+    constexpr int cAmbisonicsOrder = 2;
+    constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1); // 9
+    constexpr float cMaxReflectionDuration = 0.35f;
+    constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
 
     struct DspParamEntry
     {
@@ -42,6 +49,7 @@ namespace MaxDoF::Game::Audio
     struct SourceRenderState
     {
         IPLDirectEffectParams directParams{};
+        IPLReflectionEffectParams reflectionParams{};
         IPLVector3 direction{0.0f, 0.0f, -1.0f};
         float spatialBlend = 1.0f;
         bool active = false;

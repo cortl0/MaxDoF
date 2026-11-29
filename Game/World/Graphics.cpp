@@ -184,16 +184,7 @@ namespace MaxDoF::Game::World
         createMaterials();
         Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
         Utils::createProceduralCubeV2(sceneManager, cOrtCubeMeshName, 0.5f, 0.5f, 0.5f);
-        //Utils::createMeshFromMeshData(sceneManager, cAsteroidMeshName, Common::Types::mMeshData);
         printAllMaterials();
-
-        // Ogre::Item* item = sceneManager->createItem("cube_d.mesh");
-        // // Ogre::Item* item = sceneManager->createItem("Sphere1000.mesh");
-        // // 2. Меняем ему текстуру на любую другую, которая есть в ресурсах (например, "rockwall.tga")
-        // changeTexture(item, "rockwall.tga");
-
-        changeUniqueTexture(sceneManager->createItem("Sphere1000.mesh"), "1d_SPIRAL.png", "MyWoodMaterial");
-        // changeUniqueTexture(sceneManager->createItem("cube_d.mesh"), "BeachStones.jpg", "MyStoneMaterial");
         changeUniqueTexture(sceneManager->createItem("cube_d.mesh"), meshName, "MyStoneMaterial");
         globalStaticNode = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SceneMemoryMgrTypes::SCENE_DYNAMIC);
     }

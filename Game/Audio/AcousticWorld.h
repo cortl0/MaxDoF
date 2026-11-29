@@ -43,8 +43,6 @@ namespace MaxDoF::Game::Audio
             const IPLMaterial& material
         );
 
-        void ClearScene();
-        void CommitScene();
         IPLContext GetContext() const { return mIPLContext; }
         IPLHRTF GetHRTF() const { return mIPLHRTF; }
         IPLSimulator GetSimulator() const { return mIPLSimulator; }
@@ -55,7 +53,7 @@ namespace MaxDoF::Game::Audio
             float sx = 1.0f, float sy = 1.0f, float sz = 1.0f
         ) const;
 
-        void RunDirectSimulation(const IPLCoordinateSpace3& listener);
+        void RunDirectSimulation(const IPLCoordinateSpace3& listener, bool needCommit);
         void UpdateDynamicMeshTransform(int meshId, const IPLMatrix4x4& transform);
 
     private:
@@ -66,6 +64,7 @@ namespace MaxDoF::Game::Audio
 
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;
+    public:
         IPLScene mIPLScene = nullptr;
         IPLSimulator mIPLSimulator = nullptr;
         IPLStaticMeshes mIPLStaticMeshes;

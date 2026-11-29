@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <chrono>
 
 namespace MaxDoF::Game::Audio
 {
@@ -17,11 +18,29 @@ namespace MaxDoF::Game::Audio
         masterMixPtrs[0] = masterMixMem.data();
         masterMixPtrs[1] = masterMixMem.data() + cAudioFrameSize;
         masterMixBuf = { 2, cAudioFrameSize, masterMixPtrs };
+
+        ambisonicsMixMem.resize(cAudioFrameSize * cAmbisonicsChannels, 0.0f);
+        for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
+            ambisonicsMixPtrs[ch] = ambisonicsMixMem.data() + ch * cAudioFrameSize;
+        ambisonicsMixBuf = { cAmbisonicsChannels, cAudioFrameSize, ambisonicsMixPtrs };
+
+        ambisonicsStereoMem.resize(cAudioFrameSize * 2, 0.0f);
+        ambisonicsStereoPtrs[0] = ambisonicsStereoMem.data();
+        ambisonicsStereoPtrs[1] = ambisonicsStereoMem.data() + cAudioFrameSize;
+        ambisonicsStereoBuf = { 2, cAudioFrameSize, ambisonicsStereoPtrs };
+
+        IPLAudioSettings audioSettings{ cAudioSampleRate, cAudioFrameSize };
+        IPLAmbisonicsBinauralEffectSettings ambiSettings{};
+        ambiSettings.hrtf = mAcousticWorld.GetHRTF();
+        ambiSettings.maxOrder = cAmbisonicsOrder;
+        iplAmbisonicsBinauralEffectCreate(mAcousticWorld.GetContext(), &audioSettings, &ambiSettings, &mAmbisonicsBinaural);
     }
 
     AudioEngine::~AudioEngine()
     {
         Stop();
+        if (mAmbisonicsBinaural)
+            iplAmbisonicsBinauralEffectRelease(&mAmbisonicsBinaural);
     }
 
     void AudioEngine::ClearAllSources()
@@ -33,13 +52,8 @@ namespace MaxDoF::Game::Audio
 
         if (mSDL_AudioDeviceID != 0)
             SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
-
-        iplSimulatorCommit(mAcousticWorld.GetSimulator());
-    }
-
-    void AudioEngine::CommitScene()
-    {
-        mAcousticWorld.CommitScene();
+        
+        mSimulatorDirty = true;
     }
 
     void AudioEngine::DestroySource(SourceId id)
@@ -59,20 +73,41 @@ namespace MaxDoF::Game::Audio
         if (mSDL_AudioDeviceID != 0)
             SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
 
-        iplSimulatorCommit(mAcousticWorld.GetSimulator());
+        mSimulatorDirty = true;
     }
 
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
+        auto t0 = std::chrono::steady_clock::now();
+
         std::fill(masterMixMem.begin(), masterMixMem.end(), 0.0f);
+        std::fill(ambisonicsMixMem.begin(), ambisonicsMixMem.end(), 0.0f);
 
         for (auto& src : mSources)
-            src.second->RenderAndMix(masterMixBuf);
+            src.second->RenderAndMix(masterMixBuf, ambisonicsMixBuf);
+
+        // Декодируем общий 9-канальный Ambisonics-микс отражений в бинауральное стерео
+        IPLAmbisonicsBinauralEffectParams ambiParams{};
+        ambiParams.hrtf = mAcousticWorld.GetHRTF();
+        ambiParams.order = cAmbisonicsOrder;
+        iplAmbisonicsBinauralEffectApply(mAmbisonicsBinaural, &ambiParams, &ambisonicsMixBuf, &ambisonicsStereoBuf);
+
+        // Добавляем отражения в мастер-микс
+        constexpr float reflectionGain = 0.7f;
+        for (int i = 0; i < cAudioFrameSize; ++i)
+        {
+            masterMixBuf.data[0][i] += ambisonicsStereoPtrs[0][i] * reflectionGain;
+            masterMixBuf.data[1][i] += ambisonicsStereoPtrs[1][i] * reflectionGain;
+        }
 
         for (float& sample : masterMixMem)
             sample = std::tanh(sample);
 
         iplAudioBufferInterleave(mAcousticWorld.GetContext(), &masterMixBuf, interleavedOut);
+
+        auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        if (ms > 5.0)
+            std::cout << "[SLOW RenderAudio] " << ms << " ms, sources=" << mSources.size() << "\n";
     }
 
     void AudioEngine::SdlCallback(void* userdata, Uint8* stream, int len)
@@ -154,7 +189,7 @@ namespace MaxDoF::Game::Audio
         if (mSDL_AudioDeviceID != 0)
             SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
 
-        iplSimulatorCommit(mAcousticWorld.GetSimulator());
+        mSimulatorDirty = true;
 
         return id;
     }
@@ -219,7 +254,11 @@ namespace MaxDoF::Game::Audio
         for (auto& src : mSources)
             src.second->SetSimulationInputs();
 
-        mAcousticWorld.RunDirectSimulation(listener);
+        mAcousticWorld.RunDirectSimulation(listener, mSimulatorDirty);
+        mSimulatorDirty = false;
+
+        if (!mAcousticWorld.mIPLStaticMeshes.empty() || !mAcousticWorld.mDynamicMeshes.empty())
+            iplSimulatorRunReflections(mAcousticWorld.GetSimulator());
 
         for (auto& src : mSources)
             src.second->ReadSimulationOutputs(listener);

@@ -29,7 +29,7 @@ namespace MaxDoF::Game::Audio
         void Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp);
         bool IsActive() const { return isActive; }
         void ReadSimulationOutputs(const IPLCoordinateSpace3& listener);
-        void RenderAndMix(IPLAudioBuffer& stereoMixOut);
+        void RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut);
         void SetActive(bool active);
         void SetParam(const std::string& path, float value);
         void SetPosition(IPLVector3 pos) { position = pos; }
@@ -42,6 +42,7 @@ namespace MaxDoF::Game::Audio
         IPLVector3 smoothedDir{0.0f, 0.0f, -1.0f};
         float smoothedAtten = 1.0f;
         float smoothedOcc = 1.0f;
+        float smoothedTrans[3]{0.0f, 0.0f, 0.0f};
         bool hasSmoothedInit = false;
         std::unique_ptr<dsp> mDsp;
         MapUI mMapUI;
@@ -69,5 +70,10 @@ namespace MaxDoF::Game::Audio
         IPLAudioBuffer inBuf{};
         IPLAudioBuffer directBuf{};
         IPLAudioBuffer stereoBuf{};
+
+        IPLReflectionEffect mIPLReflectionEffect = nullptr;
+        std::vector<float> reflMem;                       // Плоский массив на 9 * 512 float
+        float* reflPtrs[cAmbisonicsChannels]{};           // Массив из 9 указателей на начало каждого канала
+        IPLAudioBuffer reflBuf{};                         // Обёртка Steam Audio над reflPtrs
     };
 }

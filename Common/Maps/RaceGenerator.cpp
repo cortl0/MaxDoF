@@ -14,7 +14,6 @@
 
 namespace MaxDoF::Common::Maps
 {
-
     void RaceGenerator::GenerateGraph
     (
         Types::Level::Graph& graph,
@@ -35,7 +34,7 @@ namespace MaxDoF::Common::Maps
                 .pipeDiameter      = cPipeDiameter,
                 .maxTurnDeg        = 15.0f,
                 .maxTwistPerSegDeg = 15.0f,
-                .minBendRadius     = cPipeDiameter * 2.0
+                .minBendRadius     = cPipeDiameter * 4.0
             }
         );
 

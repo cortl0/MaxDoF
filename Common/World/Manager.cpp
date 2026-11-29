@@ -92,8 +92,6 @@ namespace MaxDoF::Common::World
 
             for (int id : staticAudioMeshIds)
                 mAudioEngine.GetAcousticWorld().UpdateDynamicMeshTransform(id, t);
-
-            mAudioEngine.CommitScene();
         }
 
         if (ambientSource != Game::Audio::cInvalidSourceId)
@@ -247,9 +245,8 @@ namespace MaxDoF::Common::World
             1.0f, 1.0f, 1.0f
         );
 
-        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::Audio::AcousticMaterials::cIdealMiror, t);
+        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::Audio::AcousticMaterials::cWorldWallMiror, t);
         staticAudioMeshIds.push_back(meshId);
-        mAudioEngine.CommitScene();
     }
 
     void Manager::CreateSound(const JPH::RVec3& position, Game::Types::Sounds soundId)
@@ -273,7 +270,7 @@ namespace MaxDoF::Common::World
                 if(position.Length() != 0.0f)
                 {
                     //mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f); // Мощность тяги (от 0.0 до 1.0)
-                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.1f);  // Общая громкость
+                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.3f);  // Общая громкость
                 }
                 else
                 {
@@ -321,7 +318,6 @@ namespace MaxDoF::Common::World
 
     void Manager::initAudio()
     {
-        mAudioEngine.CommitScene();
         mAudioEngine.Update({0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
         mAudioEngine.Start();
 
