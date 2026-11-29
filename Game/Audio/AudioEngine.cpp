@@ -7,8 +7,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
-#include <chrono>
 
 namespace MaxDoF::Game::Audio
 {
@@ -78,7 +76,9 @@ namespace MaxDoF::Game::Audio
 
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
+#if(false)
         auto t0 = std::chrono::steady_clock::now();
+#endif
 
         std::fill(masterMixMem.begin(), masterMixMem.end(), 0.0f);
         std::fill(ambisonicsMixMem.begin(), ambisonicsMixMem.end(), 0.0f);
@@ -105,9 +105,11 @@ namespace MaxDoF::Game::Audio
 
         iplAudioBufferInterleave(mAcousticWorld.GetContext(), &masterMixBuf, interleavedOut);
 
+#if(false)
         auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         if (ms > 5.0)
             std::cout << "[SLOW RenderAudio] " << ms << " ms, sources=" << mSources.size() << "\n";
+#endif
     }
 
     void AudioEngine::SdlCallback(void* userdata, Uint8* stream, int len)
@@ -200,7 +202,6 @@ namespace MaxDoF::Game::Audio
 
         if ((SDL_WasInit(SDL_INIT_AUDIO) == 0) && (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0))
         {
-            std::cerr << "SDL_InitSubSystem(AUDIO) failed: " << SDL_GetError() << "\n";
             return false;
         }
 
@@ -214,16 +215,7 @@ namespace MaxDoF::Game::Audio
 
         mSDL_AudioDeviceID = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
         if (mSDL_AudioDeviceID == 0)
-        {
-            std::cerr << "SDL_OpenAudioDevice failed: " << SDL_GetError() << "\n";
             return false;
-        }
-
-        std::cout
-                << "[SDL2] Opened: freq=" << have.freq
-                << " ch=" << (int)have.channels
-                << " samples=" << have.samples
-                << " format=" << have.format << "\n";
 
         SDL_PauseAudioDevice(mSDL_AudioDeviceID, 0);
 

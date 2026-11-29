@@ -270,7 +270,7 @@ namespace MaxDoF::Common::World
                 if(position.Length() != 0.0f)
                 {
                     //mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f); // Мощность тяги (от 0.0 до 1.0)
-                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.3f);  // Общая громкость
+                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.25f);  // Общая громкость
                 }
                 else
                 {

@@ -288,8 +288,8 @@ namespace MaxDoF::Game::Audio
 
         inputs.occlusionType = IPL_OCCLUSIONTYPE_VOLUMETRIC;
         inputs.occlusionRadius = 0.08f;
-        inputs.numOcclusionSamples = 16;
-        inputs.numTransmissionRays = 4;
+        inputs.numOcclusionSamples = 8;
+        inputs.numTransmissionRays = 2;
 
         iplSourceSetInputs(mIPLSource, inputs.flags, &inputs);
     }

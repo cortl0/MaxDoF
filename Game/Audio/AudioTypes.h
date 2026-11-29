@@ -33,9 +33,9 @@ namespace MaxDoF::Game::Audio
         constexpr IPLMaterial cWorldWallMiror   { {0.050f, 0.070f, 0.100f},     0.050f,                     {0.000f, 0.000f, 0.000f} };
     }
 
-    constexpr int cAmbisonicsOrder = 2;
-    constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1); // 9
-    constexpr float cMaxReflectionDuration = 0.35f;
+    constexpr int cAmbisonicsOrder = 1;
+    constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1);
+    constexpr float cMaxReflectionDuration = 0.2f;
     constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
 
     struct DspParamEntry

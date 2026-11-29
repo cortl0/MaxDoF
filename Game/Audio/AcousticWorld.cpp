@@ -29,14 +29,15 @@ namespace MaxDoF::Game::Audio
             IPL_SIMULATIONFLAGS_REFLECTIONS
         );
         simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
+        // simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_HYBRID;
         simSettings.sceneType = IPL_SCENETYPE_DEFAULT;
         simSettings.maxNumOcclusionSamples = 16;
         simSettings.maxNumRays = 512;
         simSettings.numDiffuseSamples = 32;
         simSettings.maxDuration = cMaxReflectionDuration;
-        simSettings.maxOrder = 2;
+        simSettings.maxOrder = cAmbisonicsOrder;
         simSettings.maxNumSources = 64;
-        simSettings.numThreads = 8;
+        simSettings.numThreads = 4;
         simSettings.samplingRate = cAudioSampleRate;
         simSettings.frameSize = cAudioFrameSize;
         iplSimulatorCreate(mIPLContext, &simSettings, &mIPLSimulator);
@@ -209,10 +210,10 @@ namespace MaxDoF::Game::Audio
 
         IPLSimulationSharedInputs sharedInputs{};
         sharedInputs.listener = listener;
-        sharedInputs.numRays = 512;
+        sharedInputs.numRays = 32;
         sharedInputs.numBounces = 2;
         sharedInputs.duration = cMaxReflectionDuration;
-        sharedInputs.order = 2;
+        sharedInputs.order = cAmbisonicsOrder;
         sharedInputs.irradianceMinDistance = 1.0f;
 
         auto flags = static_cast<IPLSimulationFlags>(
