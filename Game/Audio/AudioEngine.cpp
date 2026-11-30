@@ -10,7 +10,8 @@
 
 namespace MaxDoF::Game::Audio
 {
-    AudioEngine::AudioEngine()
+    AudioEngine::AudioEngine() :
+        mAcousticWorld("Data/HRIR_L2702.sofa")
     {
         masterMixMem.resize(cAudioFrameSize * 2, 0.0f);
         masterMixPtrs[0] = masterMixMem.data();
@@ -32,6 +33,15 @@ namespace MaxDoF::Game::Audio
         ambiSettings.hrtf = mAcousticWorld.GetHRTF();
         ambiSettings.maxOrder = cAmbisonicsOrder;
         iplAmbisonicsBinauralEffectCreate(mAcousticWorld.GetContext(), &audioSettings, &ambiSettings, &mAmbisonicsBinaural);
+
+        ambisonicsRotatedMem.resize(cAudioFrameSize * cAmbisonicsChannels, 0.0f);
+        for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
+            ambisonicsRotatedPtrs[ch] = ambisonicsRotatedMem.data() + ch * cAudioFrameSize;
+
+        ambisonicsRotatedBuf = { cAmbisonicsChannels, cAudioFrameSize, ambisonicsRotatedPtrs };
+        IPLAmbisonicsRotationEffectSettings rotSettings{};
+        rotSettings.maxOrder = cAmbisonicsOrder;
+        iplAmbisonicsRotationEffectCreate(mAcousticWorld.GetContext(), &audioSettings, &rotSettings, &mAmbisonicsRotation);
     }
 
     AudioEngine::~AudioEngine()
@@ -86,13 +96,18 @@ namespace MaxDoF::Game::Audio
         for (auto& src : mSources)
             src.second->RenderAndMix(masterMixBuf, ambisonicsMixBuf);
 
-        // Декодируем общий 9-канальный Ambisonics-микс отражений в бинауральное стерео
+        // 1. Поворачиваем мировое Ambisonics-поле в локальную систему координат корабля/слушателя
+        IPLAmbisonicsRotationEffectParams rotParams{};
+        rotParams.orientation = mListenerBuffer.Read();
+        rotParams.order = cAmbisonicsOrder;
+        iplAmbisonicsRotationEffectApply(mAmbisonicsRotation, &rotParams, &ambisonicsMixBuf, &ambisonicsRotatedBuf);
+
+        // 2. Декодируем уже повёрнутый Ambisonics-микс (ambisonicsRotatedBuf!) в бинауральное стерео
         IPLAmbisonicsBinauralEffectParams ambiParams{};
         ambiParams.hrtf = mAcousticWorld.GetHRTF();
         ambiParams.order = cAmbisonicsOrder;
-        iplAmbisonicsBinauralEffectApply(mAmbisonicsBinaural, &ambiParams, &ambisonicsMixBuf, &ambisonicsStereoBuf);
+        iplAmbisonicsBinauralEffectApply(mAmbisonicsBinaural, &ambiParams, &ambisonicsRotatedBuf, &ambisonicsStereoBuf);
 
-        // Добавляем отражения в мастер-микс
         constexpr float reflectionGain = 0.7f;
         for (int i = 0; i < cAudioFrameSize; ++i)
         {
@@ -242,6 +257,8 @@ namespace MaxDoF::Game::Audio
             listenerAhead.z * listenerUp.x - listenerAhead.x * listenerUp.z,
             listenerAhead.x * listenerUp.y - listenerAhead.y * listenerUp.x
         };
+
+        mListenerBuffer.Write(listener);
 
         for (auto& src : mSources)
             src.second->SetSimulationInputs();

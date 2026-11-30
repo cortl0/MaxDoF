@@ -140,7 +140,7 @@ namespace MaxDoF::Game
                 else if(static_cast<int>(d.mouse_dx) / coef_dx > i && i > 0)
                     s += "*";
                 else
-                s += " ";
+                    s += " ";
 
             s += "]\nm_dy [";
 
@@ -150,7 +150,7 @@ namespace MaxDoF::Game
                 else if(static_cast<int>(-d.mouse_dy) / coef_dy > i && i > 0)
                     s += "*";
                 else
-                s += " ";
+                    s += " ";
 
             s += "]\n";
         }

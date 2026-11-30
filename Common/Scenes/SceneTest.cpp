@@ -16,6 +16,8 @@
 #include "Common/Meshes/Tetrahedron.h"
 #include "Common/Types/Entity.h"
 
+#include "Common/Utils/SystemUtils.h"
+
 namespace MaxDoF::Common::Scenes
 {
     SceneTest::SceneTest(World::Manager& worldManager) :
@@ -183,6 +185,15 @@ namespace MaxDoF::Common::Scenes
 
         Types::MeshData meshData;
         Meshes::MeshBuilder::CreateMeshData(meshData, graph);
+
+        if (meshData.vertices.empty() && meshData.vertexKeys.empty())
+            return;
+
+        if (meshData.vertices.empty() || meshData.vertexKeys.empty())
+            MaxDoF_LOG_AND_ABORT("bad data")
+
+        if (meshData.vertexKeys.size() % 3 != 0)
+            MaxDoF_LOG_AND_ABORT("bad data")
 
         if(!mWorldManager.PhysicsHavePlace())
             return;

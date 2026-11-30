@@ -14,7 +14,6 @@
 #include <OgreSceneManager.h>
 
 #include "Common/Types/MeshData.h"
-#include "Common/Utils/SystemUtils.h"
 
 namespace MaxDoF::Game::Utils
 {
@@ -154,14 +153,7 @@ namespace MaxDoF::Game::Utils
     void createMeshFromMeshData(Ogre::SceneManager* sceneManager, const Ogre::String& meshName, const Common::Types::MeshData& meshData)
     {
         if (Ogre::MeshManager::getSingleton().resourceExists(meshName))
-        {
             return;
-        }
-
-        if (meshData.vertices.empty() || meshData.vertexKeys.empty())
-        {
-            MaxDoF_LOG_AND_ABORT("bad data")
-        }
 
         Ogre::ManualObject* manual = sceneManager->createManualObject();
 

@@ -56,7 +56,12 @@ namespace MaxDoF::Common::Ships
 #endif
 
 #ifdef MAXDOF_CLIENT_BUILD
-    void Ship::update(float timeSinceLastFrame, const Types::Telemetry& telemetry, const Game::Ships::ControllerData& mControllerData )
+    void Ship::update
+    (
+        float timeSinceLastFrame,
+        const Types::Telemetry& telemetry,
+        const Game::Ships::ControllerData& mControllerData
+    )
     {
         mDashboard.update(telemetry);
 
@@ -65,14 +70,9 @@ namespace MaxDoF::Common::Ships
             JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
             // JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
             JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
-            // JPH::Vec3 localForward = -JPH::Vec3::sAxisZ();
             JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
-            // if(localForward.Length() != 0.0f)
-            {
-                JPH::Vec3 globalForwardDirection = shipRot * localForward;
-                Types::PhysPose projectilePose{/*shipPos +*/ -JPH::RVec3(globalForwardDirection) * 0.5f, shipRot};
-                mWorldManager.CreateSound(projectilePose.position, Game::Types::Sounds::cEngine);
-            }
+            JPH::Vec3 globalForwardDirection = shipRot * localForward;
+            mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::Types::Sounds::cEngine);
         }
     }
 

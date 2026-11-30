@@ -11,10 +11,10 @@ namespace MaxDoF::Game::Ships
 {
     struct ControllerData
     {
-        float mouse_dx{0.0f};
-        float mouse_dy{0.0f};
-        bool leftMouseButtonPressed{false};
-        bool rightMouseButtonPressed{false};
+        float mouse_dx{};
+        float mouse_dy{};
+        bool leftMouseButtonPressed{};
+        bool rightMouseButtonPressed{};
         Ogre::Vector3 moveDir{Ogre::Vector3::ZERO};
     };
 }

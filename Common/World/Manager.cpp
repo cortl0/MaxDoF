@@ -19,8 +19,6 @@
 #include "Common/Utils/Profiler.h"
 #endif
 
-#include "Common/Utils/SystemUtils.h"
-
 namespace MaxDoF::Common::World
 {
 #ifdef MaxDoF_PROFILER_MANAGER
@@ -98,7 +96,7 @@ namespace MaxDoF::Common::World
                 -static_cast<float>(shipPosition.GetX()),
                 -static_cast<float>(shipPosition.GetY()),
                 -static_cast<float>(shipPosition.GetZ()),
-                0.0f, 0.0f, 0.0f, 1.0f,
+                0.0f ,0.0f, 0.0f, 1.0f,
                 1.0f, 1.0f, 1.0f
             );
 
@@ -147,6 +145,8 @@ namespace MaxDoF::Common::World
             {forward.GetX(), forward.GetY(), forward.GetZ()},
             {up.GetX(), up.GetY(), up.GetZ()}
         );
+        if(mEngineSourceActive)
+            mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.25f);
 
 #ifdef MaxDoF_PROFILER_MANAGER
 }
@@ -207,11 +207,6 @@ namespace MaxDoF::Common::World
 
     Types::Entity& Manager::createMesh(const Types::MeshData& meshData)
     {
-        if (meshData.vertices.empty() || meshData.vertexKeys.empty())
-        {
-            MaxDoF_LOG_AND_ABORT("bad data")
-        }
-
 #ifdef MAXDOF_CLIENT_BUILD
         addMeshToAudio(meshData);
 #endif
@@ -246,9 +241,6 @@ namespace MaxDoF::Common::World
         for (const auto& v : meshData.vertices)
             wallVerts.push_back(IPLVector3{.x = static_cast<float>(v.x), .y = static_cast<float>(v.y), .z = static_cast<float>(v.z)});
 
-        if (meshData.vertexKeys.size() % 3 != 0)
-            MaxDoF_LOG_AND_ABORT("bad data")
-
         for (size_t i = 0; i + 2 < meshData.vertexKeys.size(); i += 3)
         {
             if (i + 2 < meshData.vertexKeys.size())
@@ -261,7 +253,7 @@ namespace MaxDoF::Common::World
             }
         }
 
-         IPLMatrix4x4 t = mAudioEngine.GetAcousticWorld().MakeIPLTransform(
+        IPLMatrix4x4 t = mAudioEngine.GetAcousticWorld().MakeIPLTransform(
             0.0f, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 1.0f,
             1.0f, 1.0f, 1.0f
@@ -275,9 +267,10 @@ namespace MaxDoF::Common::World
     {
         auto shipPosition = mPhysics.getBodyInterface()->GetPosition(mShipBodyId);
         JPH::Vec3 diff = JPH::Vec3(position - shipPosition);
+        diff = diff.Normalized();
         float duration = 1.0f;
-
         Game::Audio::SourceId sourceId{Game::Audio::cInvalidSourceId};
+
         switch (soundId)
         {
         case Game::Types::Sounds::cBarrel:
@@ -291,28 +284,36 @@ namespace MaxDoF::Common::World
             {
                 if(position.Length() != 0.0f)
                 {
-                    //mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f); // Мощность тяги (от 0.0 до 1.0)
-                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.25f);  // Общая громкость
+                    auto p = position.Normalized();
+                    mAudioEngine.SetSourcePosition
+                    (
+                        mEngineSourceId,
+                        {
+                            static_cast<float>(p.GetX()),
+                            static_cast<float>(p.GetY()),
+                            static_cast<float>(p.GetZ())
+                        }
+                    );
+                    //mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 1.0f);
+                    mEngineSourceActive = true;
                 }
                 else
                 {
-                    //mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f); // Мощность тяги (от 0.0 до 1.0)
-                    mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.0f);  // Общая громкость
+                    mAudioEngine.SetSourcePosition
+                    (
+                        mEngineSourceId,
+                        {
+                            static_cast<float>(0),
+                            static_cast<float>(0),
+                            static_cast<float>(0)
+                        }
+                    );
+                    mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.0f);
+                    mEngineSourceActive = false;
                 }
-
-                mAudioEngine.SetSourcePosition
-                (
-                    mEngineSourceId,
-                    {
-                        static_cast<float>(position.GetX()),
-                        static_cast<float>(position.GetY()),
-                        static_cast<float>(position.GetZ())
-                    }
-                );
             }
             return;
             break;
-
         case Game::Types::Sounds::cExplosion:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Explosion>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
@@ -344,9 +345,9 @@ namespace MaxDoF::Common::World
         mAudioEngine.Start();
 
         mEngineSourceId = mAudioEngine.SpawnSource(std::make_unique<Engine>(), {0.0f, 0.0f, 2.0f});
-        mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.0f);
+        mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.1f);
         mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f);
-        mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 1.0f);
+        mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.0f);
     }
 #endif
 

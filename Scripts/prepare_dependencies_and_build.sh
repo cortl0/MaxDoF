@@ -149,6 +149,13 @@ if [ ! -d "${MAXDOF_PATH_STEAM_AUDIO}" ]; then
     rm /tmp/steam-audio.zip
 fi
 
+MAXDOF_PATH_SOFA_FILES="${MAXDOF_PATH_DEPENDENCIES}/sofa-files"
+if [ ! -d "${MAXDOF_PATH_SOFA_FILES}" ]; then
+    echo "Downloading https://zenodo.org/records/3928297/files/HRIR_L2702.sofa?download=1"
+    mkdir -p "${MAXDOF_PATH_SOFA_FILES}"
+    wget -qO ${MAXDOF_PATH_SOFA_FILES}/HRIR_L2702.sofa https://zenodo.org/records/3928297/files/HRIR_L2702.sofa?download=1 || exit $?
+fi
+
 # Building
 if [ "${MAXDOF_TARGET_PLATFORM}" = "windows-x86_64" ]; then
     CMAKE_TOOLCHAIN_ARG=" \

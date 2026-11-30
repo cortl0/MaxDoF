@@ -45,7 +45,7 @@ namespace MaxDoF::Common::World
         Game::Audio::SourceId shipTorqueAudioSource0{Game::Audio::cInvalidSourceId};
         Game::Audio::SourceId shipTorqueAudioSource1{Game::Audio::cInvalidSourceId};
         Game::Audio::SourceId mEngineSourceId{Game::Audio::cInvalidSourceId};
-
+        bool mEngineSourceActive{};
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
     public:

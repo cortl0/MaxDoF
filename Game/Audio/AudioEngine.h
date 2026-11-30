@@ -6,18 +6,25 @@
 #pragma once
 
 #include <array>
-
-#include "AcousticWorld.h"
-#include "SoundSource.h"
-#include <SDL2/SDL.h>
 #include <memory>
 #include <vector>
 #include <unordered_map>
+
+#include <SDL2/SDL.h>
+
+#include "AcousticWorld.h"
+#include "SoundSource.h"
 
 namespace MaxDoF::Game::Audio
 {
     class AudioEngine
     {
+        IPLAmbisonicsRotationEffect mAmbisonicsRotation = nullptr;
+        std::vector<float> ambisonicsRotatedMem;
+        float* ambisonicsRotatedPtrs[cAmbisonicsChannels]{};
+        IPLAudioBuffer ambisonicsRotatedBuf{};
+        TripleBuffer<IPLCoordinateSpace3> mListenerBuffer;
+
     public:
         AudioEngine();
         ~AudioEngine();

@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <filesystem>
+#include <optional>
 #include <vector>
 
 #include "AudioTypes.h"
@@ -25,6 +27,7 @@ namespace MaxDoF::Game::Audio
         using Triangles = std::vector<IPLTriangle>;
 
         AcousticWorld();
+        AcousticWorld(const std::filesystem::path &sofaPath);
         ~AcousticWorld();
 
         AcousticWorld(const AcousticWorld&) = delete;
@@ -44,8 +47,11 @@ namespace MaxDoF::Game::Audio
         );
 
         IPLContext GetContext() const { return mIPLContext; }
-        IPLHRTF GetHRTF() const { return mIPLHRTF; }
+        IPLHRTF& GetHRTF() { return mIPLHRTF; }
         IPLSimulator GetSimulator() const { return mIPLSimulator; }
+
+        // Также можно разрешить менять HRTF на лету после создания:
+        bool LoadSofaFile(const std::optional<std::filesystem::path>& sofaPath = std::nullopt);
 
         IPLMatrix4x4 MakeIPLTransform(
             float px, float py, float pz,
@@ -65,9 +71,11 @@ namespace MaxDoF::Game::Audio
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;
     public:
+    // TODO
         IPLScene mIPLScene = nullptr;
         IPLSimulator mIPLSimulator = nullptr;
         IPLStaticMeshes mIPLStaticMeshes;
         DynamicMeshes mDynamicMeshes;
+        IPLAudioSettings audioSettings;
     };
 }

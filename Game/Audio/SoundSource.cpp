@@ -145,8 +145,10 @@ namespace MaxDoF::Game::Audio
             smoothedDir = state.direction;
             smoothedAtten = state.directParams.distanceAttenuation;
             smoothedOcc = state.directParams.occlusion;
-            for (int band = 0; band < 3; ++band)                    // <--- ДОБАВИТЬ
-                smoothedTrans[band] = state.directParams.transmission[band]; // <--- ДОБАВИТЬ
+
+            for (int band = 0; band < 3; ++band)
+                smoothedTrans[band] = state.directParams.transmission[band];
+
             smoothedBlend = state.spatialBlend;
             hasSmoothedInit = true;
         }

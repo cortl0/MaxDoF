@@ -6,32 +6,37 @@
 import("stdfaust.lib");
 
 // Элементы управления
-gate   = button("engage"); // Включение/выключение тяги
-thrust = hslider("thrust", 0.5, 0.0, 1.0, 0.01) : si.smoo; // Мощность тяги
+gate   = button("engage"); // Открытие/закрытие клапана (1.0 - открыт, 0.0 - закрыт)
+thrust = hslider("thrust", 0.5, 0.0, 1.0, 0.01) : si.smoo; // Давление/тяга
 gain   = hslider("gain", 0.7, 0.0, 2.0, 0.01) : si.smoo;
 
-// Плавный разгон и торможение
-engineState = gate : si.smooth(ba.tau2pole(1.0));
-power       = engineState * (0.15 + thrust * 0.85);
+// Быстрая огибающая газового клапана:
+// 0.008 сек (8 мс) на открытие — мгновенный старт без щелчка
+// 0.04 сек (40 мс) на закрытие — короткий "пшик" остаточного газа
+valveState = gate : en.asr(0.008, 1.0, 0.04);
 
-// 1. Глубокий саб-бас (давление турбины в районе 45-85 Гц, без синусоид)
-subFreq     = 45.0 + power * 40.0;
-subPressure = no.pink_noise : fi.resonlp(subFreq, 2.5, 1.0) : fi.lowpass(2, 95.0) * 2.2;
+// Небольшой начальный импульс давления в момент открытия клапана (пневмоудар)
+burst      = gate : ba.impulsify : si.smooth(ba.tau2pole(0.015)) * 2.5;
+power      = (valveState + burst * 0.3) * (0.25 + thrust * 0.75);
 
-// 2. Плотный низкочастотный поток (основное "тело" тяги)
-lowFlow     = no.pink_noise : fi.lowpass(3, 180.0 + power * 320.0) * 1.6;
+// 1. Плотный пневматический удар / давление в магистрали (60-110 Гц)
+subFreq     = 60.0 + power * 50.0;
+subPressure = no.pink_noise : fi.resonlp(subFreq, 2.0, 1.0) : fi.lowpass(2, 140.0) * 1.8;
 
-// 3. Воздушный свист сопла
-whistleFreq = 750.0 + (power * power) * 1900.0;
-airWhistle  = no.noise : fi.resonbp(whistleFreq, 5.5, 0.30);
+// 2. Основной поток сжатого газа (низко-средний гул сопла)
+lowFlow     = no.pink_noise : fi.lowpass(3, 250.0 + power * 450.0) * 1.5;
 
-// 4. Шипение плазмы/пара
-hissLow     = 1500.0 + power * 1000.0;
-hissHigh    = 4500.0 + power * 4500.0;
-jetHiss     = no.noise : fi.bandpass(2, hissLow, hissHigh) * (0.25 + power * 0.75);
+// 3. Высокочастотный свист истечения газа под высоким давлением
+whistleFreq = 1200.0 + power * 1800.0;
+airWhistle  = no.noise : fi.resonbp(whistleFreq, 6.0, 0.25);
 
-// Сборка: сначала слегка перегружаем низы для "жира", затем смешиваем со свистом и шипением
+// 4. Яркое шипение газовой струи (основной характер маневрового двигателя)
+hissLow     = 2000.0 + power * 1000.0;
+hissHigh    = 6500.0 + power * 4500.0;
+jetHiss     = no.noise : fi.bandpass(2, hissLow, hissHigh) * (0.5 + power * 0.8);
+
+// Сборка: сатурация плотного потока + акцентированное шипение газа
 lowEnd      = (subPressure + lowFlow) : ma.tanh;
-engineMix   = (lowEnd * 1.15 + airWhistle + jetHiss) * engineState;
+engineMix   = (lowEnd * 0.9 + airWhistle + jetHiss * 1.35) * valveState;
 
 process     = engineMix : ma.tanh * gain;

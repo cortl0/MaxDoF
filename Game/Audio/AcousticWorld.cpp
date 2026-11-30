@@ -8,17 +8,18 @@
 namespace MaxDoF::Game::Audio
 {
     AcousticWorld::AcousticWorld()
+        : AcousticWorld(std::filesystem::path{})
+    {
+    }
+
+    AcousticWorld::AcousticWorld(const std::filesystem::path& sofaPath)
     {
         IPLContextSettings ctxSettings{};
         ctxSettings.version = STEAMAUDIO_VERSION;
         iplContextCreate(&ctxSettings, &mIPLContext);
 
-        IPLAudioSettings audioSettings{ cAudioSampleRate, cAudioFrameSize };
-        IPLHRTFSettings hrtfSettings{};
-        hrtfSettings.type = IPL_HRTFTYPE_DEFAULT;
-        hrtfSettings.volume = 1.0f;
-        iplHRTFCreate(mIPLContext, &audioSettings, &hrtfSettings, &mIPLHRTF);
-
+        audioSettings = IPLAudioSettings{cAudioSampleRate, cAudioFrameSize};
+        LoadSofaFile(sofaPath);
         IPLSceneSettings sceneSettings{};
         sceneSettings.type = IPL_SCENETYPE_DEFAULT;
         iplSceneCreate(mIPLContext, &sceneSettings, &mIPLScene);
@@ -117,6 +118,38 @@ namespace MaxDoF::Game::Audio
         }
     }
 
+    bool AcousticWorld::LoadSofaFile(const std::optional<std::filesystem::path>& sofaPath)
+    {
+        if (mIPLHRTF)
+        {
+            iplHRTFRelease(&mIPLHRTF);
+            mIPLHRTF = nullptr;
+        }
+
+        if (sofaPath.has_value() && !sofaPath->empty())
+        {
+            auto pathStr = sofaPath->u8string();
+            IPLHRTFSettings hrtfSettings{};
+            hrtfSettings.type = IPL_HRTFTYPE_SOFA;
+            hrtfSettings.sofaFileName = reinterpret_cast<const char*>(pathStr.c_str());
+            hrtfSettings.volume = 1.0f;
+            hrtfSettings.normType = IPL_HRTFNORMTYPE_RMS;
+            IPLerror status = iplHRTFCreate(mIPLContext, &audioSettings, &hrtfSettings, &mIPLHRTF);
+
+            if (status == IPL_STATUS_SUCCESS)
+                return true;
+        }
+
+        // Стандартный KEMAR HRTF (используется по умолчанию или как откат при ошибке SOFA)
+        IPLHRTFSettings defaultSettings{};
+        defaultSettings.type = IPL_HRTFTYPE_DEFAULT;
+        defaultSettings.volume = 1.0f;
+        defaultSettings.normType = IPL_HRTFNORMTYPE_NONE;
+
+        IPLerror status = iplHRTFCreate(mIPLContext, &audioSettings, &defaultSettings, &mIPLHRTF);
+        return (status == IPL_STATUS_SUCCESS);
+    }
+
     IPLMatrix4x4 AcousticWorld::MakeIPLTransform(
         float px, float py, float pz,
         float qx, float qy, float qz, float qw,
@@ -202,9 +235,9 @@ namespace MaxDoF::Game::Audio
         if (mIPLScene)
             iplSceneCommit(mIPLScene);
 
-        if(needCommit)
+        //if(needCommit)
         {
-            if (mIPLSimulator)
+            if(mIPLSimulator)
                 iplSimulatorCommit(mIPLSimulator);
         }
 
