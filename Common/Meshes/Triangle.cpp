@@ -61,20 +61,30 @@ namespace MaxDoF::Common::LevelGraphs
 
     void Triangle::FillGraph(Types::Level::Graph& graph, const Config& config) const
     {
-        graph.AddTriangleVertices(mVertices);
+        graph.AddVertices(mVertices);
 
-        graph.AddTriangle
-        ({
-            graph.vertices.size() - 3,
-            graph.vertices.size() - 2,
-            graph.vertices.size() - 1
-        });
-
-        graph.AddOrientedTriangle({
-            .triangleKey = graph.triangles.size() - 1,
-            .type = config.type,
-            .flip = config.flip
-        });
+        if(config.flip)
+            graph.AddTriangle
+            (
+                config.type,
+                Types::Level::Graph::Triangle::VertexKeys
+                {
+                    graph.vertices.size() - 3,
+                    graph.vertices.size() - 1,
+                    graph.vertices.size() - 2
+                }
+            );
+        else
+            graph.AddTriangle
+            (
+                config.type,
+                Types::Level::Graph::Triangle::VertexKeys
+                {
+                    graph.vertices.size() - 3,
+                    graph.vertices.size() - 2,
+                    graph.vertices.size() - 1
+                }
+            );
     }
 
     void Triangle::GenerateRegularTriangleVertices(float radius)

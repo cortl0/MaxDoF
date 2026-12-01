@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include <vector>
-
 #include <OgreSceneManager.h>
 
 #include "Game/World/Graphics.h"

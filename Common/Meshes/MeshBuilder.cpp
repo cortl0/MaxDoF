@@ -5,9 +5,7 @@
 
 #include "Common/Meshes/MeshBuilder.h"
 
-#include <array>
 #include <random>
-#include <vector>
 
 #include "Common/Utils/SystemUtils.h"
 
@@ -217,13 +215,13 @@ namespace MaxDoF::Common::Meshes
             // =========================================================================
             if(node.type == Graph::Node::Type::cAntiprism)
             {
-                if(node.orientedTriangleKeys.size() < 2)
+                if(node.triangleKeys.size() < 2)
                     MaxDoF_LOG_AND_ABORT("bad data")
 
                 // Натягиваем 6 боковых прямоугольников-складок
                 AddAntiprism(meshData, graph, node,
-                    graph.orientedTriangles[node.orientedTriangleKeys[0]].triangleKey,
-                    graph.orientedTriangles[node.orientedTriangleKeys[1]].triangleKey
+                    node.triangleKeys[0],
+                    node.triangleKeys[1]
                 );
             }
         }
@@ -231,11 +229,10 @@ namespace MaxDoF::Common::Meshes
         // =========================================================================
         // ЭТАП 2: УНИВЕРСАЛЬНАЯ СБОРКА ЗАГЛУШЕК ДЛЯ АБСОЛЮТНО ВСЕХ УЗЛОВ ГРАФА
         // =========================================================================
-        for (const auto& orientedTriangle : graph.orientedTriangles)
+        for (const auto& triangle : graph.triangles)
         {
-            const auto& triangle = graph.triangles[orientedTriangle.triangleKey];
             // Если грань официально ведет в монолитный камень — строим заглушку!
-            if (orientedTriangle.type == Types::Level::Graph::OrientedTriangle::Type::cSolidRock)
+            if (triangle.type == Types::Level::Graph::Triangle::Type::cSolidRock)
             {
                 const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
                 const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];
@@ -264,10 +261,7 @@ namespace MaxDoF::Common::Meshes
                 MeshBuilder::UVVertex p1{ pos1, len1, 0.0f };
                 MeshBuilder::UVVertex p2{ pos2, u2,   v2   };
 
-                if (orientedTriangle.flip)
-                    AddTriangle(meshData, p0, p2, p1);
-                else
-                    AddTriangle(meshData, p0, p1, p2);
+                AddTriangle(meshData, p0, p1, p2);
             }
         }
     }

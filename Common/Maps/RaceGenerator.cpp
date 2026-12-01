@@ -49,14 +49,14 @@ namespace MaxDoF::Common::Maps
                 triangle.GenerateRegularTriangleVertices(cPipeRadius);
                 triangle.Translate(plan.poses[i].position);
                 triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation);
-                triangle.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cOpenSpace, false});
+                triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
             }
 
             if (i == 1)
             {
                 LevelGraphs::Pipe::Config cfg = config;
                 cfg.begin.key = beginTriangleKey;
-                cfg.end.key = graph.orientedTriangles.size() - 1;
+                cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
                 continue;
             }
@@ -64,7 +64,7 @@ namespace MaxDoF::Common::Maps
             if (i == plan.poses.size() - 1)
             {
                 LevelGraphs::Pipe::Config cfg = config;
-                cfg.begin.key = graph.orientedTriangles.size() - 2;
+                cfg.begin.key = graph.triangles.size() - 2;
                 cfg.end.key = endTriangleKey;
                 cfg.end.flip = true;
                 pipe.FillGraph(graph, cfg);
@@ -73,8 +73,8 @@ namespace MaxDoF::Common::Maps
             if (i > 0)
             {
                 LevelGraphs::Pipe::Config cfg = config;
-                cfg.begin.key = graph.orientedTriangles.size() - 2;
-                cfg.end.key = graph.orientedTriangles.size() - 1;
+                cfg.begin.key = graph.triangles.size() - 2;
+                cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
             }
         }
@@ -82,7 +82,7 @@ namespace MaxDoF::Common::Maps
         if (plan.isClosedLoop && plan.poses.size() > 2)
         {
             LevelGraphs::Pipe::Config closeCfg = config;
-            closeCfg.begin.key = graph.orientedTriangles.size() - 1;
+            closeCfg.begin.key = graph.triangles.size() - 1;
             closeCfg.end.key = 0;
             pipe.FillGraph(graph, closeCfg);
         }
@@ -101,10 +101,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -114,22 +114,19 @@ namespace MaxDoF::Common::Maps
         for (std::size_t i = 0; i < 4; ++i)
         {
             const auto& tetrahedronNode = graph.nodes[tetrahedronIndex0];
-            triangle.SetVertices(graph,
-                graph.triangles[
-                    graph.orientedTriangles[tetrahedronNode.orientedTriangleKeys[i]].triangleKey]
-            );
+            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.triangleKeys[i]]);
             triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 0.5f);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false});
+            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
                     .begin
                     {
-                        .key = tetrahedronNode.orientedTriangleKeys[i]
+                        .key = tetrahedronNode.triangleKeys[i]
                     },
                     .end
                     {
-                        .key = graph.orientedTriangles.size() - 1
+                        .key = graph.triangles.size() - 1
                     },
                     false
                 }
@@ -149,10 +146,10 @@ namespace MaxDoF::Common::Maps
                 {
                     .sides
                     {{
-                        {Types::Level::Graph::OrientedTriangle::Type::cSolidRock, false},
-                        {Types::Level::Graph::OrientedTriangle::Type::cSolidRock, false},
-                        {Types::Level::Graph::OrientedTriangle::Type::cOpenSpace, false},
-                        {Types::Level::Graph::OrientedTriangle::Type::cOpenSpace, false}
+                        {Types::Level::Graph::Triangle::Type::cSolidRock, false},
+                        {Types::Level::Graph::Triangle::Type::cSolidRock, false},
+                        {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                        {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                     }}
                 }
             );
@@ -168,11 +165,11 @@ namespace MaxDoF::Common::Maps
                 {
                     .begin
                     {
-                        .key = pipeNode0.orientedTriangleKeys[1]
+                        .key = pipeNode0.triangleKeys[1]
                     },
                     .end
                     {
-                        .key = tetrahedronNode1.orientedTriangleKeys[i]
+                        .key = tetrahedronNode1.triangleKeys[i]
                     },
                     false
                 }

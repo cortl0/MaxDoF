@@ -15,7 +15,7 @@ namespace MaxDoF::Common::Maps
     void DeathmatchAsteroidRotGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 5.0f;
-        const auto& orientedTriangleBaseIndex = graph.orientedTriangles.size();
+        const auto& triangleBaseIndex = graph.triangles.size();
         const auto& nodeBaseIndex = graph.nodes.size();
         LevelGraphs::Tetrahedron tetrahedron;
         LevelGraphs::Triangle triangle;
@@ -26,10 +26,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -39,10 +39,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -50,20 +50,20 @@ namespace MaxDoF::Common::Maps
         for (size_t i = 0; i < 4; ++i)
         {
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
-            triangle.SetVertices(graph, graph.triangles[graph.orientedTriangles[orientedTriangleBaseIndex + i].triangleKey]);
+            triangle.SetVertices(graph, graph.triangles[triangleBaseIndex + i]);
             auto normal = triangle.CalculateNormal();
             triangle.RotateAroundPivot(triangle.CalculateMiddle(), triangle.CalculateRotationQuat(-normal, -15.0f));
             triangle.Translate(-normal * cArenaRadius * 1.0);
-            triangle.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cOpenSpace, false});
+            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
                     .begin
                     {
-                        .key = tetrahedronNode.orientedTriangleKeys[i]
+                        .key = tetrahedronNode.triangleKeys[i]
                     },
                     .end
                     {
-                        .key = graph.orientedTriangles.size() - 1
+                        .key = graph.triangles.size() - 1
                     },
                     false
                 }
@@ -78,11 +78,11 @@ namespace MaxDoF::Common::Maps
                 {
                     .begin
                     {
-                        .key = pipeNode.orientedTriangleKeys[1]
+                        .key = pipeNode.triangleKeys[1]
                     },
                     .end
                     {
-                        .key = tetrahedronNode.orientedTriangleKeys[i]
+                        .key = tetrahedronNode.triangleKeys[i]
                     },
                     false
                 }

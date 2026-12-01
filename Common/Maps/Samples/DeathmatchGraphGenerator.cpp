@@ -27,10 +27,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -38,21 +38,18 @@ namespace MaxDoF::Common::Maps
         for (std::size_t i = 0; i < 4; ++i)
         {
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
-            triangle.SetVertices(graph,
-                graph.triangles[
-                    graph.orientedTriangles[tetrahedronNode.orientedTriangleKeys[i]].triangleKey]
-            );
+            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.triangleKeys[i]]);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cSolidRock, false});
+            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, false});
             pipe.FillGraph(graph,
                 {
                     .begin
                     {
-                        .key = tetrahedronNode.orientedTriangleKeys[i]
+                        .key = tetrahedronNode.triangleKeys[i]
                     },
                     .end
                     {
-                        .key = graph.orientedTriangles.size() - 1
+                        .key = graph.triangles.size() - 1
                     },
                     false
                 }

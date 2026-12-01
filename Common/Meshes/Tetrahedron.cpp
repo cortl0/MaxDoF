@@ -13,12 +13,6 @@ namespace MaxDoF::Common::LevelGraphs
     {
     }
 
-    void Tetrahedron::AddVertices(Types::Level::Graph& graph, const Vertices& vertices)
-    {
-        for(const auto& vertex : vertices)
-            graph.vertices.push_back(vertex);
-    }
-
     void Tetrahedron::GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius)
     {
         constexpr double sqrt3 = 1.7320508;
@@ -48,37 +42,46 @@ namespace MaxDoF::Common::LevelGraphs
 
     void Tetrahedron::FillGraph(Types::Level::Graph& graph, const Config& config) const
     {
-        const auto baseVertexIndex = graph.vertices.size();
-        const auto baseOrientedTriangleIndex = graph.orientedTriangles.size();
-
-        AddVertices(graph, mVertices);
-
-        for(const auto& triangleVertexKeys : mTrianglesVertexKeys)
-            graph.AddTriangle
-            ({
-                triangleVertexKeys[0] + baseVertexIndex,
-                triangleVertexKeys[1] + baseVertexIndex,
-                triangleVertexKeys[2] + baseVertexIndex
-            });
+        const auto vertexBaseIndex = graph.vertices.size();
+        const auto triangleBaseIndex = graph.triangles.size();
+        graph.AddVertices(mVertices);
 
         for(std::size_t i = 0; i < 4; ++i)
-            graph.AddOrientedTriangle
-            ({
-                .triangleKey = baseOrientedTriangleIndex + i,
-                .type = config.sides[i].type,
-                .flip = config.sides[i].flip
-            });
+        {
+            if(config.sides[i].flip)
+                graph.AddTriangle
+                (
+                    config.sides[i].type,
+                    Types::Level::Graph::Triangle::VertexKeys
+                    {
+                        mTrianglesVertexKeys[i][0] + vertexBaseIndex,
+                        mTrianglesVertexKeys[i][2] + vertexBaseIndex,
+                        mTrianglesVertexKeys[i][1] + vertexBaseIndex
+                    }
+                );
+            else
+                graph.AddTriangle
+                (
+                    config.sides[i].type,
+                    Types::Level::Graph::Triangle::VertexKeys
+                    {
+                        mTrianglesVertexKeys[i][0] + vertexBaseIndex,
+                        mTrianglesVertexKeys[i][1] + vertexBaseIndex,
+                        mTrianglesVertexKeys[i][2] + vertexBaseIndex
+                    }
+                );
+        }
 
         graph.AddNode
-        ({
-            .type = Types::Level::Graph::Node::Type::cTetrahedron,
-            .orientedTriangleKeys = Types::Level::Graph::Node::OrientedTriangleKeys
+        (
+            Types::Level::Graph::Node::Type::cTetrahedron, false, false,
+            Types::Level::Graph::Node::TriangleKeys
             {
-                baseOrientedTriangleIndex,
-                baseOrientedTriangleIndex + 1,
-                baseOrientedTriangleIndex + 2,
-                baseOrientedTriangleIndex + 3
+                triangleBaseIndex,
+                triangleBaseIndex + 1,
+                triangleBaseIndex + 2,
+                triangleBaseIndex + 3
             }
-        });
+        );
     }
 }

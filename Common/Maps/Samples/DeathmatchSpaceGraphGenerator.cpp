@@ -23,10 +23,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -36,10 +36,10 @@ namespace MaxDoF::Common::Maps
             {
                 .sides
                 {{
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false},
-                    {Types::Level::Graph::OrientedTriangle::Type::cUnDefined, false}
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -52,11 +52,11 @@ namespace MaxDoF::Common::Maps
                 {
                     .begin
                     {
-                        .key = tetrahedronNode0.orientedTriangleKeys[i]
+                        .key = tetrahedronNode0.triangleKeys[i]
                     },
                     .end
                     {
-                        .key = tetrahedronNode1.orientedTriangleKeys[i]
+                        .key = tetrahedronNode1.triangleKeys[i]
                     },
                     true
                 }

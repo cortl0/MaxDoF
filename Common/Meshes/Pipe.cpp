@@ -12,16 +12,15 @@ namespace MaxDoF::Common::LevelGraphs
 {
     void Pipe::FillGraph(Types::Level::Graph& graph, const Config& config) const
     {
-        graph.nodes.push_back(
+        graph.AddNode
+        (
+            Types::Level::Graph::Node::Type::cAntiprism,
+            config.flip,
+            config.end.flip,
+            Types::Level::Graph::Node::TriangleKeys
             {
-                .type = Types::Level::Graph::Node::Type::cAntiprism,
-                .orientedTriangleKeys =
-                {
-                    config.begin.key,
-                    config.end.key
-                },
-                .inverted = config.flip,
-                .invertedAntiprismEnd = config.end.flip
+                config.begin.key,
+                config.end.key
             }
         );
     }

@@ -5,12 +5,11 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
 #include <Jolt/Jolt.h>
-#include <Jolt/Math/Real.h>
-#include <Jolt/Math/Vec3.h>
 
 namespace MaxDoF::Common::Types::Level
 {
@@ -26,32 +25,30 @@ namespace MaxDoF::Common::Types::Level
             using VertexKeys = std::array<VertexKey, 3>;
             using Vertices = std::array<Vertex, 3>;
 
-            VertexKeys vertexKeys;
-        };
-
-        struct OrientedTriangle
-        {
-            using Key = KeyType;
-
             enum class Type : int
             {
-                cUnDefined,               // Неопределено
-                cOpenSpace = cUnDefined,  // За границей интерфейса находится открытый космос (сквозной шлюз наружу)
-                cSolidRock                // За границей интерфейса находится глухая, монолитная порода астероида (камень)
+                cOpenSpace,
+                cSolidRock
             };
 
-            Triangle::Key triangleKey;
-            Type type{};
+            Triangle
+            (
+                Triangle::Type type,
+                Triangle::VertexKeys& vertexKeys
+            ) :
+                type(type),
+                vertexKeys(vertexKeys)
+            {
+            }
 
-            // false — прямой обход вершин (как заложено в Triangle)
-            // true — инвертированный обход вершин (зеркальный разворот)
-            bool flip{};
+            VertexKeys vertexKeys;
+            Type type;
         };
 
         struct Node
         {
             using Key = KeyType;
-            using OrientedTriangleKeys = std::vector<OrientedTriangle::Key>;
+            using TriangleKeys = std::vector<Triangle::Key>;
 
             enum class Type
             {
@@ -60,43 +57,67 @@ namespace MaxDoF::Common::Types::Level
                 cTetrahedron
             };
 
+            Node
+            (
+                Type type,
+                bool inverted,
+                bool invertedAntiprismEnd,
+                TriangleKeys& triangleKeys
+            ) :
+                type(type),
+                inverted(inverted),
+                invertedAntiprismEnd(invertedAntiprismEnd),
+                triangleKeys(triangleKeys)
+            {
+            }
+
             Type type{};
-            OrientedTriangleKeys orientedTriangleKeys;
             bool inverted{};
             bool invertedAntiprismEnd{};
+            TriangleKeys triangleKeys;
         };
 
         using Nodes = std::vector<Node>;
-        using OrientedTriangles = std::vector<OrientedTriangle>;
         using Triangles = std::vector<Triangle>;
         using Vertices = std::vector<Vertex>;
 
     // private:
-        Nodes nodes; // Сквозной массив узлов
-        OrientedTriangles orientedTriangles; // Сквозной массив ориентированных треугольникев
-        Triangles triangles; // Сквозной массив треугольникев
-        Vertices vertices; // Сквозной массив точек
+        Nodes nodes;
+        Triangles triangles;
+        Vertices vertices;
 
     public:
-        inline void AddTriangleVertices(const Triangle::Vertices& TriangleVertices)
+        template <typename VertexContainer>
+        inline void AddVertices(const VertexContainer& a)
         {
-            for(const auto vertex : TriangleVertices)
-                vertices.push_back(vertex);
+            for(const auto& vertex : a)
+                vertices.emplace_back(vertex);
         }
 
-        inline void AddTriangle(const Triangle::VertexKeys& triangleVertexKeys)
+        inline void AddTriangle(Triangle::Type type, Triangle::VertexKeys&& vertexKeys)
         {
-            triangles.push_back({.vertexKeys{triangleVertexKeys}});
+            triangles.emplace_back
+            (
+                type,
+                vertexKeys
+            );
         }
 
-        inline void AddOrientedTriangle(const OrientedTriangle& orientedTriangle)
+        inline void AddNode
+        (
+            Node::Type type,
+            bool inverted,
+            bool invertedAntiprismEnd,
+            Node::TriangleKeys&& triangleKeys
+        )
         {
-            orientedTriangles.push_back(orientedTriangle);
-        }
-
-        inline void AddNode(const Node& node)
-        {
-            nodes.push_back(node);
+            nodes.emplace_back
+            (
+                type,
+                inverted,
+                invertedAntiprismEnd,
+                triangleKeys
+            );
         }
 
         inline const Vertex& GetVertex(const VertexKey vertexKey) const
@@ -109,16 +130,6 @@ namespace MaxDoF::Common::Types::Level
             return triangles[triangleKey].vertexKeys;
         }
 
-        inline const Triangle::Key& GetTriangleKey(const OrientedTriangle::Key orientedTriangleKey) const
-        {
-            return orientedTriangles[orientedTriangleKey].triangleKey;
-        }
-
-        inline const Node::OrientedTriangleKeys& GetNodeOrientedTriangleKeys(const Node::Key nodeKey) const
-        {
-            return nodes[nodeKey].orientedTriangleKeys;
-        }
-
         inline const Node& GetNode(const Node::Key nodeKey) const
         {
             return nodes[nodeKey];
@@ -126,7 +137,7 @@ namespace MaxDoF::Common::Types::Level
 
         inline Triangle::Vertices GetTriangleVertices(const Triangle::Key triangleKey) const
         {
-            return
+            return Triangle::Vertices
             {
                 vertices[triangles[triangleKey].vertexKeys[0]],
                 vertices[triangles[triangleKey].vertexKeys[1]],

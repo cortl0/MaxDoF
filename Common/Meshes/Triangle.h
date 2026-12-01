@@ -17,7 +17,7 @@
     public:
         struct Config
         {
-            Types::Level::Graph::OrientedTriangle::Type type{};
+            Types::Level::Graph::Triangle::Type type{};
             bool flip{};
         };
 

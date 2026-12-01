@@ -5,9 +5,6 @@
 
 #pragma once
 
-#include <array>
-#include <memory>
-#include <vector>
 #include <unordered_map>
 
 #include <SDL2/SDL.h>
