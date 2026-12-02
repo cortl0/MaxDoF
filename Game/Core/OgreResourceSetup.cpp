@@ -45,6 +45,14 @@ namespace MaxDoF::Game::Core
 
         dataFolder += "2.0/scripts/materials/PbsMaterials";
         Ogre::ResourceGroupManager::getSingleton().addResourceLocation( dataFolder, "FileSystem", "General" );
+
+        Ogre::String imguiMaterialsFolder = cf.getSetting( "DoNotUseAsResource", "Hlms", "" );
+        if( imguiMaterialsFolder.empty() )
+            imguiMaterialsFolder = "./";
+        else if( imguiMaterialsFolder.back() != '/' )
+            imguiMaterialsFolder += "/";
+        imguiMaterialsFolder += "2.0/scripts/materials/Imgui";
+        Ogre::ResourceGroupManager::getSingleton().addResourceLocation( imguiMaterialsFolder, "FileSystem", "General", true );
     }
 
     void OgreResourceSetup::registerHlms( Ogre::Root *root, const Ogre::String &resourcePath )

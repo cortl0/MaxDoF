@@ -25,7 +25,7 @@ namespace MaxDoF::Game::Core
                          "SdlWindowManager::createWindow" );
         }
 
-        uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
+        uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
         if( fullscreen )
             flags |= SDL_WINDOW_FULLSCREEN;
 

@@ -88,6 +88,9 @@ add_faust_dsp(${PROJECT_NAME} "Game/Audio/Dsp/Engine.dsp" "Engine")
 add_faust_dsp(${PROJECT_NAME} "Game/Audio/Dsp/Explosion.dsp" "Explosion")
 add_faust_dsp(${PROJECT_NAME} "Game/Audio/Dsp/Launch.dsp" "Launch")
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/CMake/UiSystem.cmake")
+setup_ui_system(${PROJECT_NAME} ${MAXDOF_PATH_DEPENDENCIES})
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     MAXDOF_CLIENT_BUILD
     JPH_SHARED_LIBRARY
@@ -104,6 +107,7 @@ target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
     "${OGRE_SOURCE}/Components/Hlms/Common/include"
     "${OGRE_SOURCE}/Components/Hlms/Pbs/include"
     "${OGRE_SOURCE}/Components/Hlms/Unlit/include"
+    "${OGRE_SOURCE}/Components/Imgui/include"
     "${OGRE_SOURCE}/Components/Overlay/include"
     "${STBI_SOURCE}"
 )
@@ -120,6 +124,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     "OgreNextMain${OGRE_CFG_SUFFIX}"
     "OgreNextHlmsPbs${OGRE_CFG_SUFFIX}"
     "OgreNextHlmsUnlit${OGRE_CFG_SUFFIX}"
+    "OgreNextImgui${OGRE_CFG_SUFFIX}"
     "OgreNextOverlay${OGRE_CFG_SUFFIX}"
     $<$<TARGET_EXISTS:SDL2::SDL2main>:SDL2::SDL2main>
     SDL2::SDL2
@@ -154,4 +159,6 @@ endif()
 
 if(MINGW)
     target_link_options(${PROJECT_NAME} PRIVATE -mconsole)
+else()
+    target_link_options(${PROJECT_NAME} PRIVATE -rdynamic)
 endif()

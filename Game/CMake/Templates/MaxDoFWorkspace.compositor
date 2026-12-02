@@ -23,6 +23,9 @@ compositor_node MaxDoFWorkspace_Node
 			overlays	on
 			shadows		MaxDoFShadowNode
         }
+        pass custom dear_imgui
+        {
+        }
     }
 }
 

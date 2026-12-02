@@ -5,29 +5,44 @@
 
 #pragma once
 
+#include <memory>
+
 #include <SDL.h>
 #include <OgrePrerequisites.h>
 #include <OgreString.h>
 
-#include "Game/Core/MaxDoFGraphicsSystem.h"
-#include "Game/UI/TextOverleyManager.h"
-#include "Input/MouseController.h"
-#include "Input/KeyboardController.h"
-#include "Input/ControllerTranslator.h"
-#include "Game/Ships/ShipController.h"
 #include "Common/Scenes/Scene.h"
 #include "Common/World/Manager.h"
+#include "Game/Core/MaxDoFGraphicsSystem.h"
+#include "Game/Localization/LocalizationManager.h"
+#include "Game/Input/ControllerTranslator.h"
+#include "Game/Input/KeyboardController.h"
+#include "Game/Input/MouseController.h"
+#include "Game/Settings/SettingsManager.h"
+#include "Game/UI/TextOverleyManager.h"
+#include "Game/UI/Menu/ImGuiMenuRenderer.h"
+#include "Game/UI/Menu/MenuManager.h"
+#include "Game/Ships/ShipController.h"
 
 namespace MaxDoF::Game
 {
     class MdfGame final
     {
-        JPH::Quat qCameraPreviousQuaternion{ JPH::Quat::sIdentity() };
-        JPH::Vec3 getJoltLocalAngularVelocities( JPH::Quat &qPrev, const JPH::Quat &qCurr, float dt );
+        enum class GameState
+        {
+            Menu,
+            InGame
+        };
+
+        GameState mState{ GameState::Menu };
+        bool mQuitRequested{ false };
 
         void connectControllerToShip();
+        void startScene( UI::Menu::SceneSelection selection );
+        void unloadScene();
+
         void keyPressed( const SDL_KeyboardEvent &arg );
-        void keyReleased( const SDL_KeyboardEvent &arg );
+        bool keyReleased( const SDL_KeyboardEvent &arg );
         void mouseMoved( const SDL_Event &arg );
 
     protected:
@@ -41,13 +56,19 @@ namespace MaxDoF::Game
         Input::KeyboardController mKeyboardController;
         std::unique_ptr<Common::Scenes::Scene> mScene;
 
+        Settings::SettingsManager mSettingsManager;
+        Localization::LocalizationManager mLocalizationManager;
+        UI::Menu::ImGuiMenuRenderer mMenuRenderer;
+        std::unique_ptr<UI::Menu::MenuManager> mMenuManager;
+
     public:
         explicit MdfGame( const Ogre::String &helpDescription );
         ~MdfGame();
 
         void _notifyGraphicsSystem( Core::MaxDoFGraphicsSystem *graphicsSystem );
-        void createScene01();
+        void initializeMenu();
+        bool isQuitRequested() const noexcept { return mQuitRequested; }
         void update( float timeSinceLast );
-        void handleEvent( const SDL_Event &evt );
+        bool handleEvent( const SDL_Event &evt );
     };
 }

@@ -5,6 +5,9 @@
 
 #include <exception>
 #include <iostream>
+
+#include <SDL_filesystem.h>
+
 #include <OgreException.h>
 
 #include "version.h"
@@ -16,6 +19,13 @@ int main( int argc, char *argv[] )
 
     try
     {
+        if( char *basePath = SDL_GetBasePath() )
+        {
+            std::error_code ec;
+            std::filesystem::current_path( basePath, ec );
+            SDL_free( basePath );
+        }
+
         MaxDoF::Game::Core::Application app;
         app.run( "MaxDoF", "MaxDoF Client" );
     }

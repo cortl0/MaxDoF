@@ -5,6 +5,8 @@
 
 #include "PlatformPaths.h"
 
+#include <SDL_filesystem.h>
+
 #include <OgrePlatform.h>
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_LINUX
@@ -23,11 +25,21 @@ namespace MaxDoF::Game::Core
 {
     Ogre::String PlatformPaths::getResourcePath()
     {
-#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
+    #if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
         return "Data/";
-#else
-        return "./";
-#endif
+    #else
+        static Ogre::String baseDir = []() -> Ogre::String {
+            char *basePath = SDL_GetBasePath();
+            if( basePath )
+            {
+                Ogre::String res( basePath );
+                SDL_free( basePath );
+                return res;
+            }
+            return "./";
+        }();
+        return baseDir;
+    #endif
     }
 
     Ogre::String PlatformPaths::getWriteAccessFolder()

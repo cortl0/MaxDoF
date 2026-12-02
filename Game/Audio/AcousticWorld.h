@@ -59,14 +59,13 @@ namespace MaxDoF::Game::Audio
             float sx = 1.0f, float sy = 1.0f, float sz = 1.0f
         ) const;
 
+        void ReleaseAllMeshes();
         void RunDirectSimulation(const IPLCoordinateSpace3& listener, bool needCommit);
         void UpdateDynamicMeshTransform(int meshId, const IPLMatrix4x4& transform);
 
     private:
         using IPLStaticMeshes = std::vector<IPLStaticMesh>;
         using DynamicMeshes = std::vector<DynamicMesh>;
-
-        void ReleaseAllMeshes();
 
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;

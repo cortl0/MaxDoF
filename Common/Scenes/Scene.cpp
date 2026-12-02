@@ -15,6 +15,7 @@ namespace MaxDoF::Common::Scenes
 
     Scene::~Scene()
     {
+        delete mShip;
     }
 
     void Scene::Update()

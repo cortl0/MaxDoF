@@ -41,10 +41,12 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
 
     cp -r "${MAXDOF_PATH}/bin/Data/"* "${PKG_DIR}/Data/" || exit $?
     mkdir -p "${PKG_DIR}/Data/Media"
+    cp "${BIN_SRC}/Data/Settings.cfg" "${PKG_DIR}/Data/" || exit $?
+    cp -r "${BIN_SRC}/Data/Localization" "${PKG_DIR}/Data/" || exit $?
     cp -r "${MAXDOF_PATH_DEPENDENCIES}/ogre-next/Samples/Media/models" "${PKG_DIR}/Data/Media/" || exit $?
     mkdir -p "${PKG_DIR}/Data/Textures"
     mkdir -p "${PKG_DIR}/Data/SofaFiles"
-    cp -r "${MAXDOF_PATH_DEPENDENCIES}/sofa-files/*" "${PKG_DIR}/Data/SofaFiles" || exit $?
+    cp "${MAXDOF_PATH_DEPENDENCIES}/sofa-files/"* "${PKG_DIR}/Data/SofaFiles" || exit $?
 
     cat << 'EOF' > "${PKG_DIR}/resources2.cfg"
 [Esseal]

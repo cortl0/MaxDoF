@@ -14,7 +14,11 @@ namespace Ogre::v1
 {
     class OverlaySystem;
 }
-
+namespace Ogre
+{
+    class ImguiManager;
+    class CompositorPassImguiProvider;
+}
 namespace MaxDoF::Game::Core
 {
     class MaxDoFGraphicsSystem final
@@ -25,6 +29,8 @@ namespace MaxDoF::Game::Core
         Ogre::Camera *mCamera{ nullptr };
         Ogre::CompositorWorkspace *mWorkspace{ nullptr };
         Ogre::v1::OverlaySystem *mOverlaySystem{ nullptr };
+        Ogre::ImguiManager *mImguiManager{ nullptr };
+        Ogre::CompositorPassImguiProvider *mImguiCompoProvider{ nullptr };
 
         SdlWindowManager mWindowManager;
         Ogre::String mResourcePath;
@@ -38,6 +44,7 @@ namespace MaxDoF::Game::Core
     public:
         MaxDoFGraphicsSystem();
         ~MaxDoFGraphicsSystem();
+        Ogre::ImguiManager *getImguiManager() const noexcept { return mImguiManager; }
 
         void initialize( const Ogre::String &windowTitle );
         void deinitialize();
@@ -47,5 +54,6 @@ namespace MaxDoF::Game::Core
         Ogre::SceneManager *getSceneManager() const { return mSceneManager; }
         Ogre::Camera *getCamera() const { return mCamera; }
         Ogre::CompositorWorkspace *getWorkspace() const { return mWorkspace; }
+        SdlWindowManager &getWindowManager() noexcept { return mWindowManager; }
     };
 }

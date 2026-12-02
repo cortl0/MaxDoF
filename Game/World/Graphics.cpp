@@ -18,6 +18,7 @@
 
 namespace MaxDoF::Game::World
 {
+    const std::string myStoneMaterial{"MyStoneMaterial"};
     const Ogre::String meshName{"asteroid_0.png"};
     Ogre::HlmsSamplerblock samplerblock;
 
@@ -144,13 +145,13 @@ namespace MaxDoF::Game::World
         datablock->setTexture(static_cast<Ogre::uint8>(Ogre::PBSM_DIFFUSE), texture, &samplerblock);
     }
 
-    void Graphics::destroyAllObjects(Ogre::SceneNode* node)
+     void Graphics::destroyAllObjects(Ogre::SceneNode* node)
     {
         auto* sceneMgr = mGraphicsSystem->getSceneManager();
 
-        while(auto num = node->numAttachedObjects() > 0)
+        while(node->numAttachedObjects() > 0)
         {
-            Ogre::MovableObject* a = node->getAttachedObject(num - 1);
+            Ogre::MovableObject* a = node->getAttachedObject(node->numAttachedObjects() - 1);
             a->detachFromParent();
             sceneMgr->destroyMovableObject(a);
         }
@@ -163,9 +164,9 @@ namespace MaxDoF::Game::World
 
         auto* sceneMgr = mGraphicsSystem->getSceneManager();
 
-        while(auto num = node->numChildren() > 0)
+        while(node->numChildren() > 0)
         {
-            Ogre::Node* genericChild = node->getChild(num - 1);
+            Ogre::Node* genericChild = node->getChild(node->numChildren() - 1);
 
             if (auto* childSceneNode = dynamic_cast<Ogre::SceneNode*>(genericChild))
                 destroyNodeRecursively(childSceneNode);
@@ -185,7 +186,29 @@ namespace MaxDoF::Game::World
         Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
         Utils::createProceduralCubeV2(sceneManager, cOrtCubeMeshName, 0.5f, 0.5f, 0.5f);
         printAllMaterials();
-        changeUniqueTexture(sceneManager->createItem("cube_d.mesh"), meshName, "MyStoneMaterial");
+
+        Ogre::Root &root = Ogre::Root::getSingleton();
+        auto *hlmsPbs = static_cast<Ogre::HlmsPbs *>( root.getHlmsManager()->getHlms( Ogre::HLMS_PBS ) );
+        auto *textureGpuManager = root.getRenderSystem()->getTextureGpuManager();
+
+        auto *stoneDatablock = static_cast<Ogre::HlmsPbsDatablock *>(
+            hlmsPbs->createDatablock(
+                myStoneMaterial, myStoneMaterial,
+                Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec()
+            )
+        );
+        stoneDatablock->setRoughness( 0.5f );
+        stoneDatablock->setSpecular( Ogre::Vector3( 0.1f ) );
+
+        Ogre::TextureGpu *texture = textureGpuManager->createOrRetrieveTexture(
+            meshName,
+            Ogre::GpuPageOutStrategy::Discard,
+            Ogre::TextureFlags::AutomaticBatching,
+            Ogre::TextureTypes::Type2D,
+            Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME
+        );
+        texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+        stoneDatablock->setTexture( Ogre::PBSM_DIFFUSE, texture, &samplerblock );
         globalStaticNode = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SceneMemoryMgrTypes::SCENE_DYNAMIC);
     }
 
@@ -238,7 +261,7 @@ namespace MaxDoF::Game::World
             Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME,
             Ogre::SCENE_DYNAMIC
         );
-        item->setDatablock("MyStoneMaterial");
+        item->setDatablock(myStoneMaterial);
         node->setPosition( pose.position );
         node->setOrientation( pose.orientation );
         node->attachObject( item );

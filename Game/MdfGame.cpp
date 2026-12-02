@@ -5,14 +5,12 @@
 
 #include "Game/MdfGame.h"
 
-#include <iostream>
-
 #include <OgreGpuProgramManager.h>
-#include <OgreHlmsCompute.h>
 #include <OgreHlmsManager.h>
+#include <OgreOverlay.h>
+#include <OgreOverlayManager.h>
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
-
 #include "Common/Scenes/SceneRace.h"
 #include "Common/Scenes/SceneTest.h"
 #include "Common/Utils/SystemUtils.h"
@@ -26,6 +24,9 @@ namespace MaxDoF::Game
 
     MdfGame::~MdfGame()
     {
+        unloadScene();
+        mMenuManager.reset();
+        mMenuRenderer.shutdown();
     }
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -37,47 +38,137 @@ namespace MaxDoF::Game
     }
 #endif
 
-    void MdfGame::connectControllerToShip()
+    void MdfGame::initializeMenu()
     {
-        mShipController = std::make_unique<Ships::ShipController>( mScene->GetShip(), mWorldManager.getBodyInterface() );
-    }
+        mSettingsManager.load();
+        mLocalizationManager.initialize(
+            mSettingsManager.getDefaultLanguage(),
+            mSettingsManager.getCurrentLanguage()
+        );
 
-    void MdfGame::createScene01()
-    {
-        const int scene{0};
-        switch (scene)
-        {
-        case 0:
-            mScene = std::make_unique<Common::Scenes::SceneTest>(mWorldManager);
-            break;
-        case 1:
-            mScene = std::make_unique<Common::Scenes::SceneRace>(mWorldManager);
-            break;
-        
-        default:
-            MaxDoF_LOG_AND_ABORT("scene not found")
-            break;
-        }
         mWorldManager.initialize( mMaxBodiesLimit );
-        mScene->CreateScene();
+
 #ifdef MAXDOF_CLIENT_BUILD
         mTextOverleyManager.createCrosshair();
         mTextOverleyManager.createDebugTextOverlay();
+
+        mGraphicsSystem->getSceneManager()->setForwardClustered(
+            true, 4, 4, 24, 8, 1, 1, 0.05f, 500.0f
+        );
+
+        mMenuRenderer.initialize(
+            mGraphicsSystem->getWindowManager().getSdlWindow(),
+            mGraphicsSystem->getSceneManager(),
+            mGraphicsSystem->getImguiManager()
+        );
 #endif
+
+        mMenuManager = std::make_unique<UI::Menu::MenuManager>(
+            mMenuRenderer,
+            mLocalizationManager,
+            mSettingsManager,
+            UI::Menu::MenuManager::Callbacks{
+                .onStartScene = [this]( UI::Menu::SceneSelection selection )
+                {
+                    startScene( selection );
+                },
+                .onExitApplication = [this]()
+                {
+                    mQuitRequested = true;
+                }
+            }
+        );
+
+        // Входим в состояние меню: скрываем игровой HUD и освобождаем мышь
+        mState = GameState::Menu;
+        mMenuRenderer.setActive( true );
+        mGraphicsSystem->getWindowManager().setRelativeMouseMode( false );
+
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "CrosshairOverlay" ) )
+            ov->hide();
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "DebugText" ) )
+            ov->hide();
+    }
+
+    void MdfGame::connectControllerToShip()
+    {
+        mShipController = std::make_unique<Ships::ShipController>(
+            mScene->GetShip(), mWorldManager.getBodyInterface()
+        );
+    }
+
+    void MdfGame::startScene( UI::Menu::SceneSelection selection )
+    {
+        unloadScene();
+
+        switch( selection )
+        {
+            case UI::Menu::SceneSelection::TestScene:
+                mScene = std::make_unique<Common::Scenes::SceneTest>( mWorldManager );
+                break;
+
+            case UI::Menu::SceneSelection::RaceScene:
+                mScene = std::make_unique<Common::Scenes::SceneRace>( mWorldManager );
+                break;
+
+            default:
+                MaxDoF_LOG_AND_ABORT( "scene not found" )
+                break;
+        }
+
+        mScene->CreateScene();
         mScene->GetShip().connectCameraToShip( mGraphicsSystem->getCamera() );
         connectControllerToShip();
 
-        mGraphicsSystem->getSceneManager()->setForwardClustered(
-            true,
-            4,
-            4,
-            24,
-            8,
-            1,
-            1,
-            0.05f,
-            500.0f
-        );
+        mKeyboardController.reset();
+        mMouseController.reset();
+
+        mState = GameState::InGame;
+        mMenuRenderer.setActive( false );
+        mGraphicsSystem->getWindowManager().setRelativeMouseMode( true );
+
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "CrosshairOverlay" ) )
+            ov->show();
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "DebugText" ) )
+            ov->show();
+    }
+
+    void MdfGame::unloadScene()
+    {
+        if( !mScene )
+            return;
+
+        Ogre::Camera *camera = mGraphicsSystem ? mGraphicsSystem->getCamera() : nullptr;
+        if( mGraphicsSystem && camera )
+        {
+            if( camera && camera->getParentSceneNode() )
+                camera->getParentSceneNode()->detachObject( camera );
+
+            mGraphicsSystem->getSceneManager()->getRootSceneNode( Ogre::SCENE_DYNAMIC )->attachObject( camera );
+        }
+
+        camera->setPosition( Ogre::Vector3( 0, 5, 15 ) );
+        camera->lookAt( Ogre::Vector3( 0, 0, 0 ) );
+
+        mShipController.reset();
+        mScene.reset();
+        mWorldManager.resetWorld();
+
+        mKeyboardController.reset();
+        mMouseController.reset();
+
+        mState = GameState::Menu;
+        if( mMenuManager )
+            mMenuManager->resetToMain();
+        mMenuRenderer.setActive( true );
+
+        if( mGraphicsSystem )
+            mGraphicsSystem->getWindowManager().setRelativeMouseMode( false );
+
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "CrosshairOverlay" ) )
+            ov->hide();
+        if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "DebugText" ) )
+            ov->hide();
     }
 
     Ogre::String GetKeysString(const Ships::ControllerData& d)
@@ -159,7 +250,15 @@ namespace MaxDoF::Game
 
     void MdfGame::update( float timeSinceLast )
     {
-        const auto data = mInputTranslator.translate(&mKeyboardController, &mMouseController);
+        if( mState == GameState::Menu )
+        {
+            if( mMenuManager )
+                mMenuManager->render( timeSinceLast );
+            return;
+        }
+
+        mMenuRenderer.renderEmptyFrameIfNeeded();
+        const auto data = mInputTranslator.translate( &mKeyboardController, &mMouseController );
         mMouseController.reset();
 
         if( mShipController )
@@ -172,15 +271,27 @@ namespace MaxDoF::Game
         if( mTextOverleyManager.mDisplayHelpMode != 0 )
         {
             auto telemetry = mShipController->getTelemetry( timeSinceLast );
-            Ogre::String keyPressed = GetKeysString(data);
-            mTextOverleyManager.generateDebugText(timeSinceLast, telemetry, keyPressed);
-            mScene->GetShip().update(timeSinceLast, telemetry, data);
+            Ogre::String keyPressed = GetKeysString( data );
+            mTextOverleyManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
+            mScene->GetShip().update( timeSinceLast, telemetry, data );
         }
 #endif
     }
 
-    void MdfGame::handleEvent( const SDL_Event &evt )
+    bool MdfGame::handleEvent( const SDL_Event &evt )
     {
+        if( mState == GameState::Menu )
+        {
+            mMenuRenderer.processEvent( evt );
+
+            if( evt.type == SDL_KEYUP && evt.key.keysym.scancode == SDL_SCANCODE_ESCAPE )
+            {
+                if( mMenuManager && mMenuManager->handleEscape() )
+                    return true;
+            }
+            return false;
+        }
+
         switch( evt.type )
         {
             case SDL_KEYDOWN:
@@ -189,8 +300,7 @@ namespace MaxDoF::Game
                 break;
 
             case SDL_KEYUP:
-                keyReleased( evt.key );
-                break;
+                return keyReleased( evt.key );
 
             case SDL_MOUSEMOTION:
                 mouseMoved( evt );
@@ -199,6 +309,7 @@ namespace MaxDoF::Game
             default:
                 break;
         }
+        return false;
     }
 
     void MdfGame::keyPressed( const SDL_KeyboardEvent &arg )
@@ -206,61 +317,32 @@ namespace MaxDoF::Game
         mKeyboardController.keyPressed( arg );
     }
 
-    void MdfGame::keyReleased( const SDL_KeyboardEvent &arg )
+    bool MdfGame::keyReleased( const SDL_KeyboardEvent &arg )
     {
-        if( arg.keysym.scancode == SDL_SCANCODE_F1 &&
-            ( arg.keysym.mod & ~( KMOD_NUM | KMOD_CAPS ) ) == 0 )
+        if( arg.keysym.scancode == SDL_SCANCODE_ESCAPE )
+        {
+            unloadScene();
+            return false;
+        }
+        else if( arg.keysym.scancode == SDL_SCANCODE_F1 &&
+                 ( arg.keysym.mod & ~( KMOD_NUM | KMOD_CAPS ) ) == 0 )
         {
 #ifdef MAXDOF_CLIENT_BUILD
             if( mShipController )
             {
-                mTextOverleyManager.mDisplayHelpMode = ( mTextOverleyManager.mDisplayHelpMode + 1 ) % mTextOverleyManager.mNumDisplayHelpModes;
+                mTextOverleyManager.mDisplayHelpMode =
+                    ( mTextOverleyManager.mDisplayHelpMode + 1 ) % mTextOverleyManager.mNumDisplayHelpModes;
                 const float timeSinceLast = 0.0f;
                 auto telemetry = mShipController->getTelemetry( timeSinceLast );
                 mTextOverleyManager.generateDebugText(timeSinceLast, telemetry, {});
             }
 #endif
         }
-        else if( arg.keysym.scancode == SDL_SCANCODE_F1 &&
-                 ( arg.keysym.mod & ( KMOD_LCTRL | KMOD_RCTRL ) ) )
-        {
-            Ogre::Root *root = mGraphicsSystem->getRoot();
-            Ogre::HlmsManager *hlmsManager = root->getHlmsManager();
-
-            Ogre::Hlms *hlms = hlmsManager->getHlms( Ogre::HLMS_PBS );
-            Ogre::GpuProgramManager::getSingleton().clearMicrocodeCache();
-            hlms->reloadFrom( hlms->getDataFolder() );
-        }
-        else if( arg.keysym.scancode == SDL_SCANCODE_F2 &&
-                 ( arg.keysym.mod & ( KMOD_LCTRL | KMOD_RCTRL ) ) )
-        {
-            Ogre::Root *root = mGraphicsSystem->getRoot();
-            Ogre::HlmsManager *hlmsManager = root->getHlmsManager();
-
-            Ogre::Hlms *hlms = hlmsManager->getHlms( Ogre::HLMS_UNLIT );
-            Ogre::GpuProgramManager::getSingleton().clearMicrocodeCache();
-            hlms->reloadFrom( hlms->getDataFolder() );
-        }
-        else if( arg.keysym.scancode == SDL_SCANCODE_F3 &&
-                 ( arg.keysym.mod & ( KMOD_LCTRL | KMOD_RCTRL ) ) )
-        {
-            Ogre::Root *root = mGraphicsSystem->getRoot();
-            Ogre::HlmsManager *hlmsManager = root->getHlmsManager();
-
-            Ogre::Hlms *hlms = hlmsManager->getComputeHlms();
-            Ogre::GpuProgramManager::getSingleton().clearMicrocodeCache();
-            hlms->reloadFrom( hlms->getDataFolder() );
-        }
-        else if( arg.keysym.scancode == SDL_SCANCODE_F5 &&
-                 ( arg.keysym.mod & ( KMOD_LCTRL | KMOD_RCTRL ) ) )
-        {
-            Ogre::Root *root = mGraphicsSystem->getRoot();
-            root->getRenderSystem()->validateDevice( true );
-        }
         else
         {
             mKeyboardController.keyReleased( arg );
         }
+        return false;
     }
 
     void MdfGame::mouseMoved( const SDL_Event &arg )

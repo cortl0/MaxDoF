@@ -69,6 +69,7 @@ namespace MaxDoF::Common::World
 
         void destroyEntity(JPH::uint32 bodyIndex);
         bool PhysicsHavePlace();
+        void resetWorld();
 #ifdef MAXDOF_CLIENT_BUILD
         void SetEngineThrust(float thrust, bool engage = true);
 #endif

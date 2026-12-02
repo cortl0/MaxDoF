@@ -235,7 +235,7 @@ namespace MaxDoF::Game::Audio
         if (mIPLScene)
             iplSceneCommit(mIPLScene);
 
-        //if(needCommit)
+        if(needCommit)
         {
             if(mIPLSimulator)
                 iplSimulatorCommit(mIPLSimulator);

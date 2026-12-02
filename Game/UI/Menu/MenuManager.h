@@ -1,0 +1,58 @@
+// Copyright (C) 2026 Ilya Shishkin cortl@yandex.ru
+// https://github/cortl0/MaxDoF
+// Licensed under the GNU Affero General Public License v3.0 or later
+// See LICENSE file in the project root for full license information
+
+#pragma once
+
+#include <functional>
+#include "Game/Localization/LocalizationManager.h"
+#include "Game/Settings/SettingsManager.h"
+#include "Game/UI/Menu/IMenuRenderer.h"
+
+namespace MaxDoF::Game::UI::Menu
+{
+    enum class SceneSelection
+    {
+        TestScene = 0,
+        RaceScene = 1
+    };
+
+    class MenuManager
+    {
+    public:
+        enum class Screen
+        {
+            Main,
+            Settings
+        };
+
+        struct Callbacks
+        {
+            std::function<void( SceneSelection )> onStartScene;
+            std::function<void()> onExitApplication;
+        };
+
+    private:
+        IMenuRenderer &mRenderer;
+        Localization::LocalizationManager &mLocalization;
+        Settings::SettingsManager &mSettings;
+        Callbacks mCallbacks;
+        Screen mCurrentScreen{ Screen::Main };
+
+        void renderMainScreen();
+        void renderSettingsScreen();
+
+    public:
+        MenuManager(
+            IMenuRenderer &renderer,
+            Localization::LocalizationManager &localization,
+            Settings::SettingsManager &settings,
+            Callbacks callbacks
+        );
+
+        void resetToMain() noexcept { mCurrentScreen = Screen::Main; }
+        bool handleEscape();
+        void render( float deltaTime );
+    };
+}

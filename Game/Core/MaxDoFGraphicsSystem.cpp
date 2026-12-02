@@ -4,13 +4,16 @@
 // See LICENSE file in the project root for full license information
 
 #include "MaxDoFGraphicsSystem.h"
-#include "PlatformPaths.h"
-#include "OgreResourceSetup.h"
 
 #include <fstream>
+
+#include <imgui.h>
 #include <OgreAbiUtils.h>
 #include <OgreCamera.h>
+#include <OgreCompositorPassImguiProvider.h>
 #include <OgreConfigFile.h>
+#include <OgreImguiManager.h>
+#include <OgreImguiPrerequisites.h>
 #include <OgreResourceGroupManager.h>
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
@@ -19,6 +22,9 @@
 #include <OgreOverlayManager.h>
 #include <OgreOverlaySystem.h>
 #include <OgrePlatformInformation.h>
+
+#include "OgreResourceSetup.h"
+#include "PlatformPaths.h"
 
 namespace MaxDoF::Game::Core
 {
@@ -37,7 +43,6 @@ namespace MaxDoF::Game::Core
     {
         const Ogre::AbiCookie abiCookie = Ogre::generateAbiCookie();
 
-        // 1. Создаем Root БЕЗ автоматической жесткой загрузки plugins.cfg (передаем "")
         mRoot = new Ogre::Root(
             &abiCookie,
             "",
@@ -45,7 +50,6 @@ namespace MaxDoF::Game::Core
             mWriteAccessFolder + "Ogre.log"
         );
 
-        // 2. Читаем plugins.cfg / plugins_d.cfg вручную и загружаем плагины как опциональные (bOptional = true)
         Ogre::String pluginsPath = mResourcePath + "plugins.cfg";
         std::ifstream debugCfg( ( mResourcePath + "plugins_d.cfg" ).c_str() );
         if( debugCfg.good() )
@@ -178,17 +182,35 @@ namespace MaxDoF::Game::Core
         OgreResourceSetup::setupResources( mResourcePath );
         OgreResourceSetup::registerHlms( mRoot, mResourcePath );
         mOverlaySystem = OGRE_NEW Ogre::v1::OverlaySystem();
+
+        mImguiManager = OGRE_NEW Ogre::ImguiManager();
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        mImguiCompoProvider = OGRE_NEW Ogre::CompositorPassImguiProvider( mImguiManager );
+        mRoot->getCompositorManager2()->setCompositorPassProvider( mImguiCompoProvider );
         Ogre::ResourceGroupManager::getSingleton().initialiseAllResourceGroups( true );
+        mWindowManager.setRelativeMouseMode( true );
 
         createSceneManager();
         createCamera();
         mWorkspace = setupCompositor();
-
-        mWindowManager.setRelativeMouseMode( true );
     }
 
     void MaxDoFGraphicsSystem::deinitialize()
     {
+        if( mImguiCompoProvider )
+        {
+            mRoot->getCompositorManager2()->setCompositorPassProvider( nullptr );
+            OGRE_DELETE mImguiCompoProvider;
+            mImguiCompoProvider = nullptr;
+        }
+
+        if( ImGui::GetCurrentContext() )
+            ImGui::DestroyContext();
+
+        OGRE_DELETE mImguiManager;
+        mImguiManager = nullptr;
+
         if( mWorkspace )
         {
             mRoot->getCompositorManager2()->removeWorkspace( mWorkspace );

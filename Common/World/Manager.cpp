@@ -12,6 +12,7 @@
 #include "Explosion.h"
 #include "Launch.h"
 #include "Game/Utils/Converters.h"
+#include "Game/Utils/MeshProcedures.h"
 #endif
 
 //#define MaxDoF_PROFILER_MANAGER
@@ -360,5 +361,38 @@ namespace MaxDoF::Common::World
 #endif
 
         return result;
+    }
+
+    void Manager::resetWorld()
+    {
+#ifdef MAXDOF_CLIENT_BUILD
+        for( const auto &oneShot : mOneShotAudios )
+            mAudioEngine.DestroySource( oneShot.id );
+        mOneShotAudios.clear();
+
+        if( mEngineSourceId != Game::Audio::cInvalidSourceId )
+        {
+            mAudioEngine.SetSourceParam( mEngineSourceId, "engage", 0.0f );
+            mEngineSourceActive = false;
+        }
+
+        mAudioEngine.GetAcousticWorld().ReleaseAllMeshes();
+        staticAudioMeshIds.clear();
+        mAudioEngine.mSimulatorDirty = true;
+#endif
+
+        // Копируем ID тел и удаляем все сущности (физику + ноды Ogre)
+        std::vector<JPH::uint32> indices;
+        indices.reserve( mEntities.GetEntities().size() );
+        for( const auto &entity : mEntities.GetEntities() )
+            indices.push_back( entity.physId.GetIndex() );
+
+        for( JPH::uint32 idx : indices )
+            destroyEntity( idx );
+
+#ifdef MAXDOF_CLIENT_BUILD
+        Game::Utils::removeMesh( mGraphics.cAsteroidMeshName );
+#endif
+        mShipBodyId = JPH::BodyID();
     }
 }

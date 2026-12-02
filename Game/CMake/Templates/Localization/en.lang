@@ -1,0 +1,7 @@
+menu.scene_test = Test Scene
+menu.scene_race = Race
+menu.settings = Settings
+menu.exit = Exit
+settings.title = Settings
+settings.language = Language
+settings.back = Back

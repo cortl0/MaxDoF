@@ -33,7 +33,7 @@ namespace MaxDoF::Game::Core
 
         mGame->_notifyGraphicsSystem( mGraphicsSystem.get() );
         mGraphicsSystem->initialize( windowTitle );
-        mGame->createScene01();
+        mGame->initializeMenu();
     }
 
     void Application::shutdown()
@@ -51,14 +51,14 @@ namespace MaxDoF::Game::Core
         SDL_Event evt;
         while( SDL_PollEvent( &evt ) )
         {
-            if( evt.type == SDL_QUIT ||
-                ( evt.type == SDL_KEYDOWN && evt.key.keysym.scancode == SDL_SCANCODE_ESCAPE ) )
+            if( evt.type == SDL_QUIT )
             {
                 mQuit = true;
             }
             else if( mGame )
             {
-                mGame->handleEvent( evt );
+                if( mGame->handleEvent( evt ) )
+                    mQuit = true;
             }
         }
     }
@@ -87,6 +87,8 @@ namespace MaxDoF::Game::Core
     auto tGame = profiler.Measure("mGame->update");
 #endif
             mGame->update( static_cast<float>( timeSinceLast ) );
+            if( mGame->isQuitRequested() )
+                break;
 #ifdef MaxDoF_PROFILER_APPLICATION
 }
 #endif
