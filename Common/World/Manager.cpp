@@ -320,7 +320,7 @@ namespace MaxDoF::Common::World
         case Game::Types::Sounds::cLaunch:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Launch>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "pitch", 3860.0f);
-            mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
+            mAudioEngine.SetSourceParam(sourceId, "gain", 0.25f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 0.5f;
             break;

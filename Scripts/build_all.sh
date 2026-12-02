@@ -10,6 +10,6 @@ cd "${SCRIPT_DIR}" || exit $?
 
 for PLATFORM in "linux-x86_64" "windows-x86_64"; do
     for CONFIG in "Debug" "Release"; do
-        ./prepare_dependencies_and_build.sh "${PLATFORM}" "${CONFIG}" || exit $?
+        ./build.sh "${PLATFORM}" "${CONFIG}" || exit $?
     done
 done

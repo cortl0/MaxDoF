@@ -38,6 +38,25 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
     fi
 
     mkdir -p "${PKG_DIR}/Data"
+    mkdir -p "${PKG_DIR}/Licenses"
+
+    cp "${MAXDOF_PATH}/LICENSE" "${PKG_DIR}/" || exit $?
+    cp "${MAXDOF_PATH}/THIRD_PARTY_LICENSES.md" "${PKG_DIR}/" || exit $?
+
+    # Копирование оригинальных лицензий из директории зависимостей
+    cp "${MAXDOF_PATH_DEPENDENCIES}/ogre-next/COPYING" "${PKG_DIR}/Licenses/OGRE-Next-LICENSE" || exit $?
+    cp "${MAXDOF_PATH_DEPENDENCIES}/jolt-physics/LICENSE" "${PKG_DIR}/Licenses/JoltPhysics-LICENSE.txt" || exit $?
+    wget -qO "${PKG_DIR}/Licenses/SteamAudio-Apache-2.0.md" https://raw.githubusercontent.com/ValveSoftware/steam-audio/refs/heads/master/LICENSE.md || exit $?
+    cp "${MAXDOF_PATH_DEPENDENCIES}/stbi/LICENSE" "${PKG_DIR}/Licenses/stb-LICENSE.txt" || exit $?
+    cp "${MAXDOF_PATH_DEPENDENCIES}/ogre-next-deps/src/imgui/LICENSE.txt" "${PKG_DIR}/Licenses/DearImGui-LICENSE.txt" || exit $?
+
+    if [ "${PLATFORM}" = "windows-x86_64" ]; then
+        cp "${MAXDOF_PATH_DEPENDENCIES}/sdl2-windows/LICENSE.txt" "${PKG_DIR}/Licenses/SDL2-LICENSE.txt" 2>/dev/null || exit $?
+    fi
+
+    if [ -f "/usr/share/doc/fonts-dejavu-core/copyright" ]; then
+        cp "/usr/share/doc/fonts-dejavu-core/copyright" "${PKG_DIR}/Licenses/DejaVuFonts-LICENSE.txt" || exit $?
+    fi
 
     cp -r "${MAXDOF_PATH}/bin/Data/"* "${PKG_DIR}/Data/" || exit $?
     mkdir -p "${PKG_DIR}/Data/Media"

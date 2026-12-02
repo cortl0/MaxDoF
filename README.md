@@ -6,9 +6,12 @@ Maximum Degrees of Freedom. The Game with Six Degrees of Freedom and First-Perso
 [Steam Audio](https://github.com/valvesoftware/steam-audio) (Immersive Audio Solutions For games and VR)
 ## Build
 [./Scripts/install_dependencies.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/install_dependencies.sh)  
+[./Scripts/get_dependencies.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/get_dependencies.sh)  
 [./Scripts/build_all.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/build_all.sh)
 ## License
 This project is licensed under the GNU AGPLv3.0 - see the LICENSE file for details
+## Third-Party Notices
+Binary distributions and data packages include third-party libraries, fonts, and datasets. Full copyright notices and license texts are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 ## Videos
 v0.3.0  
 [![Смотреть видео](https://pic.rtbcdn.ru/video/2026-11-20/ae/b2/aeb213fc51365915838b8ac632c526f1.jpg)](https://rutube.ru/video/d94eaeeb7fee8ff375ff7b04ae5d5fa0/)  

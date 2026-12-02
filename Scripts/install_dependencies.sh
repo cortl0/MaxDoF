@@ -5,6 +5,7 @@
 # Licensed under the GNU Affero General Public License v3.0 or later
 # See LICENSE file in the project root for full license information
 
+echo "Installing Dependencies"
 sudo apt update || exit $?
 sudo apt-get install -y \
     git tar wget cmake doxygen faust graphviz ninja-build python3-clang mingw-w64 mingw-w64-tools wine64 zip \
