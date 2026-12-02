@@ -75,5 +75,6 @@ namespace MaxDoF::Game::Audio
         std::vector<float> reflMem;                       // Плоский массив на 9 * 512 float
         float* reflPtrs[cAmbisonicsChannels]{};           // Массив из 9 указателей на начало каждого канала
         IPLAudioBuffer reflBuf{};                         // Обёртка Steam Audio над reflPtrs
+        float smoothedAir[3]{1.0f, 1.0f, 1.0f};
     };
 }

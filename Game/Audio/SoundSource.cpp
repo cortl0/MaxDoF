@@ -108,7 +108,8 @@ namespace MaxDoF::Game::Audio
             (
                 IPL_DIRECTEFFECTFLAGS_APPLYDISTANCEATTENUATION |
                 IPL_DIRECTEFFECTFLAGS_APPLYOCCLUSION |
-                IPL_DIRECTEFFECTFLAGS_APPLYTRANSMISSION
+                IPL_DIRECTEFFECTFLAGS_APPLYTRANSMISSION |
+                IPL_DIRECTEFFECTFLAGS_APPLYAIRABSORPTION
             );
 
             // Считаем расстояние от слушателя до источника
@@ -147,7 +148,10 @@ namespace MaxDoF::Game::Audio
             smoothedOcc = state.directParams.occlusion;
 
             for (int band = 0; band < 3; ++band)
+            {
                 smoothedTrans[band] = state.directParams.transmission[band];
+                smoothedAir[band] = state.directParams.airAbsorption[band];
+            }
 
             smoothedBlend = state.spatialBlend;
             hasSmoothedInit = true;
@@ -222,6 +226,9 @@ namespace MaxDoF::Game::Audio
         {
             smoothedTrans[band] += (state.directParams.transmission[band] - smoothedTrans[band]) * alpha;
             smoothDirect.transmission[band] = smoothedTrans[band];
+
+            smoothedAir[band] += (state.directParams.airAbsorption[band] - smoothedAir[band]) * alpha;
+            smoothDirect.airAbsorption[band] = smoothedAir[band];   
         }
 
         // Direct эффект
@@ -278,7 +285,8 @@ namespace MaxDoF::Game::Audio
         inputs.directFlags = static_cast<IPLDirectSimulationFlags>(
             IPL_DIRECTSIMULATIONFLAGS_DISTANCEATTENUATION |
             IPL_DIRECTSIMULATIONFLAGS_OCCLUSION |
-            IPL_DIRECTSIMULATIONFLAGS_TRANSMISSION
+            IPL_DIRECTSIMULATIONFLAGS_TRANSMISSION |
+            IPL_DIRECTSIMULATIONFLAGS_AIRABSORPTION
         );
         inputs.source.origin = position;
         inputs.source.ahead = {0.0f, 0.0f, -1.0f};
@@ -286,13 +294,13 @@ namespace MaxDoF::Game::Audio
         inputs.source.right = {1.0f, 0.0f, 0.0f};
 
         inputs.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_INVERSEDISTANCE;
-        inputs.distanceAttenuationModel.minDistance = 10.0f;
+        inputs.distanceAttenuationModel.minDistance = 1.0f;
 
         inputs.occlusionType = IPL_OCCLUSIONTYPE_VOLUMETRIC;
         inputs.occlusionRadius = 0.08f;
         inputs.numOcclusionSamples = 8;
         inputs.numTransmissionRays = 2;
-
+        inputs.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_DEFAULT;
         iplSourceSetInputs(mIPLSource, inputs.flags, &inputs);
     }
 }

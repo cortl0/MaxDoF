@@ -247,7 +247,7 @@ namespace MaxDoF::Game::Audio
         sharedInputs.numBounces = 32;
         sharedInputs.duration = cMaxReflectionDuration;
         sharedInputs.order = cAmbisonicsOrder;
-        sharedInputs.irradianceMinDistance = 1.0f;
+        sharedInputs.irradianceMinDistance = 0.0f;
 
         auto flags = static_cast<IPLSimulationFlags>(
             IPL_SIMULATIONFLAGS_DIRECT |
