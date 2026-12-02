@@ -19,9 +19,11 @@ namespace MaxDoF::Game::Audio
     constexpr SourceId cInvalidSourceId = 0;
 
     namespace AcousticMaterials
-    {   //                                        Поглощение                    Рассеивание в разные        Пропускание
-        //                                        {   low,    mid,   high},     стороны при отражении       {   low,    mid,   high}
+    {   //                                      Поглощение                    Рассеивание в разные        Пропускание
+        //                                      {   low,    mid,   high},     стороны при отражении       {   low,    mid,   high}
+        constexpr IPLMaterial cIdealDiffuse     { {0.000f, 0.000f, 0.000f},     1.000f,                     {0.000f, 0.000f, 0.000f} };
         constexpr IPLMaterial cIdealMiror       { {0.000f, 0.000f, 0.000f},     0.000f,                     {0.000f, 0.000f, 0.000f} };
+        constexpr IPLMaterial cIdealMiddle      { {0.500f, 0.500f, 0.500f},     0.500f,                     {0.500f, 0.500f, 0.500f} };
         constexpr IPLMaterial cIdealTransparent { {0.000f, 0.000f, 0.000f},     0.000f,                     {1.000f, 1.000f, 1.000f} };
         constexpr IPLMaterial cIdealSoundproof  { {1.000f, 1.000f, 1.000f},     1.000f,                     {0.000f, 0.000f, 0.000f} };
         constexpr IPLMaterial cBrick            { {0.030f, 0.040f, 0.070f},     0.050f,                     {0.025f, 0.005f, 0.002f} };

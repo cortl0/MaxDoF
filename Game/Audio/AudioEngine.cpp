@@ -108,7 +108,7 @@ namespace MaxDoF::Game::Audio
         ambiParams.order = cAmbisonicsOrder;
         iplAmbisonicsBinauralEffectApply(mAmbisonicsBinaural, &ambiParams, &ambisonicsRotatedBuf, &ambisonicsStereoBuf);
 
-        constexpr float reflectionGain = 0.7f;
+        constexpr float reflectionGain = 1.0f;
         for (int i = 0; i < cAudioFrameSize; ++i)
         {
             masterMixBuf.data[0][i] += ambisonicsStereoPtrs[0][i] * reflectionGain;

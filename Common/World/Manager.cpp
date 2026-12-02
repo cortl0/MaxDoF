@@ -93,9 +93,9 @@ namespace MaxDoF::Common::World
         if (!staticAudioMeshIds.empty())
         {
             IPLMatrix4x4 t = mAudioEngine.GetAcousticWorld().MakeIPLTransform(
-                -static_cast<float>(shipPosition.GetX()),
-                -static_cast<float>(shipPosition.GetY()),
-                -static_cast<float>(shipPosition.GetZ()),
+                static_cast<float>(-shipPosition.GetX()),
+                static_cast<float>(-shipPosition.GetY()),
+                static_cast<float>(-shipPosition.GetZ()),
                 0.0f ,0.0f, 0.0f, 1.0f,
                 1.0f, 1.0f, 1.0f
             );
@@ -241,16 +241,13 @@ namespace MaxDoF::Common::World
         for (const auto& v : meshData.vertices)
             wallVerts.push_back(IPLVector3{.x = static_cast<float>(v.x), .y = static_cast<float>(v.y), .z = static_cast<float>(v.z)});
 
-        for (size_t i = 0; i + 2 < meshData.vertexKeys.size(); i += 3)
+        for (std::size_t i = 0; i < meshData.vertexKeys.size(); i += 3)
         {
-            if (i + 2 < meshData.vertexKeys.size())
-            {
-                IPLTriangle ite{};
-                ite.indices[0] = static_cast<IPLint32>(meshData.vertexKeys[i]);
-                ite.indices[1] = static_cast<IPLint32>(meshData.vertexKeys[i + 1]);
-                ite.indices[2] = static_cast<IPLint32>(meshData.vertexKeys[i + 2]);
-                wallTris.push_back(ite);
-            }
+            IPLTriangle ite{};
+            ite.indices[0] = static_cast<IPLint32>(meshData.vertexKeys[i]);
+            ite.indices[1] = static_cast<IPLint32>(meshData.vertexKeys[i + 1]);
+            ite.indices[2] = static_cast<IPLint32>(meshData.vertexKeys[i + 2]);
+            wallTris.push_back(ite);
         }
 
         IPLMatrix4x4 t = mAudioEngine.GetAcousticWorld().MakeIPLTransform(
@@ -259,7 +256,7 @@ namespace MaxDoF::Common::World
             1.0f, 1.0f, 1.0f
         );
 
-        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::Audio::AcousticMaterials::cWorldWallMiror, t);
+        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::Audio::AcousticMaterials::cIdealDiffuse, t);
         staticAudioMeshIds.push_back(meshId);
     }
 
@@ -294,7 +291,6 @@ namespace MaxDoF::Common::World
                             static_cast<float>(p.GetZ())
                         }
                     );
-                    //mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 1.0f);
                     mEngineSourceActive = true;
                 }
                 else
@@ -323,7 +319,7 @@ namespace MaxDoF::Common::World
         case Game::Types::Sounds::cLaunch:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Launch>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "pitch", 3860.0f);
-            mAudioEngine.SetSourceParam(sourceId, "gain", 0.25f);
+            mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 0.5f;
             break;

@@ -243,8 +243,8 @@ namespace MaxDoF::Game::Audio
 
         IPLSimulationSharedInputs sharedInputs{};
         sharedInputs.listener = listener;
-        sharedInputs.numRays = 32;
-        sharedInputs.numBounces = 2;
+        sharedInputs.numRays = 256;
+        sharedInputs.numBounces = 32;
         sharedInputs.duration = cMaxReflectionDuration;
         sharedInputs.order = cAmbisonicsOrder;
         sharedInputs.irradianceMinDistance = 1.0f;

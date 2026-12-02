@@ -21,11 +21,11 @@ namespace MaxDoF::Common::Maps
         {
             .begin
             {
-                .key = graph.orientedTriangles.size()
+                .key = graph.triangles.size()
             },
             .end
             {
-                .key = graph.orientedTriangles.size() + 1
+                .key = graph.triangles.size() + 1
             },
             true
         });
@@ -35,11 +35,11 @@ namespace MaxDoF::Common::Maps
             {
                 .begin
                 {
-                    .key = graph.orientedTriangles.size()
+                    .key = graph.triangles.size()
                 },
                 .end
                 {
-                    .key = graph.orientedTriangles.size() + 1
+                    .key = graph.triangles.size() + 1
                 },
                 true
             }
@@ -50,11 +50,11 @@ namespace MaxDoF::Common::Maps
             {
                 .begin
                 {
-                    .key = graph.orientedTriangles.size()
+                    .key = graph.triangles.size()
                 },
                 .end
                 {
-                    .key = graph.orientedTriangles.size() + 1
+                    .key = graph.triangles.size() + 1
                 },
                 false
             }
@@ -65,11 +65,11 @@ namespace MaxDoF::Common::Maps
             {
                 .begin
                 {
-                    .key = graph.orientedTriangles.size()
+                    .key = graph.triangles.size()
                 },
                 .end
                 {
-                    .key = graph.orientedTriangles.size() + 1
+                    .key = graph.triangles.size() + 1
                 },
                 false
             }
@@ -96,8 +96,8 @@ namespace MaxDoF::Common::Maps
         triangle0.Translate(pBegin + halfSize);
         triangle1.RotateAroundPivot(pBegin, endRotation);
         triangle1.Translate(pEnd + halfSize);
-        triangle0.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cSolidRock, beginFlip});
-        triangle1.FillGraph(graph, {Types::Level::Graph::OrientedTriangle::Type::cSolidRock, endFlip});
+        triangle0.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, beginFlip});
+        triangle1.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, endFlip});
         pipe.FillGraph(graph, config);
     }
 
