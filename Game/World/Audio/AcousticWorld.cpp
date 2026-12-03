@@ -5,7 +5,7 @@
 
 #include "AcousticWorld.h"
 
-namespace MaxDoF::Game::Audio
+namespace MaxDoF::Game::World::Audio
 {
     AcousticWorld::AcousticWorld()
         : AcousticWorld(std::filesystem::path{})

@@ -9,8 +9,8 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include "Game/World/Graphics.h"
-#include "Game/Audio/AcousticWorld.h"
-#include "Game/Audio/AudioEngine.h"
+#include "Game/World/Audio/AcousticWorld.h"
+#include "Game/World/Audio/AudioEngine.h"
 #include "Game/Types/Sounds.h"
 #endif
 
@@ -26,7 +26,7 @@ namespace MaxDoF::Common::World
 #ifdef MAXDOF_CLIENT_BUILD
         struct OneShotAudio
         {
-            Game::Audio::SourceId id = Game::Audio::cInvalidSourceId;
+            Game::World::Audio::SourceId id = Game::World::Audio::cInvalidSourceId;
             JPH::RVec3 worldPosition = JPH::RVec3::sZero();
             float remainingTime = 0.0f;
         };
@@ -39,12 +39,12 @@ namespace MaxDoF::Common::World
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Graphics mGraphics;
         
-        Game::Audio::AudioEngine mAudioEngine;
+        Game::World::Audio::AudioEngine mAudioEngine;
         std::vector<int> staticAudioMeshIds;
-        Game::Audio::SourceId ambientSource{Game::Audio::cInvalidSourceId};
-        Game::Audio::SourceId shipTorqueAudioSource0{Game::Audio::cInvalidSourceId};
-        Game::Audio::SourceId shipTorqueAudioSource1{Game::Audio::cInvalidSourceId};
-        Game::Audio::SourceId mEngineSourceId{Game::Audio::cInvalidSourceId};
+        Game::World::Audio::SourceId ambientSource{Game::World::Audio::cInvalidSourceId};
+        Game::World::Audio::SourceId shipTorqueAudioSource0{Game::World::Audio::cInvalidSourceId};
+        Game::World::Audio::SourceId shipTorqueAudioSource1{Game::World::Audio::cInvalidSourceId};
+        Game::World::Audio::SourceId mEngineSourceId{Game::World::Audio::cInvalidSourceId};
         bool mEngineSourceActive{};
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};

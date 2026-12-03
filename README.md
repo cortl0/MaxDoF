@@ -2,14 +2,14 @@
 Maximum Degrees of Freedom. The Game with Six Degrees of Freedom and First-Person Perspective, featuring Realistic Physics.
 ## Dependencies
 [Jolt Physics](https://github.com/jrouwe/JoltPhysics) (A multi core friendly rigid body physics and collision detection library)  
-[OGRE-Next 3D](https://github.com/OGRECave/ogre-next) (Object-Oriented Graphics Rendering Engine Next Generation)
+[OGRE-Next 3D](https://github.com/OGRECave/ogre-next) (Object-Oriented Graphics Rendering Engine Next Generation)  
 [Steam Audio](https://github.com/valvesoftware/steam-audio) (Immersive Audio Solutions For games and VR)
 ## Build
-[./Scripts/install_dependencies.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/install_dependencies.sh)  
-[./Scripts/get_dependencies.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/get_dependencies.sh)  
-[./Scripts/build_all.sh](https://github.com/cortl0/MaxDoF/blob/main/Scripts/build_all.sh)
+[./Scripts/install_dependencies.sh](Scripts/install_dependencies.sh)  
+[./Scripts/get_dependencies.sh](Scripts/get_dependencies.sh)  
+[./Scripts/build_all.sh](Scripts/build_all.sh)
 ## License
-This project is licensed under the GNU AGPLv3.0 - see the LICENSE file for details
+This project is licensed under the GNU AGPLv3.0 - see the [LICENSE](LICENSE) file for details
 ## Third-Party Notices
 Binary distributions and data packages include third-party libraries, fonts, and datasets. Full copyright notices and license texts are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 ## Videos

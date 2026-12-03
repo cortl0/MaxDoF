@@ -12,7 +12,7 @@
 #include "AcousticWorld.h"
 #include "SoundSource.h"
 
-namespace MaxDoF::Game::Audio
+namespace MaxDoF::Game::World::Audio
 {
     class AudioEngine
     {

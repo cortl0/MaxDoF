@@ -53,7 +53,7 @@ namespace MaxDoF::Common::World
 #ifdef MAXDOF_CLIENT_BUILD
     void Manager::SetEngineThrust(float thrust, bool engage)
     {
-        if (mEngineSourceId == Game::Audio::cInvalidSourceId)
+        if (mEngineSourceId == Game::World::Audio::cInvalidSourceId)
             return;
 
         mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", thrust);
@@ -105,7 +105,7 @@ namespace MaxDoF::Common::World
                 mAudioEngine.GetAcousticWorld().UpdateDynamicMeshTransform(id, t);
         }
 
-        if (ambientSource != Game::Audio::cInvalidSourceId)
+        if (ambientSource != Game::World::Audio::cInvalidSourceId)
         {
             mAudioEngine.SetSourcePosition(ambientSource, {
                 static_cast<float>(-shipPosition.GetX()),
@@ -185,10 +185,10 @@ namespace MaxDoF::Common::World
 
         // TODO: Когда код будет готов и я буду уверен, что этот объект обладает звуком надо будет удалить звук
         if(0)
-        if (ambientSource != Game::Audio::cInvalidSourceId)
+        if (ambientSource != Game::World::Audio::cInvalidSourceId)
         {
             mAudioEngine.DestroySource(ambientSource);
-            ambientSource = Game::Audio::cInvalidSourceId;
+            ambientSource = Game::World::Audio::cInvalidSourceId;
         }
 #endif
     }
@@ -234,9 +234,9 @@ namespace MaxDoF::Common::World
 #ifdef MAXDOF_CLIENT_BUILD
     void Manager::addMeshToAudio(const Types::MeshData& meshData)
     {
-        Game::Audio::AcousticWorld::Vertices wallVerts;
+        Game::World::Audio::AcousticWorld::Vertices wallVerts;
         wallVerts.reserve(meshData.vertices.size());
-        Game::Audio::AcousticWorld::Triangles wallTris;
+        Game::World::Audio::AcousticWorld::Triangles wallTris;
         wallTris.reserve(meshData.vertexKeys.size() / 3);
 
         for (const auto& v : meshData.vertices)
@@ -257,7 +257,7 @@ namespace MaxDoF::Common::World
             1.0f, 1.0f, 1.0f
         );
 
-        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::Audio::AcousticMaterials::cIdealDiffuse, t);
+        int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::World::Audio::AcousticMaterials::cIdealDiffuse, t);
         staticAudioMeshIds.push_back(meshId);
     }
 
@@ -267,7 +267,7 @@ namespace MaxDoF::Common::World
         JPH::Vec3 diff = JPH::Vec3(position - shipPosition);
         diff = diff.Normalized();
         float duration = 1.0f;
-        Game::Audio::SourceId sourceId{Game::Audio::cInvalidSourceId};
+        Game::World::Audio::SourceId sourceId{Game::World::Audio::cInvalidSourceId};
 
         switch (soundId)
         {
@@ -278,7 +278,7 @@ namespace MaxDoF::Common::World
             duration = 1.0f;
             break;
         case Game::Types::Sounds::cEngine:
-            if (mEngineSourceId != Game::Audio::cInvalidSourceId)
+            if (mEngineSourceId != Game::World::Audio::cInvalidSourceId)
             {
                 if(position.Length() != 0.0f)
                 {
@@ -370,7 +370,7 @@ namespace MaxDoF::Common::World
             mAudioEngine.DestroySource( oneShot.id );
         mOneShotAudios.clear();
 
-        if( mEngineSourceId != Game::Audio::cInvalidSourceId )
+        if( mEngineSourceId != Game::World::Audio::cInvalidSourceId )
         {
             mAudioEngine.SetSourceParam( mEngineSourceId, "engage", 0.0f );
             mEngineSourceActive = false;
