@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Game/Ships/ShipController.h"
+#include "Game/World/Ships/ShipController.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
@@ -11,9 +11,9 @@
 #include "Common/Utils/Converters.h"
 #include "Common/Types/Telemetry.h"
 
-namespace MaxDoF::Game::Ships
+namespace MaxDoF::Game::World::Ships
 {
-    ShipController::ShipController(Common::Ships::Ship& ship, JPH::BodyInterface* bodyInterface) :
+    ShipController::ShipController(Common::World::Ships::Ship& ship, JPH::BodyInterface* bodyInterface) :
         mShip(ship),
         mBodyInterface(bodyInterface),
         mThrustPower(10000.0f),

@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Common/Scenes/Scene.h"
+#include "Common/World/Scenes/Scene.h"
 #include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Server
@@ -13,7 +13,7 @@ namespace MaxDoF::Server
     class MdfServer
     {
         Common::World::Manager mWorldManager;
-        std::unique_ptr<Common::Scenes::Scene> mScene;
+        std::unique_ptr<Common::World::Scenes::Scene> mScene;
 
     public:
         MdfServer();

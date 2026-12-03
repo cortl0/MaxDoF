@@ -11,7 +11,7 @@
 #include <OgrePrerequisites.h>
 #include <OgreString.h>
 
-#include "Common/Scenes/Scene.h"
+#include "Common/World/Scenes/Scene.h"
 #include "Common/World/Engine/Manager.h"
 #include "Game/Core/MaxDoFGraphicsSystem.h"
 #include "Game/Localization/LocalizationManager.h"
@@ -22,7 +22,7 @@
 #include "Game/UI/TextOverleyManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 #include "Game/UI/Menu/MenuManager.h"
-#include "Game/Ships/ShipController.h"
+#include "Game/World/Ships/ShipController.h"
 
 namespace MaxDoF::Game
 {
@@ -54,7 +54,7 @@ namespace MaxDoF::Game
         Input::ControllerTranslator mInputTranslator;
         Input::MouseController mMouseController;
         Input::KeyboardController mKeyboardController;
-        std::unique_ptr<Common::Scenes::Scene> mScene;
+        std::unique_ptr<Common::World::Scenes::Scene> mScene;
 
         Settings::SettingsManager mSettingsManager;
         Localization::LocalizationManager mLocalizationManager;

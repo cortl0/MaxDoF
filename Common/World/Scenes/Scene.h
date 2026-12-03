@@ -5,11 +5,11 @@
 
 #pragma once
 
-#include "Common/GameLogic/BattleLogic.h"
-#include "Common/Ships/Ship.h"
+#include "Common/World/GameLogic/BattleLogic.h"
+#include "Common/World/Ships/Ship.h"
 #include "Common/World/Engine/Manager.h"
 
-namespace MaxDoF::Common::Scenes
+namespace MaxDoF::Common::World::Scenes
 {
     class Scene
     {

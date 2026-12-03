@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Game/Ships/ShipController.h"
+#include "Game/World/Ships/ShipController.h"
 
 namespace MaxDoF::Game::Input
 {

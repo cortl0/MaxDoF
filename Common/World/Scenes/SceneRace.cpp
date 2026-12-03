@@ -3,12 +3,12 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Scenes/SceneRace.h"
+#include "Common/World/Scenes/SceneRace.h"
 
 #include "Common/Maps/RaceGenerator.h"
 #include "Common/Meshes/MeshBuilder.h"
 
-namespace MaxDoF::Common::Scenes
+namespace MaxDoF::Common::World::Scenes
 {
     SceneRace::SceneRace(World::Manager& worldManager) :
         Scene(worldManager)

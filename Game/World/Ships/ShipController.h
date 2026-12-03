@@ -9,9 +9,9 @@
 #include <Jolt/Math/Quat.h>
 #include <Jolt/Math/Vec3.h>
 
-#include "Game/Ships/ControllerData.h"
+#include "Game/World/Ships/ControllerData.h"
 #include "Common/Types/Telemetry.h"
-#include "Common/Ships/Ship.h"
+#include "Common/World/Ships/Ship.h"
 
 // Добавляем опережающие объявления Jolt, чтобы не перегружать заголовок
 namespace JPH {
@@ -19,11 +19,11 @@ namespace JPH {
     class BodyID;
 }
 
-namespace MaxDoF::Game::Ships
+namespace MaxDoF::Game::World::Ships
 {
     class ShipController
     {
-        Common::Ships::Ship& mShip;
+        Common::World::Ships::Ship& mShip;
         JPH::BodyInterface*   mBodyInterface{ nullptr };
 
         const float           mSensitivityPitch{ 1.3f };
@@ -40,7 +40,7 @@ namespace MaxDoF::Game::Ships
         JPH::Quat mShipPreviousOrientation{JPH::Quat::sIdentity()};
 
     public:
-        ShipController(Common::Ships::Ship&, JPH::BodyInterface* bodyInterface);
+        ShipController(Common::World::Ships::Ship&, JPH::BodyInterface* bodyInterface);
         Common::Types::Telemetry getTelemetry(float timeDelta);
         bool update( float timeSinceLast, const ControllerData& mControllerData );
     };

@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include "Common/Scenes/Scene.h"
+#include "Common/World/Scenes/Scene.h"
 
-namespace MaxDoF::Common::Scenes
+namespace MaxDoF::Common::World::Scenes
 {
     class SceneTest : public Scene
     {

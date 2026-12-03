@@ -3,10 +3,10 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/GameLogic/BattleLogic.h"
+#include "Common/World/GameLogic/BattleLogic.h"
 #include "Common/Types/LevelGraph.h"
 
-namespace MaxDoF::Common::GameLogic
+namespace MaxDoF::Common::World::GameLogic
 {
     BattleLogic::BattleLogic(World::Manager& worldManager) : mWorldManager(worldManager)
     {

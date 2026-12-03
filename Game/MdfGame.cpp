@@ -11,8 +11,8 @@
 #include <OgreOverlayManager.h>
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
-#include "Common/Scenes/SceneRace.h"
-#include "Common/Scenes/SceneTest.h"
+#include "Common/World/Scenes/SceneRace.h"
+#include "Common/World/Scenes/SceneTest.h"
 #include "Common/Utils/SystemUtils.h"
 
 namespace MaxDoF::Game
@@ -104,11 +104,11 @@ namespace MaxDoF::Game
         switch( selection )
         {
             case UI::Menu::SceneSelection::TestScene:
-                mScene = std::make_unique<Common::Scenes::SceneTest>( mWorldManager );
+                mScene = std::make_unique<Common::World::Scenes::SceneTest>( mWorldManager );
                 break;
 
             case UI::Menu::SceneSelection::RaceScene:
-                mScene = std::make_unique<Common::Scenes::SceneRace>( mWorldManager );
+                mScene = std::make_unique<Common::World::Scenes::SceneRace>( mWorldManager );
                 break;
 
             default:

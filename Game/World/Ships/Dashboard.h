@@ -10,7 +10,7 @@
 #include "Game/World/Engine/Graphics.h"
 #include "Common/Types/Telemetry.h"
 
-namespace MaxDoF::Game::Ships
+namespace MaxDoF::Game::World::Ships
 {
     class Dashboard {
         Ogre::SceneManager* mSceneMgr;

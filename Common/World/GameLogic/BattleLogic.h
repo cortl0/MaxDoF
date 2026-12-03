@@ -8,7 +8,7 @@
 #include "Common/World/Engine/ContactListener.h"
 #include "Common/World/Engine/Manager.h"
 
-namespace MaxDoF::Common::GameLogic
+namespace MaxDoF::Common::World::GameLogic
 {
     class BattleLogic
     {

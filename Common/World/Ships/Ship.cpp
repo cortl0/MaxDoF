@@ -3,20 +3,20 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Ships/Ship.h"
+#include "Common/World/Ships/Ship.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreItem.h>
 #include "Game/Types/Sounds.h"
 #endif
 
-namespace MaxDoF::Common::Ships
+namespace MaxDoF::Common::World::Ships
 {
     Ship::Ship(World::Manager& worldManager)
         : mWorldManager(worldManager)
         , mEntity(createShipEntity())
 #ifdef MAXDOF_CLIENT_BUILD
-        , mDashboard(Game::Ships::Dashboard(mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager(), mEntity.graphNode, Ogre::Vector3(0.0f, -0.1f, -0.3f), mWorldManager.getGraphics()))
+        , mDashboard(Game::World::Ships::Dashboard(mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager(), mEntity.graphNode, Ogre::Vector3(0.0f, -0.1f, -0.3f), mWorldManager.getGraphics()))
 #endif
     {
 #ifdef MAXDOF_CLIENT_BUILD
@@ -60,7 +60,7 @@ namespace MaxDoF::Common::Ships
     (
         float timeSinceLastFrame,
         const Types::Telemetry& telemetry,
-        const Game::Ships::ControllerData& mControllerData
+        const Game::World::Ships::ControllerData& mControllerData
     )
     {
         mDashboard.update(telemetry);

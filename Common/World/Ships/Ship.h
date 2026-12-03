@@ -7,23 +7,23 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreCamera.h>
-#include "Game/Ships/Dashboard.h"
+#include "Game/World/Ships/Dashboard.h"
 #endif
 
 #include "Common/Types/Telemetry.h"
 #include "Common/World/Engine/Manager.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
-#include "Game/Ships/ControllerData.h"
+#include "Game/World/Ships/ControllerData.h"
 #endif
 
-namespace MaxDoF::Common::Ships
+namespace MaxDoF::Common::World::Ships
 {
     class Ship {
         World::Manager& mWorldManager;
         Types::Entity mEntity;
 #ifdef MAXDOF_CLIENT_BUILD
-        Game::Ships::Dashboard mDashboard;
+        Game::World::Ships::Dashboard mDashboard;
         Ogre::SceneNode* lightNode;
         Ogre::Light* light;
 #endif
@@ -37,7 +37,7 @@ namespace MaxDoF::Common::Ships
 #endif
         const Types::Entity& getEntity() const { return mEntity; }
 #ifdef MAXDOF_CLIENT_BUILD
-        void update(float timeSinceLastFrame, const Types::Telemetry&, const Game::Ships::ControllerData&);
+        void update(float timeSinceLastFrame, const Types::Telemetry&, const Game::World::Ships::ControllerData&);
 #endif
         void CreateBullet(float timeSinceLast, bool needCreate);
         Types::Entity& createShipEntity();

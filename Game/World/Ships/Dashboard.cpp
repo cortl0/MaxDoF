@@ -3,11 +3,11 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Game/Ships/Dashboard.h"
+#include "Game/World/Ships/Dashboard.h"
 
 #include <Ogre.h>
 
-namespace MaxDoF::Game::Ships
+namespace MaxDoF::Game::World::Ships
 {
     Dashboard::Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Graphics& graphics)
         : mSceneMgr(sceneMgr)

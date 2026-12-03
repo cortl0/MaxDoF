@@ -7,7 +7,7 @@
 
 #include <OgreVector3.h>
 
-namespace MaxDoF::Game::Ships
+namespace MaxDoF::Game::World::Ships
 {
     struct ControllerData
     {
