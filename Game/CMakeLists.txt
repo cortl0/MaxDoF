@@ -46,6 +46,8 @@ file(COPY "${OGRE_SOURCE}/Samples/Media/Hlms" DESTINATION "${CMAKE_SOURCE_DIR}/b
 file(COPY "${OGRE_SOURCE}/Samples/Media/2.0" DESTINATION "${CMAKE_SOURCE_DIR}/bin/Data")
 file(COPY "${OGRE_SOURCE}/Samples/Media/packs/DebugPack.zip" DESTINATION "${CMAKE_SOURCE_DIR}/bin/Data")
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 if(WIN32)
     set(OGRE_PLUGIN_DIR ".")
     if(MSVC)
@@ -77,16 +79,18 @@ configure_file(
 )
 
 file(GLOB_RECURSE SRC_FILES_Game "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+list(FILTER SRC_FILES_Game EXCLUDE REGEX ".*/World/Engine/Audio/.*")
 file(GLOB_RECURSE SRC_FILES_Common "${CMAKE_SOURCE_DIR}/Common/*.cpp")
 
 add_executable(${PROJECT_NAME} ${SRC_FILES_Game} ${SRC_FILES_Common})
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/CMake/AudioSystem.cmake")
-setup_audio_system(${PROJECT_NAME} ${MAXDOF_PATH_DEPENDENCIES})
-add_faust_dsp(${PROJECT_NAME} "Game/World/Engine/Audio/Dsp/Barrel.dsp" "Barrel")
-add_faust_dsp(${PROJECT_NAME} "Game/World/Engine/Audio/Dsp/Engine.dsp" "ShipEngine")
-add_faust_dsp(${PROJECT_NAME} "Game/World/Engine/Audio/Dsp/Explosion.dsp" "Explosion")
-add_faust_dsp(${PROJECT_NAME} "Game/World/Engine/Audio/Dsp/Launch.dsp" "Launch")
+create_audio_library(MaxDoFAudio ${MAXDOF_PATH_DEPENDENCIES})
+
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Barrel.dsp" "Barrel")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Engine.dsp" "ShipEngine")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Explosion.dsp" "Explosion")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Launch.dsp" "Launch")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/CMake/UiSystem.cmake")
 setup_ui_system(${PROJECT_NAME} ${MAXDOF_PATH_DEPENDENCIES})
@@ -120,6 +124,7 @@ target_link_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+    MaxDoFAudio
     Jolt
     "OgreNextMain${OGRE_CFG_SUFFIX}"
     "OgreNextHlmsPbs${OGRE_CFG_SUFFIX}"

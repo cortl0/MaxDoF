@@ -7,6 +7,9 @@
 
 #include <cmath>
 
+#include <faust/dsp/dsp.h>
+#include <faust/gui/MapUI.h>
+
 namespace MaxDoF::Game::World::Engine::Audio
 {
     SoundSource::~SoundSource()
@@ -29,18 +32,19 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void SoundSource::Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp)
     {
+        mMapUI = std::make_unique<MapUI>();
         mIPLContext = ctx;
         mIPLHRTF = hrtf;
         mIPLSimulator = simulator;
         mDsp = std::move(faustDsp);
 
         mDsp->init(cAudioSampleRate);
-        mDsp->buildUserInterface(&mMapUI);
+        mDsp->buildUserInterface(mMapUI.get());
 
         // Сохраняем дефолтные значения всех параметров
-        numCachedParams = std::min(mMapUI.getParamsCount(), cMaxSourceParams);
+        numCachedParams = std::min(mMapUI->getParamsCount(), cMaxSourceParams);
         for (int i = 0; i < numCachedParams; ++i)
-            m_cachedParams.at(i) = { i, mMapUI.getParamValue(mMapUI.getParamAddress(i)) };
+            m_cachedParams.at(i) = { i, mMapUI->getParamValue(mMapUI->getParamAddress(i)) };
 
         faustMem.resize(cAudioFrameSize, 0.0f);
         directMem.resize(cAudioFrameSize, 0.0f);
@@ -193,7 +197,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         {
             const auto& p = state.params.at(i);
             if (p.paramIndex >= 0)
-                mMapUI.setParamValue(mMapUI.getParamAddress(p.paramIndex), p.value);
+                mMapUI->setParamValue(mMapUI->getParamAddress(p.paramIndex), p.value);
         }
 
         // Синтез Faust
@@ -262,7 +266,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         for (int i = 0; i < numCachedParams; ++i)
         {
-            std::string addr = mMapUI.getParamAddress(i);
+            std::string addr = mMapUI->getParamAddress(i);
             if (addr == path || (addr.size() > path.size() &&
                 addr.compare(addr.size() - path.size(), path.size(), path) == 0 &&
                 addr.at(addr.size() - path.size() - 1) == '/'))

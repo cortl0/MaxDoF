@@ -6,11 +6,6 @@
 #include "Common/World/Engine/Manager.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
-#include <faust/gui/meta.h>
-#include "Barrel.h"
-#include "ShipEngine.h"
-#include "Explosion.h"
-#include "Launch.h"
 #include "Game/Core/Utils/Converters.h"
 #include "Game/Core/Utils/MeshProcedures.h"
 #endif
@@ -272,7 +267,7 @@ namespace MaxDoF::Common::World::Engine
         switch (soundId)
         {
         case Game::World::Engine::Audio::Sounds::cBarrel:
-            sourceId = mAudioEngine.SpawnSource(std::make_unique<Barrel>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
+            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cBarrel, {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 1.0f;
@@ -312,13 +307,13 @@ namespace MaxDoF::Common::World::Engine
             return;
             break;
         case Game::World::Engine::Audio::Sounds::cExplosion:
-            sourceId = mAudioEngine.SpawnSource(std::make_unique<Explosion>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
+            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cExplosion, {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 2.5f;
             break;
         case Game::World::Engine::Audio::Sounds::cLaunch:
-            sourceId = mAudioEngine.SpawnSource(std::make_unique<Launch>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
+            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cLaunch, {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "pitch", 3860.0f);
             mAudioEngine.SetSourceParam(sourceId, "gain", 0.25f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
@@ -341,7 +336,7 @@ namespace MaxDoF::Common::World::Engine
         mAudioEngine.Update({0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
         mAudioEngine.Start();
 
-        mEngineSourceId = mAudioEngine.SpawnSource(std::make_unique<ShipEngine>(), {0.0f, 0.0f, 2.0f});
+        mEngineSourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cEngine, {0.0f, 0.0f, 2.0f});
         mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.1f);
         mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f);
         mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.0f);

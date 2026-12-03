@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 
+#include "AudioExport.h"
 #include "AudioTypes.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
@@ -20,7 +21,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         IPLInstancedMesh instancedMesh = nullptr;
     };
 
-    class AcousticWorld
+    class MAXDOF_AUDIO_API AcousticWorld
     {
     public:
         using Vertices = std::vector<IPLVector3>;

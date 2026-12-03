@@ -8,6 +8,16 @@
 #include <algorithm>
 #include <cmath>
 
+#include <faust/dsp/dsp.h>
+#include <faust/gui/MapUI.h>
+#include <faust/gui/meta.h>
+#include <faust/gui/UI.h>
+
+#include "Barrel.h"
+#include "ShipEngine.h"
+#include "Explosion.h"
+#include "Launch.h"
+
 namespace MaxDoF::Game::World::Engine::Audio
 {
     AudioEngine::AudioEngine() :
@@ -210,6 +220,24 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         return id;
     }
+
+    SourceId AudioEngine::SpawnSound(Sounds sound, IPLVector3 pos, bool autoStart)
+    {
+        switch (sound)
+        {
+            case Sounds::cBarrel:
+                return SpawnSource(std::make_unique<Barrel>(), pos, autoStart);
+            case Sounds::cEngine:
+                return SpawnSource(std::make_unique<ShipEngine>(), pos, autoStart);
+            case Sounds::cExplosion:
+                return SpawnSource(std::make_unique<Explosion>(), pos, autoStart);
+            case Sounds::cLaunch:
+                return SpawnSource(std::make_unique<Launch>(), pos, autoStart);
+            default:
+                return cInvalidSourceId;
+        }
+    }
+
 
     bool AudioEngine::Start()
     {

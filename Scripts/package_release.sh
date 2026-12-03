@@ -111,6 +111,7 @@ EOF
         cp "${BIN_SRC}/MaxDoFGame" "${PKG_DIR}/" || exit $?
         cp "${BIN_SRC}/MaxDoFServer" "${PKG_DIR}/" || exit $?
 
+        cp -a "${BIN_SRC}/libMaxDoFAudio.so"* "${PKG_DIR}/" || exit $?
         cp -a "${JOLT_BIN}/libJolt.so"* "${PKG_DIR}/" || exit $?
         cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/" || exit $?
         cp -a "${MAXDOF_PATH_DEPENDENCIES}/steam-audio/lib/linux-x64/libphonon.so"* "${PKG_DIR}/" || exit $?

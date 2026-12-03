@@ -19,6 +19,12 @@ function(setup_ui_system TARGET_NAME MAXDOF_PATH_DEPENDENCIES)
         "${IMGUI_DIR}/backends"
     )
 
+    if(WIN32)
+        target_include_directories(${TARGET_NAME} SYSTEM PRIVATE
+            "${MAXDOF_PATH_DEPENDENCIES}/sdl2-windows/x86_64-w64-mingw32/include"
+        )
+    endif()
+
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${EXECUTABLE_OUTPUT_PATH}/Data/Localization"
         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/bin/Data/2.0/scripts/materials/Imgui"

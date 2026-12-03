@@ -9,14 +9,15 @@
 #include <string>
 #include <vector>
 
-#include <faust/dsp/dsp.h>
-#include <faust/gui/MapUI.h>
-
+#include "AudioExport.h"
 #include "AudioTypes.h"
+
+class dsp;
+class MapUI;
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
-    class SoundSource
+    class MAXDOF_AUDIO_API SoundSource
     {
     public:
         SoundSource() = default;
@@ -45,7 +46,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         float smoothedTrans[3]{0.0f, 0.0f, 0.0f};
         bool hasSmoothedInit = false;
         std::unique_ptr<dsp> mDsp;
-        MapUI mMapUI;
+        std::unique_ptr<MapUI> mMapUI;
 
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;

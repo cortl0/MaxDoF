@@ -14,7 +14,8 @@ int main()
     std::cout << "MaxDoF Server Version: " << MaxDoF_VERSION_STRING << std::endl;
     MaxDoF::Server::MdfServer mMdfServer;
 #ifdef MAXDOF_CLIENT_BUILD
-    std::cout << "Hello, World!" << std::endl;
+    std::cout << "error: MAXDOF_CLIENT_BUILD defined!" << std::endl;
 #endif
+    std::cout << "MaxDoF Server not implemented" << MaxDoF_VERSION_STRING << std::endl;
     return 0;
 }

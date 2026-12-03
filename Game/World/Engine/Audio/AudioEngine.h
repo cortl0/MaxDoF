@@ -5,16 +5,18 @@
 
 #pragma once
 
+#include <memory>
 #include <unordered_map>
 
-#include <SDL2/SDL.h>
+#include <SDL.h>
 
 #include "AcousticWorld.h"
+#include "AudioExport.h"
+#include "Sounds.h"
 #include "SoundSource.h"
-
 namespace MaxDoF::Game::World::Engine::Audio
 {
-    class AudioEngine
+    class MAXDOF_AUDIO_API AudioEngine
     {
         IPLAmbisonicsRotationEffect mAmbisonicsRotation = nullptr;
         std::vector<float> ambisonicsRotatedMem;
@@ -28,19 +30,19 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         AudioEngine(const AudioEngine&) = delete;
         AudioEngine& operator=(const AudioEngine&) = delete;
-
         void ClearAllSources();
         void DestroySource(SourceId id);
         AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
         void SetSourcePosition(SourceId id, IPLVector3 pos);
         void SetSourceParam(SourceId id, const std::string& name, float value);
         void SetSourceActive(SourceId id, bool active);
-        SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
+        SourceId SpawnSound(Engine::Audio::Sounds sound, IPLVector3 pos, bool autoStart = true);
         bool Start();
         void Stop();
         void Update(IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
         bool mSimulatorDirty{false};
     private:
+        SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
         static constexpr size_t cFifoCapacity = 8192;
         using Sources = std::unordered_map<SourceId, std::unique_ptr<SoundSource>>;
 
