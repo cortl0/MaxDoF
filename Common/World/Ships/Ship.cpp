@@ -7,7 +7,7 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreItem.h>
-#include "Game/Types/Sounds.h"
+#include "Game/World/Engine/Audio/Sounds.h"
 #endif
 
 namespace MaxDoF::Common::World::Ships
@@ -72,7 +72,7 @@ namespace MaxDoF::Common::World::Ships
             JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
             JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
             JPH::Vec3 globalForwardDirection = shipRot * localForward;
-            mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::Types::Sounds::cEngine);
+            mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
         }
     }
 
@@ -137,7 +137,7 @@ namespace MaxDoF::Common::World::Ships
 
             bodyInterface->AddImpulse(mEntity.physId, -projectileImpulse);
 #ifdef MAXDOF_CLIENT_BUILD
-            mWorldManager.CreateSound(projectilePose.position, Game::Types::Sounds::cLaunch);
+            mWorldManager.CreateSound(projectilePose.position, Game::World::Engine::Audio::Sounds::cLaunch);
 #endif
         }
     }

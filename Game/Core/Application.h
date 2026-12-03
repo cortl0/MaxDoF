@@ -9,14 +9,14 @@
 #include <OgreString.h>
 #include <OgreTimer.h>
 
-#include "Game/Core/MaxDoFGraphicsSystem.h"
+#include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
 #include "Game/MdfGame.h"
 
 namespace MaxDoF::Game::Core
 {
     class Application final
     {
-        std::unique_ptr<MaxDoFGraphicsSystem> mGraphicsSystem;
+        std::unique_ptr<Graphics::MaxDoFGraphicsSystem> mGraphicsSystem;
         std::unique_ptr<MdfGame> mGame;
         Ogre::Timer mTimer;
         bool mQuit{ false };

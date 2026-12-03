@@ -11,7 +11,7 @@
 #include "Game/World/Engine/Graphics.h"
 #include "Game/World/Engine/Audio/AcousticWorld.h"
 #include "Game/World/Engine/Audio/AudioEngine.h"
-#include "Game/Types/Sounds.h"
+#include "Game/World/Engine/Audio/Sounds.h"
 #endif
 
 #include "Common/World/Engine/Physics.h"
@@ -55,7 +55,7 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void addMeshToAudio(const Types::MeshData &meshData);
-        void CreateSound(const JPH::RVec3& position, Game::Types::Sounds);
+        void CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
         void initAudio();
 #endif
         JPH::PhysicsSystem* getPhysicsSystem() noexcept { return mPhysics.getPhysicsSystem(); }

@@ -9,8 +9,8 @@ namespace MaxDoF::Game::UI::Menu
 {
     MenuManager::MenuManager(
         IMenuRenderer &renderer,
-        Localization::LocalizationManager &localization,
-        Settings::SettingsManager &settings,
+        System::Localization::LocalizationManager &localization,
+        System::Settings::SettingsManager &settings,
         Callbacks callbacks )
         : mRenderer( renderer )
         , mLocalization( localization )

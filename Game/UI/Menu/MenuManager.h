@@ -6,8 +6,8 @@
 #pragma once
 
 #include <functional>
-#include "Game/Localization/LocalizationManager.h"
-#include "Game/Settings/SettingsManager.h"
+#include "Game/System/Localization/LocalizationManager.h"
+#include "Game/System/Settings/SettingsManager.h"
 #include "Game/UI/Menu/IMenuRenderer.h"
 
 namespace MaxDoF::Game::UI::Menu
@@ -35,8 +35,8 @@ namespace MaxDoF::Game::UI::Menu
 
     private:
         IMenuRenderer &mRenderer;
-        Localization::LocalizationManager &mLocalization;
-        Settings::SettingsManager &mSettings;
+        System::Localization::LocalizationManager &mLocalization;
+        System::Settings::SettingsManager &mSettings;
         Callbacks mCallbacks;
         Screen mCurrentScreen{ Screen::Main };
 
@@ -46,8 +46,8 @@ namespace MaxDoF::Game::UI::Menu
     public:
         MenuManager(
             IMenuRenderer &renderer,
-            Localization::LocalizationManager &localization,
-            Settings::SettingsManager &settings,
+            System::Localization::LocalizationManager &localization,
+            System::Settings::SettingsManager &settings,
             Callbacks callbacks
         );
 

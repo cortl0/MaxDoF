@@ -13,12 +13,12 @@
 
 #include "Common/World/Scenes/Scene.h"
 #include "Common/World/Engine/Manager.h"
-#include "Game/Core/MaxDoFGraphicsSystem.h"
-#include "Game/Localization/LocalizationManager.h"
-#include "Game/Input/ControllerTranslator.h"
-#include "Game/Input/KeyboardController.h"
-#include "Game/Input/MouseController.h"
-#include "Game/Settings/SettingsManager.h"
+#include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
+#include "Game/System/Localization/LocalizationManager.h"
+#include "Game/Core/Input/ControllerTranslator.h"
+#include "Game/Core/Input/KeyboardController.h"
+#include "Game/Core/Input/MouseController.h"
+#include "Game/System/Settings/SettingsManager.h"
 #include "Game/UI/TextOverleyManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 #include "Game/UI/Menu/MenuManager.h"
@@ -46,18 +46,18 @@ namespace MaxDoF::Game
         void mouseMoved( const SDL_Event &arg );
 
     protected:
-        Core::MaxDoFGraphicsSystem *mGraphicsSystem{ nullptr };
+        Core::Graphics::MaxDoFGraphicsSystem *mGraphicsSystem{ nullptr };
         UI::TextOverleyManager mTextOverleyManager;
         const unsigned int mMaxBodiesLimit{ 1024 };
         Common::World::Engine::Manager mWorldManager;
         std::unique_ptr<World::Ships::ShipController> mShipController;
-        Input::ControllerTranslator mInputTranslator;
-        Input::MouseController mMouseController;
-        Input::KeyboardController mKeyboardController;
+        Core::Input::ControllerTranslator mInputTranslator;
+        Core::Input::MouseController mMouseController;
+        Core::Input::KeyboardController mKeyboardController;
         std::unique_ptr<Common::World::Scenes::Scene> mScene;
 
-        Settings::SettingsManager mSettingsManager;
-        Localization::LocalizationManager mLocalizationManager;
+        System::Settings::SettingsManager mSettingsManager;
+        System::Localization::LocalizationManager mLocalizationManager;
         UI::Menu::ImGuiMenuRenderer mMenuRenderer;
         std::unique_ptr<UI::Menu::MenuManager> mMenuManager;
 
@@ -65,7 +65,7 @@ namespace MaxDoF::Game
         explicit MdfGame( const Ogre::String &helpDescription );
         ~MdfGame();
 
-        void _notifyGraphicsSystem( Core::MaxDoFGraphicsSystem *graphicsSystem );
+        void _notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem );
         void initializeMenu();
         bool isQuitRequested() const noexcept { return mQuitRequested; }
         void update( float timeSinceLast );

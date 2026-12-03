@@ -7,7 +7,7 @@
 
 #include "Common/Types/MeshData.h"
 #include "Common/Types/Poses.h"
-#include "Game/Core/MaxDoFGraphicsSystem.h"
+#include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
 #include "Game/UI/TextOverleyManager.h"
 
 namespace MaxDoF::Game::World::Engine
@@ -16,7 +16,7 @@ namespace MaxDoF::Game::World::Engine
     {
     protected:
         UI::TextOverleyManager mTextOverleyManager;
-        Core::MaxDoFGraphicsSystem* mGraphicsSystem{ nullptr };
+        Core::Graphics::MaxDoFGraphicsSystem* mGraphicsSystem{ nullptr };
         Ogre::SceneNode* globalStaticNode{ nullptr };
 
     public:
@@ -27,8 +27,8 @@ namespace MaxDoF::Game::World::Engine
         Graphics( const Ogre::String &helpDescription );
         ~Graphics();
 
-        Core::MaxDoFGraphicsSystem* getGraphicsSystem() noexcept { return mGraphicsSystem; }
-        void _notifyGraphicsSystem(Core::MaxDoFGraphicsSystem*);
+        Core::Graphics::MaxDoFGraphicsSystem* getGraphicsSystem() noexcept { return mGraphicsSystem; }
+        void _notifyGraphicsSystem(Core::Graphics::MaxDoFGraphicsSystem*);
         void destroyAllObjects(Ogre::SceneNode*);
         void destroyNodeRecursively(Ogre::SceneNode*);
         void initialize();

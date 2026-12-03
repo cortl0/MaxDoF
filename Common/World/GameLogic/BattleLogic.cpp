@@ -30,14 +30,14 @@ namespace MaxDoF::Common::World::GameLogic
         if(static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cBullet)
         {
             auto position = mWorldManager.getBodyInterface()->GetPosition(bodyId);
-            mWorldManager.CreateSound(position, Game::Types::Sounds::cExplosion);
+            mWorldManager.CreateSound(position, Game::World::Engine::Audio::Sounds::cExplosion);
             return;
         }
 
         if(static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cShip)
         {
             auto position = (contactPoint + mWorldManager.getBodyInterface()->GetPosition(bodyId)) / 2.0f;
-            mWorldManager.CreateSound(position, Game::Types::Sounds::cBarrel);
+            mWorldManager.CreateSound(position, Game::World::Engine::Audio::Sounds::cBarrel);
             return;
         }
     }

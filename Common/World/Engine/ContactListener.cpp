@@ -12,7 +12,7 @@
 #include <Jolt/Physics/Collision/ContactListener.h>
 
 #ifdef MAXDOF_CLIENT_BUILD
-#include "Game/Utils/Converters.h"
+#include "Game/Core/Utils/Converters.h"
 #include "ContactListener.h"
 #endif
 

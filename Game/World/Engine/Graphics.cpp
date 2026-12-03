@@ -12,9 +12,9 @@
 #include <OgreSceneManager.h>
 #include <OgreTextureGpuManager.h>
 
-#include "Game/Textures/Generator.h"
-#include "Game/Textures/ConfigFactory.h"
-#include "Game/Utils/MeshProcedures.h"
+#include "Game/Core/Textures/Generator.h"
+#include "Game/Core/Textures/ConfigFactory.h"
+#include "Game/Core/Utils/MeshProcedures.h"
 
 namespace MaxDoF::Game::World::Engine
 {
@@ -35,7 +35,7 @@ namespace MaxDoF::Game::World::Engine
     {
     }
 
-    void Graphics::_notifyGraphicsSystem(Core::MaxDoFGraphicsSystem* graphicsSystem)
+    void Graphics::_notifyGraphicsSystem(Core::Graphics::MaxDoFGraphicsSystem* graphicsSystem)
     {
         mGraphicsSystem = graphicsSystem;
     }
@@ -183,8 +183,8 @@ namespace MaxDoF::Game::World::Engine
         GenerateBatch();
         auto* sceneManager = mGraphicsSystem->getSceneManager();
         createMaterials();
-        Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
-        Utils::createProceduralCubeV2(sceneManager, cOrtCubeMeshName, 0.5f, 0.5f, 0.5f);
+        Core::Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
+        Core::Utils::createProceduralCubeV2(sceneManager, cOrtCubeMeshName, 0.5f, 0.5f, 0.5f);
         printAllMaterials();
 
         Ogre::Root &root = Ogre::Root::getSingleton();
@@ -222,7 +222,7 @@ namespace MaxDoF::Game::World::Engine
     Ogre::SceneNode* Graphics::createMesh(const Common::Types::MeshData& meshData)
     {
         auto* sceneManager = mGraphicsSystem->getSceneManager();
-        Utils::createMeshFromMeshData(sceneManager, cAsteroidMeshName, meshData);
+        Core::Utils::createMeshFromMeshData(sceneManager, cAsteroidMeshName, meshData);
 
         return createShape(cAsteroidMeshName, Common::Types::GraphPose{
             .position = Ogre::Vector3::ZERO,
@@ -278,11 +278,11 @@ namespace MaxDoF::Game::World::Engine
 
     void Graphics::GenerateBatch()
     {
-        Game::Textures::Generator generator;
+        Game::Core::Textures::Generator generator;
 
         for (uint32_t i = 0; i < 1; ++i)
         {
-            Game::Textures::Config cfg = Game::Textures::ConfigFactory::CreateRandom(i, 10);
+            Game::Core::Textures::Config cfg = Game::Core::Textures::ConfigFactory::CreateRandom(i, 10);
             generator.SaveToPng(cfg, "Data/Textures/asteroid_" + std::to_string(i) + ".png");
         }
     }

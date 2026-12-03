@@ -30,7 +30,7 @@ namespace MaxDoF::Game
     }
 
 #ifdef MAXDOF_CLIENT_BUILD
-    void MdfGame::_notifyGraphicsSystem( Core::MaxDoFGraphicsSystem *graphicsSystem )
+    void MdfGame::_notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem )
     {
         mGraphicsSystem = graphicsSystem;
         mWorldManager.getGraphics()._notifyGraphicsSystem( mGraphicsSystem );

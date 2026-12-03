@@ -28,7 +28,7 @@ namespace MaxDoF::Game::Core
 
     void Application::initialize( const Ogre::String &windowTitle, const Ogre::String &helpDescription )
     {
-        mGraphicsSystem = std::make_unique<MaxDoFGraphicsSystem>();
+        mGraphicsSystem = std::make_unique<Graphics::MaxDoFGraphicsSystem>();
         mGame = std::make_unique<MdfGame>( helpDescription );
 
         mGame->_notifyGraphicsSystem( mGraphicsSystem.get() );

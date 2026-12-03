@@ -11,8 +11,8 @@
 #include "ShipEngine.h"
 #include "Explosion.h"
 #include "Launch.h"
-#include "Game/Utils/Converters.h"
-#include "Game/Utils/MeshProcedures.h"
+#include "Game/Core/Utils/Converters.h"
+#include "Game/Core/Utils/MeshProcedures.h"
 #endif
 
 //#define MaxDoF_PROFILER_MANAGER
@@ -89,7 +89,7 @@ namespace MaxDoF::Common::World::Engine
             entity.graphNode->setPosition(localPos.GetX(), localPos.GetY(), localPos.GetZ());
             entity.graphNode->setOrientation(Ogre::Quaternion(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
         }
-        mGraphics.setPositionOfGlobalStaticNode(Game::Utils::JphRVec3ToOgreVector3(-shipPosition));
+        mGraphics.setPositionOfGlobalStaticNode(Game::Core::Utils::JphRVec3ToOgreVector3(-shipPosition));
 
         if (!staticAudioMeshIds.empty())
         {
@@ -201,7 +201,7 @@ namespace MaxDoF::Common::World::Engine
     {
         return createEntity(
 #ifdef MAXDOF_CLIENT_BUILD
-            mGraphics.createCube(Game::Utils::PhysPoseToGraphPose(pose), Game::Utils::JphVec3ToOgreVector3(halfSize)),
+            mGraphics.createCube(Game::Core::Utils::PhysPoseToGraphPose(pose), Game::Core::Utils::JphVec3ToOgreVector3(halfSize)),
 #endif
             mPhysics.createBox(userData, pose, halfSize, mass, dynamic, onCCD));
     }
@@ -226,7 +226,7 @@ namespace MaxDoF::Common::World::Engine
     {
         return createEntity(
 #ifdef MAXDOF_CLIENT_BUILD
-            mGraphics.createSphere( Game::Utils::PhysPoseToGraphPose( pose ), radius ),
+            mGraphics.createSphere( Game::Core::Utils::PhysPoseToGraphPose( pose ), radius ),
 #endif
             mPhysics.createSphere(userData, pose, radius, mass, onCCD));
     }
@@ -261,7 +261,7 @@ namespace MaxDoF::Common::World::Engine
         staticAudioMeshIds.push_back(meshId);
     }
 
-    void Manager::CreateSound(const JPH::RVec3& position, Game::Types::Sounds soundId)
+    void Manager::CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds soundId)
     {
         auto shipPosition = mPhysics.getBodyInterface()->GetPosition(mShipBodyId);
         JPH::Vec3 diff = JPH::Vec3(position - shipPosition);
@@ -271,13 +271,13 @@ namespace MaxDoF::Common::World::Engine
 
         switch (soundId)
         {
-        case Game::Types::Sounds::cBarrel:
+        case Game::World::Engine::Audio::Sounds::cBarrel:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Barrel>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 1.0f;
             break;
-        case Game::Types::Sounds::cEngine:
+        case Game::World::Engine::Audio::Sounds::cEngine:
             if (mEngineSourceId != Game::World::Engine::Audio::cInvalidSourceId)
             {
                 if(position.Length() != 0.0f)
@@ -311,13 +311,13 @@ namespace MaxDoF::Common::World::Engine
             }
             return;
             break;
-        case Game::Types::Sounds::cExplosion:
+        case Game::World::Engine::Audio::Sounds::cExplosion:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Explosion>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
             duration = 2.5f;
             break;
-        case Game::Types::Sounds::cLaunch:
+        case Game::World::Engine::Audio::Sounds::cLaunch:
             sourceId = mAudioEngine.SpawnSource(std::make_unique<Launch>(), {diff.GetX(), diff.GetY(), diff.GetZ()});
             mAudioEngine.SetSourceParam(sourceId, "pitch", 3860.0f);
             mAudioEngine.SetSourceParam(sourceId, "gain", 0.25f);
@@ -391,7 +391,7 @@ namespace MaxDoF::Common::World::Engine
             destroyEntity( idx );
 
 #ifdef MAXDOF_CLIENT_BUILD
-        Game::Utils::removeMesh( mGraphics.cAsteroidMeshName );
+        Game::Core::Utils::removeMesh( mGraphics.cAsteroidMeshName );
 #endif
         mShipBodyId = JPH::BodyID();
     }
