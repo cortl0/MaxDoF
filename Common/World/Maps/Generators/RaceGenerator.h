@@ -7,7 +7,7 @@
 
 #include "Common/Types/LevelGraph.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
     class RaceGenerator
     {

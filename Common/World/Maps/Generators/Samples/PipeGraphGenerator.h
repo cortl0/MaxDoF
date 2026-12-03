@@ -5,10 +5,10 @@
 
 #pragma once
 
-#include "Common/Meshes/Pipe.h"
+#include "Common/World/Maps/Meshes/Pipe.h"
 #include "Common/Types/LevelGraph.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
     class PipeGraphGenerator
     {
@@ -22,7 +22,7 @@ namespace MaxDoF::Common::Maps
             JPH::Quat endRotation,
             bool beginFlip,
             bool endFlip,
-            const LevelGraphs::Pipe::Config&
+            const World::Maps::World::Maps::Meshes::Pipe::Config&
         );
     };
 }

@@ -7,7 +7,7 @@
 
 #include "Common/Types/LevelGraph.h"
 
- namespace MaxDoF::Common::LevelGraphs
+ namespace MaxDoF::Common::World::Maps::Meshes
 {
     class Triangle
     {

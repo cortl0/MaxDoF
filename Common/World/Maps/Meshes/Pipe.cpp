@@ -5,10 +5,10 @@
 
 #include "Pipe.h"
 
-#include "Common/Meshes/MeshBuilder.h"
-#include "Common/Meshes/Triangle.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     void Pipe::FillGraph(Types::Level::Graph& graph, const Config& config) const
     {

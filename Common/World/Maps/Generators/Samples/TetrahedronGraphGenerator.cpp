@@ -3,17 +3,17 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Maps/Samples/TetrahedronGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/TetrahedronGraphGenerator.h"
 
-#include "Common/Meshes/MeshBuilder.h"
-#include "Common/Meshes/Tetrahedron.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/Tetrahedron.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
     void TetrahedronGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
-        LevelGraphs::Tetrahedron tetrahedron;
+        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph,
             {
@@ -31,7 +31,7 @@ namespace MaxDoF::Common::Maps
     void TetrahedronGraphGenerator::GenerateInvertedGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
-        LevelGraphs::Tetrahedron tetrahedron;
+        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph,
             {

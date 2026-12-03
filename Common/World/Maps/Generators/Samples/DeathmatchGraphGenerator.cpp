@@ -3,22 +3,22 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Maps/Samples/DeathmatchGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/DeathmatchGraphGenerator.h"
 
-#include "Common/Meshes/MeshBuilder.h"
-#include "Common/Meshes/Pipe.h"
-#include "Common/Meshes/Tetrahedron.h"
-#include "Common/Meshes/Triangle.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/Pipe.h"
+#include "Common/World/Maps/Meshes/Tetrahedron.h"
+#include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
     void DeathmatchGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
         const auto& nodeBaseIndex = graph.nodes.size();
-        LevelGraphs::Tetrahedron tetrahedron;
-        LevelGraphs::Triangle triangle;
-        LevelGraphs::Pipe pipe;
+        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+        World::Maps::World::Maps::Meshes::Triangle triangle;
+        World::Maps::World::Maps::Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph

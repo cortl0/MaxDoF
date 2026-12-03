@@ -3,16 +3,16 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Maps/RaceGenerator.h"
+#include "Common/World/Maps/Generators/RaceGenerator.h"
 
-#include "Common/Meshes/Constants.h"
-#include "Common/Meshes/Pipe.h"
-#include "Common/Meshes/Tetrahedron.h"
-#include "Common/Meshes/Triangle.h"
+#include "Common/World/Maps/Meshes/Constants.h"
+#include "Common/World/Maps/Meshes/Pipe.h"
+#include "Common/World/Maps/Meshes/Tetrahedron.h"
+#include "Common/World/Maps/Meshes/Triangle.h"
 #include "Common/Utils/PipeMath.h"
 #include "Common/Utils/PipeSplinePlanner.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
     void RaceGenerator::GenerateGraph
     (
@@ -21,7 +21,7 @@ namespace MaxDoF::Common::Maps
         const Types::Level::Graph::Triangle::Key endTriangleKey
     )
     {
-        const float cPipeDiameter = LevelGraph::cMinTriangleEdgeLength * 10.0f;
+        const float cPipeDiameter = World::Maps::Meshes::cMinTriangleEdgeLength * 10.0f;
         const float cPipeRadius = cPipeDiameter * 0.5f;
         Types::Level::Graph::Graph::Triangle::Vertices v1 = graph.GetTriangleVertices(beginTriangleKey);
         Types::Level::Graph::Graph::Triangle::Vertices v2 = graph.GetTriangleVertices(endTriangleKey);
@@ -38,9 +38,9 @@ namespace MaxDoF::Common::Maps
             }
         );
 
-        LevelGraphs::Triangle triangle;
-        LevelGraphs::Pipe pipe;
-        const LevelGraphs::Pipe::Config config{};
+        World::Maps::World::Maps::Meshes::Triangle triangle;
+        World::Maps::World::Maps::Meshes::Pipe pipe;
+        const World::Maps::World::Maps::Meshes::Pipe::Config config{};
 
         for (std::size_t i = 0; i < plan.poses.size(); ++i)
         {
@@ -54,7 +54,7 @@ namespace MaxDoF::Common::Maps
 
             if (i == 1)
             {
-                LevelGraphs::Pipe::Config cfg = config;
+                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = beginTriangleKey;
                 cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
@@ -63,7 +63,7 @@ namespace MaxDoF::Common::Maps
             else
             if (i == plan.poses.size() - 1)
             {
-                LevelGraphs::Pipe::Config cfg = config;
+                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = graph.triangles.size() - 2;
                 cfg.end.key = endTriangleKey;
                 cfg.end.flip = true;
@@ -72,7 +72,7 @@ namespace MaxDoF::Common::Maps
             else
             if (i > 0)
             {
-                LevelGraphs::Pipe::Config cfg = config;
+                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = graph.triangles.size() - 2;
                 cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
@@ -81,7 +81,7 @@ namespace MaxDoF::Common::Maps
 
         if (plan.isClosedLoop && plan.poses.size() > 2)
         {
-            LevelGraphs::Pipe::Config closeCfg = config;
+            World::Maps::World::Maps::Meshes::Pipe::Config closeCfg = config;
             closeCfg.begin.key = graph.triangles.size() - 1;
             closeCfg.end.key = 0;
             pipe.FillGraph(graph, closeCfg);
@@ -92,9 +92,9 @@ namespace MaxDoF::Common::Maps
     {
         const float cArenaRadius = 50.0f;
         const auto& tetrahedronIndex0 = graph.nodes.size();
-        LevelGraphs::Tetrahedron tetrahedron;
-        LevelGraphs::Triangle triangle;
-        LevelGraphs::Pipe pipe;
+        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+        World::Maps::World::Maps::Meshes::Triangle triangle;
+        World::Maps::World::Maps::Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius);
         tetrahedron.FillGraph(graph,
@@ -139,7 +139,7 @@ namespace MaxDoF::Common::Maps
 
         const auto& tetrahedronIndex1 = graph.nodes.size();
         {
-            LevelGraphs::Tetrahedron tetrahedron;
+            World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
             tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius * 6.0f);
 
             tetrahedron.FillGraph(graph,

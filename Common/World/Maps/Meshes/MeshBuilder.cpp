@@ -3,13 +3,13 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
 
 #include <random>
 
 #include "Common/Utils/SystemUtils.h"
 
-namespace MaxDoF::Common::Meshes
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     void MeshBuilder::AddNonPlanarQuad(Types::MeshData& meshData, bool reverseDiagonal,
         const UVVertex& a, const UVVertex& b, const UVVertex& c, const UVVertex& d)

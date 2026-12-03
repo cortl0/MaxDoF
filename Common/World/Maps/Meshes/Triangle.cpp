@@ -3,11 +3,11 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/Meshes/Triangle.h"
+#include "Common/World/Maps/Meshes/Triangle.h"
 
-#include "Common/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     void Triangle::SetVertices(const Types::Level::Graph& graph, const Types::Level::Graph::Triangle& triangle)
     {

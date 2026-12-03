@@ -5,9 +5,9 @@
 
 #include "Tetrahedron.h"
 
-#include "Common/Meshes/Triangle.h"
+#include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     Tetrahedron::Tetrahedron()
     {

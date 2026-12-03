@@ -7,12 +7,12 @@
 
 #include "Common/Types/LevelGraph.h"
 
-namespace MaxDoF::Common::Maps
+namespace MaxDoF::Common::World::Maps::Generators::Generators
 {
-    class DeathmatchAsteroidGraphGenerator
+    class DeathmatchSpaceGraphGenerator
     {
     public:
-        DeathmatchAsteroidGraphGenerator() = delete;
+        DeathmatchSpaceGraphGenerator() = delete;
 
         static void GenerateGraph(Types::Level::Graph&, JPH::RVec3 offset);
     };

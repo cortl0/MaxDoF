@@ -5,6 +5,6 @@
 
 #include "Primitive.h"
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
 }

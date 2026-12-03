@@ -5,7 +5,7 @@
 
 #pragma once
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     class Primitive
     {

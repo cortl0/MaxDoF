@@ -5,7 +5,7 @@
 
 #pragma once
 
-namespace MaxDoF::Common::LevelGraph
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     // =========================================================================
     // БАЗОВЫЕ ФИЗИЧЕСКИЕ И ГЕОМЕТРИЧЕСКИЕ КОНСТАНТЫ УРОВНЯ

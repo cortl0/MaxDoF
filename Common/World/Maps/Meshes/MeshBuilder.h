@@ -8,7 +8,7 @@
 #include "Common/Types/LevelGraph.h"
 #include "Common/Types/MeshData.h"
 
-namespace MaxDoF::Common::Meshes
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     class MeshBuilder
     {

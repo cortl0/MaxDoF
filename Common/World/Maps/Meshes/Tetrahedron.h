@@ -8,7 +8,7 @@
 #include "Common/Types/LevelGraph.h"
 #include "Primitive.h"
 
-namespace MaxDoF::Common::LevelGraphs
+namespace MaxDoF::Common::World::Maps::Meshes
 {
     class Tetrahedron : public Primitive
     {

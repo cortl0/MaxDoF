@@ -5,8 +5,8 @@
 
 #include "Common/World/Scenes/SceneRace.h"
 
-#include "Common/Maps/RaceGenerator.h"
-#include "Common/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Generators/RaceGenerator.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
 
 namespace MaxDoF::Common::World::Scenes
 {
@@ -50,8 +50,8 @@ namespace MaxDoF::Common::World::Scenes
 
         Types::Level::Graph graph;
         Types::MeshData meshData;
-        Maps::RaceGenerator::GenerateGraph(graph);
-        Meshes::MeshBuilder::CreateMeshData(meshData, graph);
+        World::Maps::Generators::RaceGenerator::GenerateGraph(graph);
+        World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
 
         if(mWorldManager.PhysicsHavePlace())
             mWorldManager.createMesh(meshData);

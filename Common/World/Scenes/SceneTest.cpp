@@ -5,15 +5,15 @@
 
 #include "Common/World/Scenes/SceneTest.h"
 
-#include "Common/Maps/Samples/DeathmatchGraphGenerator.h"
-#include "Common/Maps/Samples/DeathmatchAsteroidGraphGenerator.h"
-#include "Common/Maps/Samples/DeathmatchAsteroidRotGraphGenerator.h"
-#include "Common/Maps/Samples/DeathmatchSpaceGraphGenerator.h"
-#include "Common/Maps/Samples/PipeGraphGenerator.h"
-#include "Common/Maps/Samples/TetrahedronGraphGenerator.h"
-#include "Common/Maps/Samples/TriangleGraphGenerator.h"
-#include "Common/Meshes/MeshBuilder.h"
-#include "Common/Meshes/Tetrahedron.h"
+#include "Common/World/Maps/Generators/Samples/DeathmatchGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/DeathmatchAsteroidGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/DeathmatchAsteroidRotGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/DeathmatchSpaceGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/PipeGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/TetrahedronGraphGenerator.h"
+#include "Common/World/Maps/Generators/Samples/TriangleGraphGenerator.h"
+#include "Common/World/Maps/Meshes/MeshBuilder.h"
+#include "Common/World/Maps/Meshes/Tetrahedron.h"
 #include "Common/Types/Entity.h"
 
 #include "Common/Utils/SystemUtils.h"
@@ -159,7 +159,7 @@ namespace MaxDoF::Common::World::Scenes
                 .orientation = JPH::Quat::sIdentity()
             }, 0.5f, 1000.0f);
 
-        LevelGraphs::Tetrahedron tetrahedron;
+        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), 1.0);
         auto places = tetrahedron.GetVertices();
 
@@ -174,17 +174,17 @@ namespace MaxDoF::Common::World::Scenes
         createBoxes(deathmatchAsteroidOffset);
 
         Types::Level::Graph graph;
-        Maps::TriangleGraphGenerator::GenerateGraph(graph, {0.0, 0.0, -120.0});
-        Maps::PipeGraphGenerator::GenerateGraph(graph);
-        Maps::TetrahedronGraphGenerator::GenerateInvertedGraph(graph, -tetrahedronOffset);
-        Maps::TetrahedronGraphGenerator::GenerateGraph(graph, tetrahedronOffset);
-        Maps::DeathmatchGraphGenerator::GenerateGraph(graph, deathmatchOffset);
-        Maps::DeathmatchSpaceGraphGenerator::GenerateGraph(graph, deathmatchSpaceOffset);
-        Maps::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
-        Maps::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
+        World::Maps::Generators::TriangleGraphGenerator::GenerateGraph(graph, {0.0, 0.0, -120.0});
+        World::Maps::Generators::PipeGraphGenerator::GenerateGraph(graph);
+        World::Maps::Generators::TetrahedronGraphGenerator::GenerateInvertedGraph(graph, -tetrahedronOffset);
+        World::Maps::Generators::TetrahedronGraphGenerator::GenerateGraph(graph, tetrahedronOffset);
+        World::Maps::Generators::DeathmatchGraphGenerator::GenerateGraph(graph, deathmatchOffset);
+        World::Maps::Generators::DeathmatchSpaceGraphGenerator::GenerateGraph(graph, deathmatchSpaceOffset);
+        World::Maps::Generators::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
+        World::Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
 
         Types::MeshData meshData;
-        Meshes::MeshBuilder::CreateMeshData(meshData, graph);
+        World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
 
         if (meshData.vertices.empty() && meshData.vertexKeys.empty())
             return;
