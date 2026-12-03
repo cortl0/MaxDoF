@@ -22,7 +22,7 @@ namespace JPH
     class BodyInterface;
 }
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     class MyBroadPhaseLayerInterface;
     class MyObjectVsBroadPhaseLayerFilter;

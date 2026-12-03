@@ -49,7 +49,7 @@ namespace MaxDoF::Game
         Core::MaxDoFGraphicsSystem *mGraphicsSystem{ nullptr };
         UI::TextOverleyManager mTextOverleyManager;
         const unsigned int mMaxBodiesLimit{ 1024 };
-        Common::World::Manager mWorldManager;
+        Common::World::Engine::Manager mWorldManager;
         std::unique_ptr<World::Ships::ShipController> mShipController;
         Input::ControllerTranslator mInputTranslator;
         Input::MouseController mMouseController;

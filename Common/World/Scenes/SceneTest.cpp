@@ -20,7 +20,7 @@
 
 namespace MaxDoF::Common::World::Scenes
 {
-    SceneTest::SceneTest(World::Manager& worldManager) :
+    SceneTest::SceneTest(World::Engine::Manager& worldManager) :
         Scene(worldManager)
     {
     }

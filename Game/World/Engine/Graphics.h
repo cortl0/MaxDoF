@@ -10,7 +10,7 @@
 #include "Game/Core/MaxDoFGraphicsSystem.h"
 #include "Game/UI/TextOverleyManager.h"
 
-namespace MaxDoF::Game::World
+namespace MaxDoF::Game::World::Engine
 {
     class Graphics
     {

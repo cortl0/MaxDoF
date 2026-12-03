@@ -12,7 +12,7 @@
 
 namespace MaxDoF::Common::World::Ships
 {
-    Ship::Ship(World::Manager& worldManager)
+    Ship::Ship(World::Engine::Manager& worldManager)
         : mWorldManager(worldManager)
         , mEntity(createShipEntity())
 #ifdef MAXDOF_CLIENT_BUILD

@@ -20,7 +20,7 @@
 namespace MaxDoF::Common::World::Ships
 {
     class Ship {
-        World::Manager& mWorldManager;
+        World::Engine::Manager& mWorldManager;
         Types::Entity mEntity;
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
@@ -30,7 +30,7 @@ namespace MaxDoF::Common::World::Ships
         int numBullets{250};
 
     public:
-        Ship(World::Manager&);
+        Ship(World::Engine::Manager&);
         ~Ship();
 #ifdef MAXDOF_CLIENT_BUILD
         void connectCameraToShip(Ogre::Camera*);

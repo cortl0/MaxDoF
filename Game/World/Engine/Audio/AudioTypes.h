@@ -10,7 +10,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace MaxDoF::Game::World::Audio
+namespace MaxDoF::Game::World::Engine::Audio
 {
     constexpr int cAudioSampleRate = 48000;
     constexpr int cAudioFrameSize = 512;

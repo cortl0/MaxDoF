@@ -19,32 +19,32 @@
 
 namespace Ogre { class SceneNode; }
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     class Manager
     {
 #ifdef MAXDOF_CLIENT_BUILD
         struct OneShotAudio
         {
-            Game::World::Audio::SourceId id = Game::World::Audio::cInvalidSourceId;
+            Game::World::Engine::Audio::SourceId id = Game::World::Engine::Audio::cInvalidSourceId;
             JPH::RVec3 worldPosition = JPH::RVec3::sZero();
             float remainingTime = 0.0f;
         };
         std::vector<OneShotAudio> mOneShotAudios;
 #endif
 
-        World::Entites mEntities;
+        World::Engine::Entites mEntities;
         Physics mPhysics;
 
 #ifdef MAXDOF_CLIENT_BUILD
-        Game::World::Graphics mGraphics;
+        Game::World::Engine::Graphics mGraphics;
         
-        Game::World::Audio::AudioEngine mAudioEngine;
+        Game::World::Engine::Audio::AudioEngine mAudioEngine;
         std::vector<int> staticAudioMeshIds;
-        Game::World::Audio::SourceId ambientSource{Game::World::Audio::cInvalidSourceId};
-        Game::World::Audio::SourceId shipTorqueAudioSource0{Game::World::Audio::cInvalidSourceId};
-        Game::World::Audio::SourceId shipTorqueAudioSource1{Game::World::Audio::cInvalidSourceId};
-        Game::World::Audio::SourceId mEngineSourceId{Game::World::Audio::cInvalidSourceId};
+        Game::World::Engine::Audio::SourceId ambientSource{Game::World::Engine::Audio::cInvalidSourceId};
+        Game::World::Engine::Audio::SourceId shipTorqueAudioSource0{Game::World::Engine::Audio::cInvalidSourceId};
+        Game::World::Engine::Audio::SourceId shipTorqueAudioSource1{Game::World::Engine::Audio::cInvalidSourceId};
+        Game::World::Engine::Audio::SourceId mEngineSourceId{Game::World::Engine::Audio::cInvalidSourceId};
         bool mEngineSourceActive{};
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
@@ -53,7 +53,7 @@ namespace MaxDoF::Common::World
         ~Manager();
 
 #ifdef MAXDOF_CLIENT_BUILD
-        Game::World::Graphics& getGraphics() noexcept { return mGraphics; }
+        Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void addMeshToAudio(const Types::MeshData &meshData);
         void CreateSound(const JPH::RVec3& position, Game::Types::Sounds);
         void initAudio();

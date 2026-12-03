@@ -12,16 +12,16 @@ namespace MaxDoF::Common::World::GameLogic
 {
     class BattleLogic
     {
-        World::Manager& mWorldManager;
-        World::MyContactListener mMyContactListener;
+        World::Engine::Manager& mWorldManager;
+        World::Engine::MyContactListener mMyContactListener;
 
     public:
-        BattleLogic(World::Manager&);
+        BattleLogic(World::Engine::Manager&);
         ~BattleLogic();
 #ifdef MAXDOF_CLIENT_BUILD
         void CreateSound(uint64_t userData, const JPH::RVec3 &contactPoint, const JPH::BodyID &bodyId);
 #endif
-        World::MyContactListener& GetMyContactListener(){ return mMyContactListener; }
+        World::Engine::MyContactListener& GetMyContactListener(){ return mMyContactListener; }
         void Update();
     };
 }

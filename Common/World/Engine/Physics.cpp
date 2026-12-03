@@ -16,7 +16,7 @@
 
 #include "Common/Utils/SystemUtils.h"
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     // 1. Заглушка для слоев широкой фазы (BroadPhase)
     class MyBroadPhaseLayerInterface final : public JPH::BroadPhaseLayerInterface

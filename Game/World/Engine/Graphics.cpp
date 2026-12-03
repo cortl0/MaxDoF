@@ -16,7 +16,7 @@
 #include "Game/Textures/ConfigFactory.h"
 #include "Game/Utils/MeshProcedures.h"
 
-namespace MaxDoF::Game::World
+namespace MaxDoF::Game::World::Engine
 {
     const std::string myStoneMaterial{"MyStoneMaterial"};
     const Ogre::String meshName{"asteroid_0.png"};

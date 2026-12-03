@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace MaxDoF::Game::World::Audio
+namespace MaxDoF::Game::World::Engine::Audio
 {
     SoundSource::~SoundSource()
     {

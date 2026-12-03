@@ -5,7 +5,7 @@
 
 #include "Common/World/Engine/Entities.h"
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     void Entites::AddEntity(JPH::BodyID bodyId
 #ifdef MAXDOF_CLIENT_BUILD

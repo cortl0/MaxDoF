@@ -14,7 +14,7 @@ namespace MaxDoF::Common::World::Scenes
     class SceneRace : public Scene
     {
     public:
-        SceneRace(World::Manager&);
+        SceneRace(World::Engine::Manager&);
         ~SceneRace() override;
         void createStaticLights();
         void CreateScene() override;

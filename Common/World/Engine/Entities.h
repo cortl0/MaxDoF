@@ -9,7 +9,7 @@
 
 #include "Common/Types/Entity.h"
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     class Entites
     {

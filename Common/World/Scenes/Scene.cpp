@@ -7,7 +7,7 @@
 
 namespace MaxDoF::Common::World::Scenes
 {
-    Scene::Scene(World::Manager& worldManager) :
+    Scene::Scene(World::Engine::Manager& worldManager) :
         mWorldManager(worldManager),
         mBattleLogic(worldManager)
     {

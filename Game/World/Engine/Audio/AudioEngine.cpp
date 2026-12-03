@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace MaxDoF::Game::World::Audio
+namespace MaxDoF::Game::World::Engine::Audio
 {
     AudioEngine::AudioEngine() :
         mAcousticWorld("Data/SofaFiles/HRIR_L2702.sofa")

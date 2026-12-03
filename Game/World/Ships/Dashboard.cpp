@@ -9,7 +9,7 @@
 
 namespace MaxDoF::Game::World::Ships
 {
-    Dashboard::Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Graphics& graphics)
+    Dashboard::Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Engine::Graphics& graphics)
         : mSceneMgr(sceneMgr)
         , mGraphics(graphics)
     {

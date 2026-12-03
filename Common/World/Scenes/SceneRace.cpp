@@ -10,7 +10,7 @@
 
 namespace MaxDoF::Common::World::Scenes
 {
-    SceneRace::SceneRace(World::Manager& worldManager) :
+    SceneRace::SceneRace(World::Engine::Manager& worldManager) :
         Scene(worldManager)
     {
     }

@@ -14,7 +14,7 @@ namespace MaxDoF::Game::World::Ships
 {
     class Dashboard {
         Ogre::SceneManager* mSceneMgr;
-        Game::World::Graphics& mGraphics;
+        Game::World::Engine::Graphics& mGraphics;
         Ogre::SceneNode* mDashboardNode;
 
         struct Element
@@ -33,7 +33,7 @@ namespace MaxDoF::Game::World::Ships
 */
 
     public:
-        Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Graphics&);
+        Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Engine::Graphics&);
         ~Dashboard();
         void update(const Common::Types::Telemetry&);
     };

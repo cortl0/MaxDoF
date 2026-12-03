@@ -12,7 +12,7 @@ namespace MaxDoF::Server
 {
     class MdfServer
     {
-        Common::World::Manager mWorldManager;
+        Common::World::Engine::Manager mWorldManager;
         std::unique_ptr<Common::World::Scenes::Scene> mScene;
 
     public:

@@ -20,7 +20,7 @@ namespace MaxDoF::Common::World::Scenes
         void createMapBoundaries();
 
     public:
-        SceneTest(World::Manager&);
+        SceneTest(World::Engine::Manager&);
         ~SceneTest() override;
         void CreateScene() override;
     };

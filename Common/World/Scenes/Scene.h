@@ -14,14 +14,14 @@ namespace MaxDoF::Common::World::Scenes
     class Scene
     {
     protected:
-        World::Manager& mWorldManager;
+        World::Engine::Manager& mWorldManager;
         Ships::Ship* mShip;
         GameLogic::BattleLogic mBattleLogic;
 
         void createBoxes(JPH::RVec3 offset);
 
     public:
-        Scene(World::Manager&);
+        Scene(World::Engine::Manager&);
         virtual ~Scene();
 
         virtual void CreateScene() = 0;

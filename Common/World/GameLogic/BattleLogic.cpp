@@ -8,7 +8,7 @@
 
 namespace MaxDoF::Common::World::GameLogic
 {
-    BattleLogic::BattleLogic(World::Manager& worldManager) : mWorldManager(worldManager)
+    BattleLogic::BattleLogic(World::Engine::Manager& worldManager) : mWorldManager(worldManager)
     {
     }
 

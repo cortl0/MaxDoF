@@ -11,7 +11,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 
-namespace MaxDoF::Common::World
+namespace MaxDoF::Common::World::Engine
 {
     struct ContactData
     {

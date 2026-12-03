@@ -14,7 +14,7 @@
 
 #include "AudioTypes.h"
 
-namespace MaxDoF::Game::World::Audio
+namespace MaxDoF::Game::World::Engine::Audio
 {
     class SoundSource
     {
