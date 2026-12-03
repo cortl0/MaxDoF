@@ -12,6 +12,7 @@ namespace MaxDoF::Game::Core::Graphics
     class PlatformPaths final
     {
     public:
+        static Ogre::String getDataPath();
         static Ogre::String getResourcePath();
         static Ogre::String getWriteAccessFolder();
     };

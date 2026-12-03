@@ -12,6 +12,7 @@
 #include <OgreSceneManager.h>
 #include <OgreTextureGpuManager.h>
 
+#include "Game/Core/Graphics/PlatformPaths.h"
 #include "Game/Core/Textures/Generator.h"
 #include "Game/Core/Textures/ConfigFactory.h"
 #include "Game/Core/Utils/MeshProcedures.h"
@@ -279,13 +280,15 @@ namespace MaxDoF::Game::World::Engine
     void Graphics::GenerateBatch()
     {
         Game::Core::Textures::Generator generator;
+        const Ogre::String dataPath = Core::Graphics::PlatformPaths::getDataPath();
 
         for (uint32_t i = 0; i < 1; ++i)
         {
             Game::Core::Textures::Config cfg = Game::Core::Textures::ConfigFactory::CreateRandom(i, 10);
-            generator.SaveToPng(cfg, "Data/Textures/asteroid_" + std::to_string(i) + ".png");
+            generator.SaveToPng(cfg, dataPath + "Textures/asteroid_" + std::to_string(i) + ".png");
         }
     }
+
 
     void Graphics::setPositionOfGlobalStaticNode(const Ogre::Vector3 & position)
     {

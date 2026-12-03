@@ -5,6 +5,8 @@
 
 #include "PlatformPaths.h"
 
+#include <filesystem>
+
 #include <SDL_filesystem.h>
 
 #include <OgrePlatform.h>
@@ -23,6 +25,20 @@
 
 namespace MaxDoF::Game::Core::Graphics
 {
+    Ogre::String PlatformPaths::getDataPath()
+    {
+        static Ogre::String dataDir = []() -> Ogre::String {
+            std::filesystem::path base( getResourcePath() );
+            std::error_code ec;
+            if( std::filesystem::exists( base / "Data", ec ) )
+                return ( base / "Data" ).string() + "/";
+            if( std::filesystem::exists( base / "../Data", ec ) )
+                return ( base / "../Data" ).lexically_normal().string() + "/";
+            return ( base / "Data" ).string() + "/";
+        }();
+        return dataDir;
+    }
+
     Ogre::String PlatformPaths::getResourcePath()
     {
     #if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID

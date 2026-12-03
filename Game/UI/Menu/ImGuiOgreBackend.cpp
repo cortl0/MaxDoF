@@ -13,6 +13,7 @@
 #include <OgreImguiManager.h>
 #include <OgreSceneManager.h>
 
+#include "Game/Core/Graphics/PlatformPaths.h"
 #include "Common/Utils/SystemUtils.h"
 
 namespace MaxDoF::Game::UI::Menu
@@ -41,7 +42,7 @@ namespace MaxDoF::Game::UI::Menu
             "/usr/share/fonts/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
 #endif
-            "Data/Fonts/DejaVuSans.ttf"
+            Core::Graphics::PlatformPaths::getDataPath() + "Fonts/DejaVuSans.ttf"
         };
 
         for( const auto &path : candidates )

@@ -10,7 +10,6 @@
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreVector3.h>
 #include <OgreQuaternion.h>
-#include <OgreSceneNode.h>
 #endif
 
 namespace MaxDoF::Common::Types

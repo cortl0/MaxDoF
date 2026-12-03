@@ -10,6 +10,7 @@
 #include <SDL_filesystem.h>
 
 #include "Common/Utils/SystemUtils.h"
+#include "Game/Core/Graphics/PlatformPaths.h"
 
 namespace MaxDoF::Game::System::Localization
 {
@@ -76,9 +77,13 @@ namespace MaxDoF::Game::System::Localization
         if( !info )
             MaxDoF_LOG_AND_ABORT( "Language not found in registry: " + langCode )
 
-        std::ifstream file( mBaseDir + info->filePath );
+        std::string relPath = info->filePath;
+        if( relPath.rfind( "Data/", 0 ) == 0 )
+            relPath.erase( 0, 5 );
+
+        std::ifstream file( mBaseDir + relPath );
         if( !file.is_open() )
-            MaxDoF_LOG_AND_ABORT( "Cannot open language file: " + info->filePath )
+            MaxDoF_LOG_AND_ABORT( "Cannot open language file: " + mBaseDir + relPath )
 
         std::string line;
         while( std::getline( file, line ) )
@@ -102,14 +107,10 @@ namespace MaxDoF::Game::System::Localization
     {
         if( mBaseDir.empty() )
         {
-            char *basePath = SDL_GetBasePath();
-            if( basePath )
-            {
-                mBaseDir = basePath;
-                SDL_free( basePath );
-            }
-            mRegistryPath = mBaseDir + "Data/Localization/languages.cfg";
+            mBaseDir = Core::Graphics::PlatformPaths::getDataPath();
+            mRegistryPath = mBaseDir + "Localization/languages.cfg";
         }
+
         mDefaultLanguageCode = defaultLang;
         loadRegistry();
         loadLanguageFile( mDefaultLanguageCode, mDefaultStrings );

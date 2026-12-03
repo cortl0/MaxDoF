@@ -9,7 +9,6 @@
 
 mkdir -p ${MAXDOF_PATH_DEPENDENCIES}
 
-# 1. Клонируем исходники зависимостей один раз
 if [ ! -d "${MAXDOF_PATH_JOLT_PHYSICS}" ]; then
     echo "Cloning https://github.com/jrouwe/joltphysics"
     if true; then

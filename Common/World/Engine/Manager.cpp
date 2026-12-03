@@ -6,6 +6,7 @@
 #include "Common/World/Engine/Manager.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
+#include "Game/Core/Graphics/PlatformPaths.h"
 #include "Game/Core/Utils/Converters.h"
 #include "Game/Core/Utils/MeshProcedures.h"
 #endif
@@ -24,6 +25,7 @@ namespace MaxDoF::Common::World::Engine
     Manager::Manager()
 #ifdef MAXDOF_CLIENT_BUILD
         : mGraphics("")
+        , mAudioEngine(std::filesystem::path(Game::Core::Graphics::PlatformPaths::getDataPath()) / "SofaFiles/HRIR_L2702.sofa")
 #endif
     {
     }

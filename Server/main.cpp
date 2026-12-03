@@ -16,6 +16,6 @@ int main()
 #ifdef MAXDOF_CLIENT_BUILD
     std::cout << "error: MAXDOF_CLIENT_BUILD defined!" << std::endl;
 #endif
-    std::cout << "MaxDoF Server not implemented" << MaxDoF_VERSION_STRING << std::endl;
+    std::cout << "MaxDoF Server not implemented" << std::endl;
     return 0;
 }

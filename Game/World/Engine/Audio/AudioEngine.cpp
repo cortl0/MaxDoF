@@ -20,8 +20,13 @@
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
-    AudioEngine::AudioEngine() :
-        mAcousticWorld("Data/SofaFiles/HRIR_L2702.sofa")
+    AudioEngine::AudioEngine()
+        : AudioEngine("Data/SofaFiles/HRIR_L2702.sofa")
+    {
+    }
+
+    AudioEngine::AudioEngine(const std::filesystem::path& sofaPath)
+        : mAcousticWorld(sofaPath)
     {
         masterMixMem.resize(cAudioFrameSize * 2, 0.0f);
         masterMixPtrs[0] = masterMixMem.data();

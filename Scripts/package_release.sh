@@ -37,6 +37,7 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
         exit 1
     fi
 
+    mkdir -p "${PKG_DIR}/bin"
     mkdir -p "${PKG_DIR}/Data"
     mkdir -p "${PKG_DIR}/Licenses"
 
@@ -67,32 +68,32 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
     mkdir -p "${PKG_DIR}/Data/SofaFiles"
     cp "${MAXDOF_PATH_DEPENDENCIES}/sofa-files/"* "${PKG_DIR}/Data/SofaFiles" || exit $?
 
-    cat << 'EOF' > "${PKG_DIR}/resources2.cfg"
+    cat << 'EOF' > "${PKG_DIR}/bin/resources2.cfg"
 [Esseal]
-Zip=Data/DebugPack.zip
+Zip=../Data/DebugPack.zip
 
 [General]
-FileSystem=Data
-FileSystem=Data/2.0/scripts/Materials/Common
-FileSystem=Data/2.0/scripts/Materials/Common/Any
-FileSystem=Data/2.0/scripts/Materials/Common/GLSL
-FileSystem=Data/2.0/scripts/Materials/Common/HLSL
-FileSystem=Data/2.0/scripts/Materials/Common/Metal
-FileSystem=Data/Media/models
-FileSystem=Data/Textures
+FileSystem=../Data
+FileSystem=../Data/2.0/scripts/Materials/Common
+FileSystem=../Data/2.0/scripts/Materials/Common/Any
+FileSystem=../Data/2.0/scripts/Materials/Common/GLSL
+FileSystem=../Data/2.0/scripts/Materials/Common/HLSL
+FileSystem=../Data/2.0/scripts/Materials/Common/Metal
+FileSystem=../Data/Media/models
+FileSystem=../Data/Textures
 
 [Hlms]
-DoNotUseAsResource=Data
+DoNotUseAsResource=../Data
 EOF
 
     if [ "${PLATFORM}" = "windows-x86_64" ]; then
-        cp "${BIN_SRC}/MaxDoFGame.exe" "${PKG_DIR}/" || exit $?
-        cp "${BIN_SRC}/MaxDoFServer.exe" "${PKG_DIR}/" || exit $?
-        cp "${BIN_SRC}/"*.dll "${PKG_DIR}/" || exit $?
+        cp "${BIN_SRC}/MaxDoFGame.exe" "${PKG_DIR}/bin/" || exit $?
+        cp "${BIN_SRC}/MaxDoFServer.exe" "${PKG_DIR}/bin/" || exit $?
+        cp "${BIN_SRC}/"*.dll "${PKG_DIR}/bin/" || exit $?
 
-        x86_64-w64-mingw32-strip "${PKG_DIR}/MaxDoFGame.exe" "${PKG_DIR}/MaxDoFServer.exe" "${PKG_DIR}/"*.dll 2>/dev/null || true
+        x86_64-w64-mingw32-strip "${PKG_DIR}/bin/MaxDoFGame.exe" "${PKG_DIR}/bin/MaxDoFServer.exe" "${PKG_DIR}/bin/"*.dll 2>/dev/null || true
 
-        cat << 'EOF' > "${PKG_DIR}/plugins.cfg"
+        cat << 'EOF' > "${PKG_DIR}/bin/plugins.cfg"
 # Defines plugins to load
 PluginFolder=.
 
@@ -101,24 +102,24 @@ Plugin=RenderSystem_GL3Plus
 Plugin=RenderSystem_Vulkan
 EOF
 
-        printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "MaxDoFGame.exe" %%*\r\n' > "${PKG_DIR}/run_game.bat"
-        printf '@echo off\r\ncd /d "%%~dp0"\r\n"MaxDoFServer.exe" %%*\r\npause\r\n' > "${PKG_DIR}/run_server.bat"
+        printf '@echo off\r\ncd /d "%%~dp0bin"\r\nstart "" "MaxDoFGame.exe" %%*\r\n' > "${PKG_DIR}/run_game.bat"
+        printf '@echo off\r\ncd /d "%%~dp0bin"\r\n"MaxDoFServer.exe" %%*\r\npause\r\n' > "${PKG_DIR}/run_server.bat"
 
         cd "${DIST_ROOT}"
         zip -r -q "${PKG_NAME}.zip" "${PKG_NAME}" || exit $?
         echo "Created: ${DIST_ROOT}/${PKG_NAME}.zip"
     else
-        cp "${BIN_SRC}/MaxDoFGame" "${PKG_DIR}/" || exit $?
-        cp "${BIN_SRC}/MaxDoFServer" "${PKG_DIR}/" || exit $?
+        cp "${BIN_SRC}/MaxDoFGame" "${PKG_DIR}/bin/" || exit $?
+        cp "${BIN_SRC}/MaxDoFServer" "${PKG_DIR}/bin/" || exit $?
 
-        cp -a "${BIN_SRC}/libMaxDoFAudio.so"* "${PKG_DIR}/" || exit $?
-        cp -a "${JOLT_BIN}/libJolt.so"* "${PKG_DIR}/" || exit $?
-        cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/" || exit $?
-        cp -a "${MAXDOF_PATH_DEPENDENCIES}/steam-audio/lib/linux-x64/libphonon.so"* "${PKG_DIR}/" || exit $?
+        cp -a "${BIN_SRC}/libMaxDoFAudio.so"* "${PKG_DIR}/bin/" || exit $?
+        cp -a "${JOLT_BIN}/libJolt.so"* "${PKG_DIR}/bin/" || exit $?
+        cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/bin/" || exit $?
+        cp -a "${MAXDOF_PATH_DEPENDENCIES}/steam-audio/lib/linux-x64/libphonon.so"* "${PKG_DIR}/bin/" || exit $?
 
-        strip "${PKG_DIR}/MaxDoFGame" "${PKG_DIR}/MaxDoFServer" "${PKG_DIR}/"*.so* 2>/dev/null || true
+        strip "${PKG_DIR}/bin/MaxDoFGame" "${PKG_DIR}/bin/MaxDoFServer" "${PKG_DIR}/bin/"*.so* 2>/dev/null || true
 
-        cat << 'EOF' > "${PKG_DIR}/plugins.cfg"
+        cat << 'EOF' > "${PKG_DIR}/bin/plugins.cfg"
 # Defines plugins to load
 PluginFolder=.
 
@@ -129,17 +130,16 @@ EOF
 
         cat << 'EOF' > "${PKG_DIR}/run_game.sh"
 #!/bin/sh
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/bin" || exit 1
 LD_LIBRARY_PATH=".:${LD_LIBRARY_PATH}" ./MaxDoFGame "$@"
 EOF
         cat << 'EOF' > "${PKG_DIR}/run_server.sh"
 #!/bin/sh
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/bin" || exit 1
 LD_LIBRARY_PATH=".:${LD_LIBRARY_PATH}" ./MaxDoFServer "$@"
 EOF
         chmod +x "${PKG_DIR}/run_game.sh" "${PKG_DIR}/run_server.sh"
 
-        # Упаковываем в tar.gz для Linux
         cd "${DIST_ROOT}"
         tar -czf "${PKG_NAME}.tar.gz" "${PKG_NAME}" || exit $?
         echo "Created: ${DIST_ROOT}/${PKG_NAME}.tar.gz"

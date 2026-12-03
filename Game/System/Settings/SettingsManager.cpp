@@ -7,9 +7,8 @@
 
 #include <fstream>
 
-#include <SDL_filesystem.h>
-
 #include "Common/Utils/SystemUtils.h"
+#include "Game/Core/Graphics/PlatformPaths.h"
 
 namespace MaxDoF::Game::System::Settings
 {
@@ -60,14 +59,9 @@ namespace MaxDoF::Game::System::Settings
     {
         if( mBaseDir.empty() )
         {
-            char *basePath = SDL_GetBasePath();
-            if( basePath )
-            {
-                mBaseDir = basePath;
-                SDL_free( basePath );
-            }
-            mDefaultConfigPath = mBaseDir + "Data/Settings.cfg";
-            mUserConfigPath = mBaseDir + "Data/UserSettings.cfg";
+            mBaseDir = Core::Graphics::PlatformPaths::getDataPath();
+            mDefaultConfigPath = mBaseDir + "Settings.cfg";
+            mUserConfigPath = mBaseDir + "UserSettings.cfg";
         }
 
         mDefaultValues.clear();

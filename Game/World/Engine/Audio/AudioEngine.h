@@ -26,6 +26,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     public:
         AudioEngine();
+        explicit AudioEngine(const std::filesystem::path& sofaPath = "Data/SofaFiles/HRIR_L2702.sofa");
         ~AudioEngine();
 
         AudioEngine(const AudioEngine&) = delete;
