@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Game/World/Graphics.h"
+#include "Game/World/Engine/Graphics.h"
 
 #include <iostream>
 #include <OgreHlmsPbs.h>

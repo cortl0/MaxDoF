@@ -6,7 +6,7 @@
 #pragma once
 
 #include "Common/Scenes/Scene.h"
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Server
 {

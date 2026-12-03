@@ -7,7 +7,7 @@
 
 #include <OgreSceneManager.h>
 
-#include "Game/World/Graphics.h"
+#include "Game/World/Engine/Graphics.h"
 #include "Common/Types/Telemetry.h"
 
 namespace MaxDoF::Game::Ships

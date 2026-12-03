@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/World/ContactListener.h"
+#include "Common/World/Engine/ContactListener.h"
 
 #include <iostream>
 

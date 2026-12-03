@@ -12,7 +12,7 @@
 #include <OgreString.h>
 
 #include "Common/Scenes/Scene.h"
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/Manager.h"
 #include "Game/Core/MaxDoFGraphicsSystem.h"
 #include "Game/Localization/LocalizationManager.h"
 #include "Game/Input/ControllerTranslator.h"

@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "Common/World/ContactListener.h"
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/ContactListener.h"
+#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Common::GameLogic
 {

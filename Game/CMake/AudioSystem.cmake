@@ -29,7 +29,7 @@ function(setup_audio_system TARGET_NAME MAXDOF_PATH_DEPENDENCIES)
 
     # 3. Передаем изолированный путь в target_include_directories вместо /usr/include:
     target_include_directories(${TARGET_NAME} SYSTEM PRIVATE
-        "${CMAKE_SOURCE_DIR}/Game/World/Audio"
+        "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio"
         "${FAUST_GENERATED_DIR}"
         ${SDL2_INCLUDE_DIRS}
         "${STEAMAUDIO_DIR}/include"

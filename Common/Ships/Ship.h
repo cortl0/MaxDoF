@@ -11,7 +11,7 @@
 #endif
 
 #include "Common/Types/Telemetry.h"
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/Manager.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include "Game/Ships/ControllerData.h"

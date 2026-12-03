@@ -7,7 +7,7 @@
 
 #include "Common/GameLogic/BattleLogic.h"
 #include "Common/Ships/Ship.h"
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Common::Scenes
 {

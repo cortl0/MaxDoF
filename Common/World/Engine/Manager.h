@@ -5,16 +5,16 @@
 
 #pragma once
 
-#include "Common/World/Entities.h"
+#include "Common/World/Engine/Entities.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
-#include "Game/World/Graphics.h"
-#include "Game/World/Audio/AcousticWorld.h"
-#include "Game/World/Audio/AudioEngine.h"
+#include "Game/World/Engine/Graphics.h"
+#include "Game/World/Engine/Audio/AcousticWorld.h"
+#include "Game/World/Engine/Audio/AudioEngine.h"
 #include "Game/Types/Sounds.h"
 #endif
 
-#include "Common/World/Physics.h"
+#include "Common/World/Engine/Physics.h"
 #include "Common/Types/LevelGraph.h"
 
 namespace Ogre { class SceneNode; }

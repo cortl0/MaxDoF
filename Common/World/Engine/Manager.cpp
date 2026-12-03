@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/World/Manager.h"
+#include "Common/World/Engine/Manager.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <faust/gui/meta.h>

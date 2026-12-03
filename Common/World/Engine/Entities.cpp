@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/World/Entities.h"
+#include "Common/World/Engine/Entities.h"
 
 namespace MaxDoF::Common::World
 {
