@@ -8,7 +8,7 @@
 #include "Common/World/Maps/Meshes/Pipe.h"
 #include "Common/Types/LevelGraph.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     class PipeGraphGenerator
     {
@@ -22,7 +22,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
             JPH::Quat endRotation,
             bool beginFlip,
             bool endFlip,
-            const World::Maps::World::Maps::Meshes::Pipe::Config&
+            const Meshes::Pipe::Config&
         );
     };
 }

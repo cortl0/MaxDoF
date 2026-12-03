@@ -9,11 +9,11 @@
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
 #include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void TriangleGraphGenerator::GenerateGraph(Types::Level::Graph& graph, const JPH::RVec3& offset)
     {
-        World::Maps::World::Maps::Meshes::Triangle triangle;
+        Meshes::Triangle triangle;
         const float cRadius = 1.0f;
         triangle.GenerateRegularTriangleVertices(cRadius);
         triangle.Scale(25.0);

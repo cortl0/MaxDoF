@@ -9,14 +9,14 @@
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
 #include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void PipeGraphGenerator::GenerateGraph(Types::Level::Graph& graph)
     {
         const double pipePos = 15.0;
         const double pipePosZ = 75.0;
 
-        World::Maps::Generators::PipeGraphGenerator::GenerateGraph(graph, {pipePos, pipePos, -pipePosZ}, JPH::Quat{0.0f, 0.0f, 0.25881905f, 0.96592583f},
+        Maps::Generators::PipeGraphGenerator::GenerateGraph(graph, {pipePos, pipePos, -pipePosZ}, JPH::Quat{0.0f, 0.0f, 0.25881905f, 0.96592583f},
             false, true,
         {
             .begin
@@ -30,7 +30,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
             true
         });
 
-        World::Maps::Generators::PipeGraphGenerator::GenerateGraph(graph, {-pipePos, pipePos, -pipePosZ}, JPH::Quat{0.0f, 0.0f, -0.25881905f, 0.96592583f},
+        Maps::Generators::PipeGraphGenerator::GenerateGraph(graph, {-pipePos, pipePos, -pipePosZ}, JPH::Quat{0.0f, 0.0f, -0.25881905f, 0.96592583f},
             false, true,
             {
                 .begin
@@ -82,11 +82,11 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
         JPH::Quat endRotation,
         bool beginFlip,
         bool endFlip,
-        const World::Maps::World::Maps::Meshes::Pipe::Config& config
+        const Meshes::Pipe::Config& config
     )
     {
-        World::Maps::World::Maps::Meshes::Triangle triangle0, triangle1;
-        World::Maps::World::Maps::Meshes::Pipe pipe;
+        Meshes::Triangle triangle0, triangle1;
+        Meshes::Pipe pipe;
         const float cPipeRadius = World::Maps::Meshes::cMinTriangleEdgeLength * 2.0;
         const float cPipeLength = 50.0f;
         JPH::RVec3 pBegin(0.0f, 0.0f, -cPipeLength / 2.0f);

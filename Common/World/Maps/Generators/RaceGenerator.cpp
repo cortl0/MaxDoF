@@ -12,7 +12,7 @@
 #include "Common/Utils/PipeMath.h"
 #include "Common/Utils/PipeSplinePlanner.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void RaceGenerator::GenerateGraph
     (
@@ -38,9 +38,9 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
             }
         );
 
-        World::Maps::World::Maps::Meshes::Triangle triangle;
-        World::Maps::World::Maps::Meshes::Pipe pipe;
-        const World::Maps::World::Maps::Meshes::Pipe::Config config{};
+        Meshes::Triangle triangle;
+        Meshes::Pipe pipe;
+        const Meshes::Pipe::Config config{};
 
         for (std::size_t i = 0; i < plan.poses.size(); ++i)
         {
@@ -54,7 +54,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
 
             if (i == 1)
             {
-                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
+                Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = beginTriangleKey;
                 cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
@@ -63,7 +63,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
             else
             if (i == plan.poses.size() - 1)
             {
-                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
+                Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = graph.triangles.size() - 2;
                 cfg.end.key = endTriangleKey;
                 cfg.end.flip = true;
@@ -72,7 +72,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
             else
             if (i > 0)
             {
-                World::Maps::World::Maps::Meshes::Pipe::Config cfg = config;
+                Meshes::Pipe::Config cfg = config;
                 cfg.begin.key = graph.triangles.size() - 2;
                 cfg.end.key = graph.triangles.size() - 1;
                 pipe.FillGraph(graph, cfg);
@@ -81,7 +81,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
 
         if (plan.isClosedLoop && plan.poses.size() > 2)
         {
-            World::Maps::World::Maps::Meshes::Pipe::Config closeCfg = config;
+            Meshes::Pipe::Config closeCfg = config;
             closeCfg.begin.key = graph.triangles.size() - 1;
             closeCfg.end.key = 0;
             pipe.FillGraph(graph, closeCfg);
@@ -92,9 +92,9 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
     {
         const float cArenaRadius = 50.0f;
         const auto& tetrahedronIndex0 = graph.nodes.size();
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
-        World::Maps::World::Maps::Meshes::Triangle triangle;
-        World::Maps::World::Maps::Meshes::Pipe pipe;
+        Meshes::Tetrahedron tetrahedron;
+        Meshes::Triangle triangle;
+        Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius);
         tetrahedron.FillGraph(graph,
@@ -139,7 +139,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
 
         const auto& tetrahedronIndex1 = graph.nodes.size();
         {
-            World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+            Meshes::Tetrahedron tetrahedron;
             tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius * 6.0f);
 
             tetrahedron.FillGraph(graph,

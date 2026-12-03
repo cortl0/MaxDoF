@@ -92,7 +92,7 @@ namespace MaxDoF::Game
 
     void MdfGame::connectControllerToShip()
     {
-        mShipController = std::make_unique<Ships::ShipController>(
+        mShipController = std::make_unique<World::Ships::ShipController>(
             mScene->GetShip(), mWorldManager.getBodyInterface()
         );
     }
@@ -171,7 +171,7 @@ namespace MaxDoF::Game
             ov->hide();
     }
 
-    Ogre::String GetKeysString(const Ships::ControllerData& d)
+    Ogre::String GetKeysString(const World::Ships::ControllerData& d)
     {
         Ogre::String s;
 

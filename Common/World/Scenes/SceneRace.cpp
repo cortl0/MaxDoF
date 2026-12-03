@@ -50,8 +50,8 @@ namespace MaxDoF::Common::World::Scenes
 
         Types::Level::Graph graph;
         Types::MeshData meshData;
-        World::Maps::Generators::RaceGenerator::GenerateGraph(graph);
-        World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
+        Maps::Generators::RaceGenerator::GenerateGraph(graph);
+        Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
 
         if(mWorldManager.PhysicsHavePlace())
             mWorldManager.createMesh(meshData);

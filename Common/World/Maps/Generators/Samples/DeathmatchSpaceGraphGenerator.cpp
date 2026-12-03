@@ -9,14 +9,14 @@
 #include "Common/World/Maps/Meshes/Pipe.h"
 #include "Common/World/Maps/Meshes/Tetrahedron.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void DeathmatchSpaceGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
         const auto& nodesBaseIndex = graph.nodes.size();
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
-        World::Maps::World::Maps::Meshes::Pipe pipe;
+        Meshes::Tetrahedron tetrahedron;
+        Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph,

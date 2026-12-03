@@ -15,7 +15,7 @@ namespace MaxDoF::Game::Input
     class ControllerTranslator
     {
     public:
-        Ships::ControllerData translate(
+        World::Ships::ControllerData translate(
             const KeyboardController* keyboard,
             const MouseController* mouse
         );

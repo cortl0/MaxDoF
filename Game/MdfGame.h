@@ -50,7 +50,7 @@ namespace MaxDoF::Game
         UI::TextOverleyManager mTextOverleyManager;
         const unsigned int mMaxBodiesLimit{ 1024 };
         Common::World::Manager mWorldManager;
-        std::unique_ptr<Ships::ShipController> mShipController;
+        std::unique_ptr<World::Ships::ShipController> mShipController;
         Input::ControllerTranslator mInputTranslator;
         Input::MouseController mMouseController;
         Input::KeyboardController mKeyboardController;

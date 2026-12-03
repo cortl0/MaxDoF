@@ -12,11 +12,11 @@
 
 namespace MaxDoF::Game::Input
 {
-    Ships::ControllerData ControllerTranslator::translate(
+    World::Ships::ControllerData ControllerTranslator::translate(
         const KeyboardController* keyboard,
         const MouseController* mouse)
     {
-        Ships::ControllerData outData;
+        World::Ships::ControllerData outData;
 
         KeyboardController::KeyboardRawState keys = keyboard->getRawState();
 

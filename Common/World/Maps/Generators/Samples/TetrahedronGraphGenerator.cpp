@@ -8,12 +8,12 @@
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
 #include "Common/World/Maps/Meshes/Tetrahedron.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void TetrahedronGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+        Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph,
             {
@@ -31,7 +31,7 @@ namespace MaxDoF::Common::World::Maps::Generators::Generators
     void TetrahedronGraphGenerator::GenerateInvertedGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+        Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph,
             {

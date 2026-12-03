@@ -10,15 +10,15 @@
 #include "Common/World/Maps/Meshes/Tetrahedron.h"
 #include "Common/World/Maps/Meshes/Triangle.h"
 
-namespace MaxDoF::Common::World::Maps::Generators::Generators
+namespace MaxDoF::Common::World::Maps::Generators
 {
     void DeathmatchGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
         const auto& nodeBaseIndex = graph.nodes.size();
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
-        World::Maps::World::Maps::Meshes::Triangle triangle;
-        World::Maps::World::Maps::Meshes::Pipe pipe;
+        Meshes::Tetrahedron tetrahedron;
+        Meshes::Triangle triangle;
+        Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph

@@ -159,7 +159,7 @@ namespace MaxDoF::Common::World::Scenes
                 .orientation = JPH::Quat::sIdentity()
             }, 0.5f, 1000.0f);
 
-        World::Maps::World::Maps::Meshes::Tetrahedron tetrahedron;
+        Maps::Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), 1.0);
         auto places = tetrahedron.GetVertices();
 
@@ -174,14 +174,14 @@ namespace MaxDoF::Common::World::Scenes
         createBoxes(deathmatchAsteroidOffset);
 
         Types::Level::Graph graph;
-        World::Maps::Generators::TriangleGraphGenerator::GenerateGraph(graph, {0.0, 0.0, -120.0});
-        World::Maps::Generators::PipeGraphGenerator::GenerateGraph(graph);
-        World::Maps::Generators::TetrahedronGraphGenerator::GenerateInvertedGraph(graph, -tetrahedronOffset);
-        World::Maps::Generators::TetrahedronGraphGenerator::GenerateGraph(graph, tetrahedronOffset);
-        World::Maps::Generators::DeathmatchGraphGenerator::GenerateGraph(graph, deathmatchOffset);
-        World::Maps::Generators::DeathmatchSpaceGraphGenerator::GenerateGraph(graph, deathmatchSpaceOffset);
-        World::Maps::Generators::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
-        World::Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
+        Maps::Generators::TriangleGraphGenerator::GenerateGraph(graph, {0.0, 0.0, -120.0});
+        Maps::Generators::PipeGraphGenerator::GenerateGraph(graph);
+        Maps::Generators::TetrahedronGraphGenerator::GenerateInvertedGraph(graph, -tetrahedronOffset);
+        Maps::Generators::TetrahedronGraphGenerator::GenerateGraph(graph, tetrahedronOffset);
+        Maps::Generators::DeathmatchGraphGenerator::GenerateGraph(graph, deathmatchOffset);
+        Maps::Generators::DeathmatchSpaceGraphGenerator::GenerateGraph(graph, deathmatchSpaceOffset);
+        Maps::Generators::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
+        Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
 
         Types::MeshData meshData;
         World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
