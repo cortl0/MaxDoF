@@ -40,6 +40,9 @@ namespace MaxDoF::Common::World::Maps::Meshes
     public:
         Tetrahedron();
 
+        static constexpr TrianglesVertexKeys GetTrianglesVertexKeys() noexcept
+        { return mTrianglesVertexKeys; }
+
         const Vertices& GetVertices() const noexcept { return mVertices; }
         void GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius);
         void FillGraph(Types::Graph &, const Config&) const;

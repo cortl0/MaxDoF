@@ -49,42 +49,51 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         for (size_t i = 0; i < 4; ++i)
         {
+            const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices(graph, graph.triangles[triangleBaseIndex + i]);
             auto normal = triangle.CalculateNormal();
             triangle.RotateAroundPivot(triangle.CalculateMiddle(), triangle.CalculateRotationQuat(-normal, -15.0f));
             triangle.Translate(-normal * cArenaRadius * 1.0);
             triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
-            pipe.FillGraph(graph,
+            pipe.FillGraph
+            (
+                graph,
                 {
-                    .begin
+                    .begin = 
                     {
-                        .key = tetrahedronNode.triangleKeys[i]
+                        tetrahedronNode.vertexKeys[vk[0]],
+                        tetrahedronNode.vertexKeys[vk[1]],
+                        tetrahedronNode.vertexKeys[vk[2]]
                     },
-                    .end
-                    {
-                        .key = graph.triangles.size() - 1
-                    },
-                    false
+                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
                 }
             );
         }
 
         for (size_t i = 0; i < 4; ++i)
         {
+            const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& pipeNode = graph.nodes[nodeBaseIndex + 2 + i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex + 1];
-            pipe.FillGraph(graph,
+
+            const auto& beginVertexKeys = Types::Graph::Triangle::VertexKeys
+            {
+                pipeNode.vertexKeys[3] ,pipeNode.vertexKeys[4], pipeNode.vertexKeys[5]
+            };
+
+            pipe.FillGraph
+            (
+                graph,
                 {
-                    .begin
+                    .begin = beginVertexKeys,
+                    .end = 
                     {
-                        .key = pipeNode.triangleKeys[1]
-                    },
-                    .end
-                    {
-                        .key = tetrahedronNode.triangleKeys[i]
-                    },
-                    false
+                        tetrahedronNode.vertexKeys[vk[0]],
+                        tetrahedronNode.vertexKeys[vk[1]],
+                        tetrahedronNode.vertexKeys[vk[2]]
+                    }
+                    // .end = graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i])
                 }
             );
         }

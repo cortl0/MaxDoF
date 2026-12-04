@@ -12,22 +12,26 @@ namespace MaxDoF::Common::World::Maps::Meshes
 {
     class MeshBuilder
     {
-        struct UVVertex {
+        struct UVVertex
+        {
             JPH::RVec3 pos;
             float u, v;
         };
 
     public:
-        static void AddNonPlanarQuad(Types::MeshData &meshData, bool reverseDiagonal,
-            const UVVertex &a, const UVVertex &b, const UVVertex &c, const UVVertex &d);
-        static void AddAntiprism(Types::MeshData &meshData, bool reverseDiagonals,
-            const std::array<UVVertex, 3> &begin, const std::array<UVVertex, 3> &end);
+        static void AddNonPlanarQuad
+        (
+            Types::MeshData &meshData,
+            bool reverseDiagonal,
+            const UVVertex &a,
+            const UVVertex &b, const UVVertex &c, const UVVertex &d
+        );
         static void AddTriangle(Types::MeshData& meshData, const UVVertex& p0, const UVVertex& p1, const UVVertex& p2);
-        static void AddAntiprism(Types::MeshData& meshData,
+        static void AddAntiprism
+        (
+            Types::MeshData&,
             const Types::Graph&,
-            const Types::Graph::Node& pipeNode,
-            const Types::Graph::Triangle::Key& begin,
-            const Types::Graph::Triangle::Key& end
+            const Types::Graph::VertexKeys&
         );
 
         static void CreateMeshData(Types::MeshData&, const Types::Graph&);

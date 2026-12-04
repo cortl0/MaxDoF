@@ -15,15 +15,8 @@
     public:
         struct Config
         {
-            struct Side
-            {
-                Types::Graph::Triangle::Key key;
-                bool flip{};
-            };
-
-            Side begin;
-            Side end;
-            bool flip{};
+            Types::Graph::Triangle::VertexKeys begin;
+            Types::Graph::Triangle::VertexKeys end;
         };
 
         void FillGraph(Types::Graph&, const Config&) const;

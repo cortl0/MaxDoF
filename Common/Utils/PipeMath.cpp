@@ -7,21 +7,26 @@
 
 namespace MaxDoF::Common::Utils
 {
-    Types::PhysPose CalculatePoseFromVertices(const Types::Graph::Triangle::Vertices& vertices)
+    Types::PhysPose CalculatePoseFromVertices(const Types::Graph& graph, const Types::Graph::Triangle::VertexKeys& vertexKeys)
     {
         // 1. Позиция — центр треугольника
-        JPH::RVec3 center = (vertices[0] + vertices[1] + vertices[2]) / 3.0;
+        JPH::RVec3 center =
+        (
+            graph.GetVertex(vertexKeys[0]) +
+            graph.GetVertex(vertexKeys[1]) +
+            graph.GetVertex(vertexKeys[2])
+        ) / 3.0;
 
         // 2. Векторы сторон в float (JPH::Vec3)
-        JPH::Vec3 e1 = RVec3_To_Vec3(vertices[1] - vertices[0]);
-        JPH::Vec3 e2 = RVec3_To_Vec3(vertices[2] - vertices[0]);
+        JPH::Vec3 e1 = RVec3_To_Vec3(graph.GetVertex(vertexKeys[1]) - graph.GetVertex(vertexKeys[0]));
+        JPH::Vec3 e2 = RVec3_To_Vec3(graph.GetVertex(vertexKeys[2]) - graph.GetVertex(vertexKeys[0]));
 
         // Обход против часовой стрелки (CCW): нормаль e1 × e2 направлена "к себе" (+Z),
         // соответственно направление вперёд (-Z) смотрит "от себя"
         JPH::Vec3 axisZ = e1.Cross(e2).Normalized();
 
         // 3. Ось +Y (направление от центра к первой вершине vertices[0] для точного восстановления крена)
-        JPH::Vec3 axisY = RVec3_To_Vec3(vertices[0] - center);
+        JPH::Vec3 axisY = RVec3_To_Vec3(graph.GetVertex(vertexKeys[0]) - center);
         axisY = (axisY - axisZ * axisY.Dot(axisZ)).Normalized();
 
         // 4. Ось +X (правая тройка векторов: X = Y × Z)

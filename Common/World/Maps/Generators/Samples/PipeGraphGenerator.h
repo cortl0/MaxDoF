@@ -16,13 +16,14 @@ namespace MaxDoF::Common::World::Maps::Generators
         PipeGraphGenerator() = delete;
 
         static void GenerateGraph(Types::Graph&);
-        static void GenerateGraph(
+        static void GenerateGraph
+        (
             Types::Graph&,
-            JPH::RVec3 halfSize,
+            JPH::RVec3 offset,
             JPH::Quat endRotation,
-            bool beginFlip,
-            bool endFlip,
-            const Meshes::Pipe::Config&
+            bool beginTriangleFlip,
+            bool endTriangleFlip,
+            bool pipeFlip
         );
     };
 }

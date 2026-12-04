@@ -16,23 +16,14 @@ namespace MaxDoF::Common::World::Maps::Meshes
     {
         if(reverseDiagonal)
         {
-            AddTriangle(meshData, a, b, d);
-            AddTriangle(meshData, b, c, d);
-        }
-        else
-        {
             AddTriangle(meshData, a, b, c);
             AddTriangle(meshData, a, c, d);
         }
-    }
-
-    void MeshBuilder::AddAntiprism(
-        Types::MeshData& meshData, bool reverseDiagonals,
-        const std::array<UVVertex, 3>& a, const std::array<UVVertex, 3>& b)
-    {
-        AddNonPlanarQuad(meshData, reverseDiagonals, a[1], a[0], b[0], b[1]);
-        AddNonPlanarQuad(meshData, reverseDiagonals, a[2], a[1], b[1], b[2]);
-        AddNonPlanarQuad(meshData, reverseDiagonals, a[0], a[2], b[2], b[0]);
+        else
+        {
+            AddTriangle(meshData, a, b, d);
+            AddTriangle(meshData, b, c, d);
+        }
     }
 
     void MeshBuilder::AddTriangle(Types::MeshData& meshData, const UVVertex& p0, const UVVertex& p1, const UVVertex& p2)
@@ -53,150 +44,66 @@ namespace MaxDoF::Common::World::Maps::Meshes
         }
     }
 
-    void MeshBuilder::AddAntiprism(Types::MeshData& meshData,
+    void MeshBuilder::AddAntiprism
+    (
+        Types::MeshData& meshData,
         const Types::Graph& graph,
-        const Types::Graph::Node& pipeNode,
-        const Types::Graph::Triangle::Key& begin,
-        const Types::Graph::Triangle::Key& end)
+        const Types::Graph::VertexKeys& vertexKeys
+    )
     {
-        const auto& triangleBegin = graph.triangles[begin];
-        const auto& triangleEnd = graph.triangles[end];
-
         // 1. Заполняем позиции вершин для обоих торцов
-        std::array<JPH::DVec3, 3> posA, rawPosB;
+        std::array<JPH::DVec3, 3> triangleA, triangleB;
 
         for (int i = 0; i < 3; ++i)
         {
-            posA[i] = graph.vertices[triangleBegin.vertexKeys[i]];
-            rawPosB[i] = graph.vertices[triangleEnd.vertexKeys[i]];
+            triangleA[i] = graph.vertices[vertexKeys[i]];
+            triangleB[i] = graph.vertices[vertexKeys[i + 3]];
         }
 
-        if (pipeNode.inverted)
-        {
-            std::swap(posA.at(1), posA.at(2));
-            std::swap(rawPosB.at(1), rawPosB.at(2));
-        }
-
-        if (pipeNode.invertedAntiprismEnd)
-        {
-            std::swap(rawPosB.at(1), rawPosB.at(2));
-        }
-
-        // 2. Выравниваем торцы по минимальному расстоянию (убираем скручивание 120°/240°)
-        int bestShift = 0;
-        double minTotalDist = 1e30;
-        for (int shift = 0; shift < 3; ++shift)
-        {
-            double distSum = 0.0;
-            for (int i = 0; i < 3; ++i)
-            {
-                distSum += (rawPosB[(i + shift) % 3] - posA[i]).Length();
-            }
-            if (distSum < minTotalDist)
-            {
-                minTotalDist = distSum;
-                bestShift = shift;
-            }
-        }
-
-        std::array<JPH::DVec3, 3> posB;
         for (int i = 0; i < 3; ++i)
         {
-            posB[i] = rawPosB[(i + bestShift) % 3];
-        }
+            auto a = triangleA[i % 3];
+            auto b = triangleA[(i + 1) % 3];
+            auto c = triangleB[(i + 1) % 3];
+            auto d = triangleB[i % 3];
 
-        // 3. Строим каждую из 3 боковых сторон с изометрической разверткой и привязкой ко входу (a0 -> a1)
-        for (int i = 0; i < 3; ++i)
-        {
-            int next = (i + 1) % 3;
+            auto ab = b - a;
+            auto ad = d - a;
+            auto bc = c - b;
+            auto bd = d - b;
 
-            const auto& a0 = posA[i];
-            const auto& a1 = posA[next];
-            const auto& b0 = posB[i];
-            const auto& b1 = posB[next];
+            // 1. Задаём 2D-базис (U, V) в плоскости треугольника ABD
+            auto u_axis = ab.Normalized();
+            auto normal_abd = ab.Cross(ad).Normalized();
+            auto v_axis = normal_abd.Cross(u_axis); // Уже единичный, т.к. normal_abd и u_axis ортонормированы
 
-            double diag01Len = (b1 - a0).Length();
-            double diag10Len = (b0 - a1).Length();
+            // 2. Координаты вершин A, B, D
+            float bu = static_cast<float>(ab.Length());
+            float du = static_cast<float>(u_axis.Dot(ad));
+            float dv = static_cast<float>(v_axis.Dot(ad));
 
-            auto projectThirdVertex = [](
-                const JPH::DVec3& pOrigin,
-                const JPH::DVec3& axisU,
-                const JPH::DVec3& pTarget,
-                double signV) -> std::pair<float, float>
-            {
-                JPH::DVec3 vec = pTarget - pOrigin;
-                double u = vec.Dot(axisU);
-                double v = (vec - axisU * u).Length() * signV;
-                return { static_cast<float>(u), static_cast<float>(v) };
-            };
+            // 3. Разворачиваем треугольник BDC в плоскость ABD вокруг ребра BD
+            auto bd_dir = bd.Normalized();
+            // Перпендикуляр к BD в плоскости ABD (направлен в сторону от точки A, чтобы треугольники не наложились)
+            auto bd_perp_2d = bd_dir.Cross(normal_abd);
 
-            UVVertex va0{ a0, 0.0f, 0.0f };
-            UVVertex va1{ a1, 0.0f, 0.0f };
-            UVVertex vb0{ b0, 0.0f, 0.0f };
-            UVVertex vb1{ b1, 0.0f, 0.0f };
+            // Проекция BC вдоль BD и длина перпендикулярной части BC к BD
+            double bc_along_bd = bc.Dot(bd_dir);
+            double bc_perp_len = (bc - bd_dir * bc_along_bd).Length();
 
-            const bool useDiag01 = (diag01Len <= diag10Len);
+            // Восстанавливаем вектор BC на плоскости развёртки
+            auto bc_planar = bd_dir * bc_along_bd + bd_perp_2d * bc_perp_len;
 
-            if (useDiag01)
-            {
-                JPH::DVec3 axisU = (diag01Len > 0.0001) ? ((b1 - a0) / diag01Len) : JPH::DVec3::sAxisX();
-                vb1.u = static_cast<float>(diag01Len);
+            // Координаты C = B + bc_planar
+            float cu = bu + static_cast<float>(u_axis.Dot(bc_planar));
+            float cv = static_cast<float>(v_axis.Dot(bc_planar));
 
-                auto [uA1, vA1] = projectThirdVertex(a0, axisU, a1, -1.0);
-                auto [uB0, vB0] = projectThirdVertex(a0, axisU, b0, +1.0);
+            UVVertex uva{ a, 0.0f, 0.0f };
+            UVVertex uvb{ b,   bu, 0.0f };
+            UVVertex uvd{ d,   du,   dv };
+            UVVertex uvc{ c,   cu,   cv };
 
-                va1.u = uA1; va1.v = vA1;
-                vb0.u = uB0; vb0.v = vB0;
-            }
-            else
-            {
-                JPH::DVec3 axisU = (diag10Len > 0.0001) ? ((b0 - a1) / diag10Len) : JPH::DVec3::sAxisX();
-                va1.u = 0.0f; va1.v = 0.0f;
-                vb0.u = static_cast<float>(diag10Len); vb0.v = 0.0f;
-
-                auto [uA0, vA0] = projectThirdVertex(a1, axisU, a0, -1.0);
-                auto [uB1, vB1] = projectThirdVertex(a1, axisU, b1, +1.0);
-
-                va0.u = uA0; va0.v = vA0;
-                vb1.u = uB1; vb1.v = vB1;
-            }
-
-            // 4. Жесткий 2D-поворот и сдвиг выкройки: выравниваем входное ребро (va0 -> va1) строго вдоль оси U
-            const float originU = va0.u;
-            const float originV = va0.v;
-            const float edgeU   = va1.u - originU;
-            const float edgeV   = va1.v - originV;
-            const float edgeLen = std::hypot(edgeU, edgeV);
-
-            if (edgeLen > 0.0001f)
-            {
-                const float cosA = edgeU / edgeLen;
-                const float sinA = edgeV / edgeLen;
-
-                auto alignToEntrance = [&](UVVertex& vert)
-                {
-                    const float du = vert.u - originU;
-                    const float dv = vert.v - originV;
-                    vert.u = du * cosA + dv * sinA;
-                    vert.v = -du * sinA + dv * cosA;
-                };
-
-                alignToEntrance(va0);
-                alignToEntrance(va1);
-                alignToEntrance(vb0);
-                alignToEntrance(vb1);
-            }
-
-            if (useDiag01)
-            {
-                AddTriangle(meshData, va0, va1, vb1);
-                AddTriangle(meshData, va0, vb1, vb0);
-            }
-            else
-            {
-                AddTriangle(meshData, va0, va1, vb0);
-                AddTriangle(meshData, va1, vb1, vb0);
-            }
+            AddNonPlanarQuad(meshData, false, uva, uvb, uvc, uvd);
         }
     }
 
@@ -213,14 +120,10 @@ namespace MaxDoF::Common::World::Maps::Meshes
             // =========================================================================
             if(node.type == Types::Graph::Node::Type::cAntiprism)
             {
-                if(node.triangleKeys.size() < 2)
+                if(node.vertexKeys.size() < 2)
                     MaxDoF_LOG_AND_ABORT("bad data")
 
-                // Натягиваем 6 боковых прямоугольников-складок
-                AddAntiprism(meshData, graph, node,
-                    node.triangleKeys[0],
-                    node.triangleKeys[1]
-                );
+                AddAntiprism(meshData, graph, node.vertexKeys);
             }
         }
 

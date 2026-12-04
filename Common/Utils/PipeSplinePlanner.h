@@ -27,12 +27,12 @@ namespace MaxDoF::Common::Utils
             std::vector<Types::PhysPose> poses; // Равномерно расставленные позы сечений
             double optimalSegmentLength = 0.0;  // Рассчитанная единая длина сегмента
             double totalLength          = 0.0;  // Полная длина оси трубы
-            bool   isClosedLoop         = false;// Флаг замкнутого контура (start == end)
         };
 
         // Проектирует гладкую 3D-трассу (S-кривую, спираль или замкнутое кольцо)
         // с единой оптимальной длиной сегмента и точной стыковкой крена
-        static Result Plan(
+        static Result Plan
+        (
             const Types::PhysPose& startPose,
             const Types::PhysPose& endPose,
             const Params& params

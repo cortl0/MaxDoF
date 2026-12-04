@@ -15,12 +15,14 @@ namespace MaxDoF::Common::World::Maps::Meshes
         graph.AddNode
         (
             Types::Graph::Node::Type::cAntiprism,
-            config.flip,
-            config.end.flip,
-            Types::Graph::Node::TriangleKeys
+            Types::Graph::VertexKeys
             {
-                config.begin.key,
-                config.end.key
+                config.begin[0],
+                config.begin[1],
+                config.begin[2],
+                config.end[0],
+                config.end[1],
+                config.end[2]
             }
         );
     }

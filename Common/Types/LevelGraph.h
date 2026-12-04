@@ -18,6 +18,7 @@ namespace MaxDoF::Common::Types
         using KeyType = std::size_t;
         using Vertex = JPH::RVec3;
         using VertexKey = KeyType;
+        using VertexKeys = std::vector<VertexKey>;
 
         struct Triangle
         {
@@ -60,21 +61,15 @@ namespace MaxDoF::Common::Types
             Node
             (
                 Type type,
-                bool inverted,
-                bool invertedAntiprismEnd,
-                TriangleKeys& triangleKeys
+                TriangleKeys& vertexKeys
             ) :
                 type(type),
-                inverted(inverted),
-                invertedAntiprismEnd(invertedAntiprismEnd),
-                triangleKeys(triangleKeys)
+                vertexKeys(vertexKeys)
             {
             }
 
             Type type{};
-            bool inverted{};
-            bool invertedAntiprismEnd{};
-            TriangleKeys triangleKeys;
+            VertexKeys vertexKeys;
         };
 
         using Nodes = std::vector<Node>;
@@ -94,7 +89,11 @@ namespace MaxDoF::Common::Types
                 vertices.emplace_back(vertex);
         }
 
-        inline void AddTriangle(Triangle::Type type, Triangle::VertexKeys&& vertexKeys)
+        inline void AddTriangle
+        (
+            Triangle::Type type,
+            Triangle::VertexKeys&& vertexKeys
+        )
         {
             triangles.emplace_back
             (
@@ -106,17 +105,13 @@ namespace MaxDoF::Common::Types
         inline void AddNode
         (
             Node::Type type,
-            bool inverted,
-            bool invertedAntiprismEnd,
-            Node::TriangleKeys&& triangleKeys
+            VertexKeys&& vertexKeys
         )
         {
             nodes.emplace_back
             (
                 type,
-                inverted,
-                invertedAntiprismEnd,
-                triangleKeys
+                vertexKeys
             );
         }
 
@@ -125,7 +120,10 @@ namespace MaxDoF::Common::Types
             return vertices[vertexKey];
         }
 
-        inline const Triangle::VertexKeys& GetTriangleVertexKeys(const Triangle::Key triangleKey) const
+        inline const Triangle::VertexKeys& GetTriangleVertexKeys
+        (
+            const Triangle::Key triangleKey
+        ) const
         {
             return triangles[triangleKey].vertexKeys;
         }
@@ -135,7 +133,10 @@ namespace MaxDoF::Common::Types
             return nodes[nodeKey];
         }
 
-        inline Triangle::Vertices GetTriangleVertices(const Triangle::Key triangleKey) const
+        inline Triangle::Vertices GetTriangleVertices
+        (
+            const Triangle::Key triangleKey
+        ) const
         {
             return Triangle::Vertices
             {

@@ -43,7 +43,6 @@ namespace MaxDoF::Common::World::Maps::Meshes
     void Tetrahedron::FillGraph(Types::Graph& graph, const Config& config) const
     {
         const auto vertexBaseIndex = graph.vertices.size();
-        const auto triangleBaseIndex = graph.triangles.size();
         graph.AddVertices(mVertices);
 
         for(std::size_t i = 0; i < 4; ++i)
@@ -74,13 +73,13 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
         graph.AddNode
         (
-            Types::Graph::Node::Type::cTetrahedron, false, false,
-            Types::Graph::Node::TriangleKeys
+            Types::Graph::Node::Type::cTetrahedron,
+            Types::Graph::VertexKeys
             {
-                triangleBaseIndex,
-                triangleBaseIndex + 1,
-                triangleBaseIndex + 2,
-                triangleBaseIndex + 3
+                vertexBaseIndex,
+                vertexBaseIndex + 1,
+                vertexBaseIndex + 2,
+                vertexBaseIndex + 3
             }
         );
     }

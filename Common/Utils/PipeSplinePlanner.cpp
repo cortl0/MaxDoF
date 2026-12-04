@@ -125,84 +125,54 @@ namespace MaxDoF::Common::Utils
         Result result;
         const double D = static_cast<double>(params.pipeDiameter);
 
-        result.isClosedLoop = ((endPose.position - startPose.position).Length() < 1e-3);
-
         // 1. Формирование опорных точек (кольцо, плоская S-кривая или 3D-спираль)
         std::vector<Types::PhysPose> waypoints;
         waypoints.push_back(startPose);
 
-        if (result.isClosedLoop)
+        SplineSpanData directTest = AnalyzeSpan(startPose, endPose, params.minBendRadius, 128);
+        const double maxAllowedCurvature = 1.0 / params.minBendRadius;
+
+        if (directTest.maxCurvature <= maxAllowedCurvature)
         {
-            const double loopRadius   = D * 6.0;
-            const double verticalWave = D * 2.0;
-
-            JPH::RVec3 fwd0  = Vec3_To_RVec3(-startPose.orientation.RotateAxisZ());
-            JPH::RVec3 side0 = Vec3_To_RVec3(startPose.orientation.RotateAxisX());
-            JPH::RVec3 up0   = Vec3_To_RVec3(startPose.orientation.RotateAxisY());
-
-            JPH::RVec3 center = startPose.position + side0 * loopRadius;
-
-            JPH::RVec3 pos1 = center + fwd0 * loopRadius + up0 * verticalWave;
-            JPH::Quat  rot1 = (JPH::Quat::sRotation(JPH::Vec3::sAxisY(), -JPH::JPH_PI * 0.5f) * startPose.orientation).Normalized();
-
-            JPH::RVec3 pos2 = center + side0 * loopRadius;
-            JPH::Quat  rot2 = (JPH::Quat::sRotation(JPH::Vec3::sAxisY(), -JPH::JPH_PI) * startPose.orientation).Normalized();
-
-            JPH::RVec3 pos3 = center - fwd0 * loopRadius - up0 * verticalWave;
-            JPH::Quat  rot3 = (JPH::Quat::sRotation(JPH::Vec3::sAxisY(), -JPH::JPH_PI * 1.5f) * startPose.orientation).Normalized();
-
-            waypoints.push_back({pos1, rot1});
-            waypoints.push_back({pos2, rot2});
-            waypoints.push_back({pos3, rot3});
-            waypoints.push_back(startPose);
+            waypoints.push_back(endPose);
         }
         else
         {
-            SplineSpanData directTest = AnalyzeSpan(startPose, endPose, params.minBendRadius, 128);
-            const double maxAllowedCurvature = 1.0 / params.minBendRadius;
+            JPH::Vec3 f0 = -startPose.orientation.RotateAxisZ();
+            JPH::Vec3 f1 = -endPose.orientation.RotateAxisZ();
+            double chordLen = (endPose.position - startPose.position).Length();
+            JPH::Vec3 chordDir = (chordLen > 1e-6)
+                ? RVec3_To_Vec3((endPose.position - startPose.position) / chordLen)
+                : f0;
 
-            if (directTest.maxCurvature <= maxAllowedCurvature)
-            {
-                waypoints.push_back(endPose);
-            }
-            else
-            {
-                JPH::Vec3 f0 = -startPose.orientation.RotateAxisZ();
-                JPH::Vec3 f1 = -endPose.orientation.RotateAxisZ();
-                double chordLen = (endPose.position - startPose.position).Length();
-                JPH::Vec3 chordDir = (chordLen > 1e-6)
-                    ? RVec3_To_Vec3((endPose.position - startPose.position) / chordLen)
-                    : f0;
+            JPH::Vec3 outOfPlane = f0.Cross(chordDir);
+            if (outOfPlane.LengthSq() < 1e-4f)
+                outOfPlane = f0.Cross(f1);
+            if (outOfPlane.LengthSq() < 1e-4f)
+                outOfPlane = startPose.orientation.RotateAxisY();
+            outOfPlane = outOfPlane.Normalized();
 
-                JPH::Vec3 outOfPlane = f0.Cross(chordDir);
-                if (outOfPlane.LengthSq() < 1e-4f)
-                    outOfPlane = f0.Cross(f1);
-                if (outOfPlane.LengthSq() < 1e-4f)
-                    outOfPlane = startPose.orientation.RotateAxisY();
-                outOfPlane = outOfPlane.Normalized();
+            double spiralRadius = std::max(params.minBendRadius * 1.8, chordLen * 0.6);
 
-                double spiralRadius = std::max(params.minBendRadius * 1.8, chordLen * 0.6);
+            JPH::RVec3 midCenter = (startPose.position + endPose.position) * 0.5;
+            JPH::RVec3 dir0 = Vec3_To_RVec3(f0);
+            JPH::RVec3 dir1 = Vec3_To_RVec3(f1);
+            JPH::RVec3 normal3D = Vec3_To_RVec3(outOfPlane);
 
-                JPH::RVec3 midCenter = (startPose.position + endPose.position) * 0.5;
-                JPH::RVec3 dir0 = Vec3_To_RVec3(f0);
-                JPH::RVec3 dir1 = Vec3_To_RVec3(f1);
-                JPH::RVec3 normal3D = Vec3_To_RVec3(outOfPlane);
+            JPH::RVec3 spiralApex = midCenter
+                                    + normal3D * (spiralRadius * 1.6)
+                                    + (dir0 - dir1) * (spiralRadius * 0.6);
 
-                JPH::RVec3 spiralApex = midCenter
-                                      + normal3D * (spiralRadius * 1.6)
-                                      + (dir0 - dir1) * (spiralRadius * 0.6);
+            JPH::Vec3 apexTangent = (chordLen < params.minBendRadius)
+                ? (-f0 + outOfPlane.Cross(f0)).Normalized()
+                : chordDir;
 
-                JPH::Vec3 apexTangent = (chordLen < params.minBendRadius)
-                    ? (-f0 + outOfPlane.Cross(f0)).Normalized()
-                    : chordDir;
+            JPH::Quat midSlerp = startPose.orientation.SLERP(endPose.orientation, 0.5f).Normalized();
+            JPH::Vec3 currentMidFwd = -midSlerp.RotateAxisZ();
+            JPH::Quat spiralRot = (JPH::Quat::sFromTo(currentMidFwd, apexTangent) * midSlerp).Normalized();
 
-                JPH::Quat midSlerp = startPose.orientation.SLERP(endPose.orientation, 0.5f).Normalized();
-                JPH::Vec3 currentMidFwd = -midSlerp.RotateAxisZ();
-                JPH::Quat spiralRot = (JPH::Quat::sFromTo(currentMidFwd, apexTangent) * midSlerp).Normalized();
-
-                waypoints.push_back({spiralApex, spiralRot});
-                waypoints.push_back(endPose);
-            }
+            waypoints.push_back({spiralApex, spiralRot});
+            waypoints.push_back(endPose);
         }
 
         // 2. Анализ всей кривой и расчёт оптимальной длины сегмента
@@ -275,9 +245,7 @@ namespace MaxDoF::Common::Utils
             return waypoints.back();
         };
 
-        int limitIndex = result.isClosedLoop ? totalSegments : (totalSegments + 1);
-        result.poses.reserve(limitIndex);
-        for (int i = 0; i < limitIndex; ++i)
+        for (int i = 0; i < totalSegments + 1; ++i)
         {
             result.poses.push_back(samplePoseAt(i * result.optimalSegmentLength));
         }

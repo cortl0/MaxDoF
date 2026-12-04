@@ -48,17 +48,23 @@ namespace MaxDoF::Common::World::Maps::Generators
         {
             const auto& tetrahedronNode0 = graph.nodes[nodesBaseIndex];
             const auto& tetrahedronNode1 = graph.nodes[nodesBaseIndex + 1];
-            pipe.FillGraph(graph,
+            const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
+            pipe.FillGraph
+            (
+                graph,
                 {
-                    .begin
+                    .begin = 
                     {
-                        .key = tetrahedronNode0.triangleKeys[i]
+                        tetrahedronNode0.vertexKeys[vk[0]],
+                        tetrahedronNode0.vertexKeys[vk[1]],
+                        tetrahedronNode0.vertexKeys[vk[2]]
                     },
-                    .end
+                    .end = 
                     {
-                        .key = tetrahedronNode1.triangleKeys[i]
-                    },
-                    true
+                        tetrahedronNode1.vertexKeys[vk[0]],
+                        tetrahedronNode1.vertexKeys[vk[1]],
+                        tetrahedronNode1.vertexKeys[vk[2]]
+                    }
                 }
             );
         }

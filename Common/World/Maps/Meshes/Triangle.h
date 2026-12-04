@@ -30,6 +30,8 @@
         JPH::RVec3 CalculateNormal(const Types::Graph::Triangle::Vertices&) const;
         JPH::Quat CalculateRotationQuat(JPH::RVec3 axis, float degrees);
         void FillGraph(Types::Graph&, const Config&) const;
+        void FillGraphVertices(Types::Graph&) const;
+        void FillGraphTriangle(Types::Graph&, const Config&) const;
         void GenerateRegularTriangleVertices(float radius);
         void Rotate(const JPH::Quat& rotation);
         void RotateAroundPivot(const JPH::RVec3& pivot, const JPH::Quat& rotation);

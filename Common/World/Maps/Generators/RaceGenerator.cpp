@@ -17,19 +17,28 @@ namespace MaxDoF::Common::World::Maps::Generators
     void RaceGenerator::GenerateGraph
     (
         Types::Graph& graph,
-        const Types::Graph::Triangle::Key beginTriangleKey,
-        const Types::Graph::Triangle::Key endTriangleKey
+        const Types::Graph::VertexKeys& vertexKeys
     )
     {
         const float cPipeDiameter = World::Maps::Meshes::cMinTriangleEdgeLength * 10.0f;
-        const float cPipeRadius = cPipeDiameter * 0.5f;
-        Types::Graph::Graph::Triangle::Vertices v1 = graph.GetTriangleVertices(beginTriangleKey);
-        Types::Graph::Graph::Triangle::Vertices v2 = graph.GetTriangleVertices(endTriangleKey);
-        //std::swap(v1[1], v1[2]);
-        std::swap(v2[1], v2[2]);
+
+        auto triangleVertexKeysBegin = Types::Graph::Triangle::VertexKeys
+        {
+            vertexKeys[0],
+            vertexKeys[1],
+            vertexKeys[2]
+        };
+
+        auto triangleVertexKeysEnd = Types::Graph::Triangle::VertexKeys
+        {
+            vertexKeys[3],
+            vertexKeys[4],
+            vertexKeys[5]
+        };
+
         const auto plan = Utils::PipeSplinePlanner::Plan(
-            Utils::CalculatePoseFromVertices(v1),
-            Utils::CalculatePoseFromVertices(v2),
+            Utils::CalculatePoseFromVertices(graph, triangleVertexKeysBegin),
+            Utils::CalculatePoseFromVertices(graph, triangleVertexKeysEnd),
             {
                 .pipeDiameter      = cPipeDiameter,
                 .maxTurnDeg        = 15.0f,
@@ -42,49 +51,25 @@ namespace MaxDoF::Common::World::Maps::Generators
         Meshes::Pipe pipe;
         const Meshes::Pipe::Config config{};
 
-        for (std::size_t i = 0; i < plan.poses.size(); ++i)
+        for (std::size_t i = 1; i < plan.poses.size(); ++i)
         {
-            if (i > 0)
-            {
-                triangle.GenerateRegularTriangleVertices(cPipeRadius);
-                triangle.Translate(plan.poses[i].position);
-                triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation);
-                triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
-            }
+            triangle.SetVertices
+            ({
+                graph.GetVertex(vertexKeys[0]),
+                graph.GetVertex(vertexKeys[1]),
+                graph.GetVertex(vertexKeys[2])
+            });
 
-            if (i == 1)
-            {
-                Meshes::Pipe::Config cfg = config;
-                cfg.begin.key = beginTriangleKey;
-                cfg.end.key = graph.triangles.size() - 1;
-                pipe.FillGraph(graph, cfg);
-                continue;
-            }
-            else
-            if (i == plan.poses.size() - 1)
-            {
-                Meshes::Pipe::Config cfg = config;
-                cfg.begin.key = graph.triangles.size() - 2;
-                cfg.end.key = endTriangleKey;
-                cfg.end.flip = true;
-                pipe.FillGraph(graph, cfg);
-            }
-            else
-            if (i > 0)
-            {
-                Meshes::Pipe::Config cfg = config;
-                cfg.begin.key = graph.triangles.size() - 2;
-                cfg.end.key = graph.triangles.size() - 1;
-                pipe.FillGraph(graph, cfg);
-            }
-        }
+            triangle.Translate(plan.poses[i].position - plan.poses[0].position);
+            triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation * plan.poses[0].orientation.Inversed());
+            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
 
-        if (plan.isClosedLoop && plan.poses.size() > 2)
-        {
-            Meshes::Pipe::Config closeCfg = config;
-            closeCfg.begin.key = graph.triangles.size() - 1;
-            closeCfg.end.key = 0;
-            pipe.FillGraph(graph, closeCfg);
+            Meshes::Pipe::Config cfg = config;
+            cfg.begin = triangleVertexKeysBegin;
+            cfg.end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1);
+            pipe.FillGraph(graph, cfg);
+
+            triangleVertexKeysBegin = graph.GetTriangleVertexKeys(graph.triangles.size() - 1);
         }
     }
 
@@ -114,27 +99,46 @@ namespace MaxDoF::Common::World::Maps::Generators
         for (std::size_t i = 0; i < 4; ++i)
         {
             const auto& tetrahedronNode = graph.nodes[tetrahedronIndex0];
-            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.triangleKeys[i]]);
+            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.vertexKeys[i]]);
             triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 0.5f);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
             triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
-                    .begin
-                    {
-                        .key = tetrahedronNode.triangleKeys[i]
-                    },
-                    .end
-                    {
-                        .key = graph.triangles.size() - 1
-                    },
-                    false
+                    .begin = graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i]),
+                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
                 }
             );
         }
 
-        GenerateGraph(graph, 4, 5);
-        GenerateGraph(graph, 6, 7);
+        auto vertexBegin = graph.GetTriangleVertexKeys(4);
+        auto vertexEnd = graph.GetTriangleVertexKeys(5);
+        GenerateGraph
+        (
+            graph,
+            {
+                vertexBegin[0],
+                vertexBegin[1],
+                vertexBegin[2],
+                vertexEnd[0],
+                vertexEnd[2],
+                vertexEnd[1]
+            }
+        );
+        vertexBegin = graph.GetTriangleVertexKeys(6);
+        vertexEnd = graph.GetTriangleVertexKeys(7);
+        GenerateGraph
+        (
+            graph,
+            {
+                vertexBegin[0],
+                vertexBegin[1],
+                vertexBegin[2],
+                vertexEnd[0],
+                vertexEnd[2],
+                vertexEnd[1]
+            }
+        );
         return;
 
         const auto& tetrahedronIndex1 = graph.nodes.size();
@@ -163,15 +167,8 @@ namespace MaxDoF::Common::World::Maps::Generators
             (
                 graph,
                 {
-                    .begin
-                    {
-                        .key = pipeNode0.triangleKeys[1]
-                    },
-                    .end
-                    {
-                        .key = tetrahedronNode1.triangleKeys[i]
-                    },
-                    false
+                    .begin = graph.GetTriangleVertexKeys(pipeNode0.vertexKeys[1]),
+                    .end = graph.GetTriangleVertexKeys(tetrahedronNode1.vertexKeys[i])
                 }
             );
         }

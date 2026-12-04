@@ -37,21 +37,32 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         for (std::size_t i = 0; i < 4; ++i)
         {
+            const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
-            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.triangleKeys[i]]);
+            triangle.SetVertices
+            (
+                Types::Graph::Triangle::Vertices
+                {
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[2]]]
+                }
+            );
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
             triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, false});
-            pipe.FillGraph(graph,
+
+            // graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i]);
+            pipe.FillGraph
+            (
+                graph,
                 {
-                    .begin
+                    .begin = 
                     {
-                        .key = tetrahedronNode.triangleKeys[i]
+                        tetrahedronNode.vertexKeys[vk[0]],
+                        tetrahedronNode.vertexKeys[vk[1]],
+                        tetrahedronNode.vertexKeys[vk[2]]
                     },
-                    .end
-                    {
-                        .key = graph.triangles.size() - 1
-                    },
-                    false
+                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
                 }
             );
         }

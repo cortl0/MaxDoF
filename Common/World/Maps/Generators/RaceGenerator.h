@@ -17,8 +17,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         static void GenerateGraph
         (
             Types::Graph&,
-            const Types::Graph::Triangle::Key beginTriangleKey,
-            const Types::Graph::Triangle::Key endTriangleKey
+            const Types::Graph::VertexKeys&
         );
 
         static void GenerateGraph(Types::Graph&);
