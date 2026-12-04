@@ -18,6 +18,9 @@ namespace MaxDoF::Game::Core::Graphics
 
     void SdlWindowManager::createWindow( const Ogre::String &title, int width, int height, bool fullscreen )
     {
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "0");
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SCALING, "0");
+
         if( SDL_Init( SDL_INIT_TIMER | SDL_INIT_VIDEO | SDL_INIT_EVENTS ) != 0 )
         {
             OGRE_EXCEPT( Ogre::Exception::ERR_INTERNAL_ERROR,

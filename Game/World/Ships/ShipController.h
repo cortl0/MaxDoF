@@ -26,22 +26,32 @@ namespace MaxDoF::Game::World::Ships
         Common::World::Ships::Ship& mShip;
         JPH::BodyInterface*   mBodyInterface{ nullptr };
 
-        const float           mSensitivityPitch{ 1.3f };
-        const float           mSensitivityYaw{ 0.5f };
-        const float           mSensitivityRoll{ 0.8f };
-        const float           mThrustMultiplier{ 0.5f };
-
-        float                 mThrustPower; // Сила тяги маршевых двигателей в Ньютонах
-        float                 ControlPower{10.0f}; // Сила тяги маневровых двигателей в Ньютонах
-
-        bool                  mUseSceneNode;
+        const float           mSensitivityPitch{ 0.25f };   // При умножении на дельту мыши получаем Ньютоны
+        const float           mSensitivityYaw{ 0.10f };     // При умножении на дельту мыши получаем Ньютоны
+        const float           mSensitivityRoll{ 0.15f };    // При умножении на дельту мыши получаем Ньютоны
+        const float           mThrustMultiplier;            // Сила тяги маршевых двигателей в Ньютонах
 
         JPH::Vec3 mShipPreviousPosition{-JPH::Vec3::sAxisZ()};
         JPH::Quat mShipPreviousOrientation{JPH::Quat::sIdentity()};
+        const float CalculateMaxEngineForce(float radius, float mass) noexcept;
+        bool updateMouse
+        (
+            float& thrustMultiplier,
+            float timeSinceLast,
+            const ControllerData &mControllerData,
+            const JPH::BodyID& shipBodyID
+        );
+        bool updateKeyboard
+        (
+            float thrustMultiplier,
+            float timeSinceLast,
+            const ControllerData &mControllerData,
+            const JPH::BodyID &shipBodyID
+        );
 
     public:
         ShipController(Common::World::Ships::Ship&, JPH::BodyInterface* bodyInterface);
         Common::Types::Telemetry getTelemetry(float timeDelta);
-        bool update( float timeSinceLast, const ControllerData& mControllerData );
+        bool update(float timeSinceLast, const ControllerData &mControllerData);
     };
 }

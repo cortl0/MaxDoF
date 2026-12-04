@@ -16,9 +16,23 @@ namespace MaxDoF::Game::World::Ships
     ShipController::ShipController(Common::World::Ships::Ship& ship, JPH::BodyInterface* bodyInterface) :
         mShip(ship),
         mBodyInterface(bodyInterface),
-        mThrustPower(10000.0f),
-        mUseSceneNode(true)
+        mThrustMultiplier(CalculateMaxEngineForce(0.5f, 1000.0f))
     {
+    }
+
+    // Возвращает максимальную тягу реактора (Н) по радиусу (м) и массе (кг) корабля
+    const float ShipController::CalculateMaxEngineForce(float radius, float mass) noexcept
+    {
+        constexpr float cRefRadius = 0.5f;      // Эталонный радиус (м)
+        constexpr float cRefMass   = 1000.0f;   // Эталонная масса (кг)
+        constexpr float cRefForce  = 20000.0f;  // Эталонная тяга (Н)
+
+        // Площадь сопел растёт пропорционально r², а удельная тяговооружённость зависит от плотности (m / r³)
+        const float areaRatio = (radius * radius) / (cRefRadius * cRefRadius);
+        const float refDensity = cRefMass / (cRefRadius * cRefRadius * cRefRadius);
+        const float density = mass / (radius * radius * radius);
+
+        return cRefForce * areaRatio * (density / refDensity);
     }
 
     Common::Types::Telemetry ShipController::ShipController::getTelemetry(float timeDelta)
@@ -61,84 +75,100 @@ namespace MaxDoF::Game::World::Ships
         };
     }
 
-    bool ShipController::update( float timeSinceLast, const ControllerData& mControllerData )
+    bool ShipController::updateKeyboard
+    (
+        float thrustMultiplier,
+        float timeSinceLast,
+        const ControllerData& mControllerData,
+        const JPH::BodyID& shipBodyID
+    )
     {
-        const auto& shipEntity = mShip.getEntity();
-        if(!shipEntity.graphNode || !mBodyInterface || shipEntity.physId.IsInvalid())
-            return false;
+        if(mControllerData.moveDir != Ogre::Vector3::ZERO)
+        {
+            JPH::Vec3 localThrust = JPH::Vec3
+            {
+                mControllerData.moveDir.x,
+                mControllerData.moveDir.y,
+                mControllerData.moveDir.z
+            };
+            localThrust = localThrust.Normalized();
+            JPH::Vec3 globalThrustDirection = mBodyInterface->GetRotation(shipBodyID) * localThrust;
 
-        bool result{false};
+            JPH::Vec3 joltForce
+            (
+                globalThrustDirection.GetX(),
+                globalThrustDirection.GetY(),
+                globalThrustDirection.GetZ()
+            );
 
-        // ================= 1. ФИЗИЧЕСКОЕ ВРАЩЕНИЕ (МЫШЬ) =================
+            joltForce *= (thrustMultiplier);
+            mBodyInterface->AddForce(shipBodyID, joltForce);
+            return true;
+        }
+
+        return false;
+    }
+
+    bool ShipController::updateMouse
+    (
+        float& thrustMultiplier,
+        float timeSinceLast,
+        const ControllerData& mControllerData,
+        const JPH::BodyID& shipBodyID
+    )
+    {
         float mCameraYaw = -mControllerData.mouse_dx;
         float mCameraPitch = -mControllerData.mouse_dy;
         mShip.CreateBullet(timeSinceLast, mControllerData.leftMouseButtonPressed);
 
-        if( mCameraYaw != 0.0f || mCameraPitch != 0.0f )
+        if(mCameraYaw != 0.0f || mCameraPitch != 0.0f)
         {
-            mCameraPitch *= mSensitivityPitch; // Pitch (вверх-вниз) работает всегда одинаково
+            mCameraPitch *= mSensitivityPitch;
+            JPH::Quat body_rotation = mBodyInterface->GetRotation(shipBodyID);
+            JPH::Vec3 global_torque;
 
-            // Проверяем: если зажата ПРАВАЯ кнопка мыши — делаем КРЕН (Roll) вместо рыскания
-            if( mControllerData.rightMouseButtonPressed )
+            if(mControllerData.rightMouseButtonPressed)
             {
-                // Переводим горизонтальное движение мыши в угол крена (Roll)
                 float mCameraRoll = mCameraYaw * mSensitivityRoll;
-                const JPH::Vec3 local_torque(0.0f, 0.0f, mCameraRoll * ControlPower); // Момент вокруг оси Y
-
-                // 2. Получаем текущую ориентацию (вращение) тела в мировом пространстве
-                JPH::Quat body_rotation = mBodyInterface->GetRotation(shipEntity.physId);
-
-                // 3. Переводим локальный вектор в глобальный (умножаем кватернион на вектор)
-                JPH::Vec3 global_torque = body_rotation * local_torque;
-
-                // Передаем момент по BodyID. Третий параметр автоматически будит тело, если оно спало.
-                mBodyInterface->AddTorque(shipEntity.physId, global_torque, JPH::EActivation::Activate);
+                const JPH::Vec3 local_torque(mCameraPitch, 0.0f, mCameraRoll);
+                global_torque = body_rotation * local_torque;
             }
             else
             {
-                // Стандартное поведение (кнопка отпущена): вращаем Yaw (влево-вправо) и Pitch
                 mCameraYaw *= mSensitivityYaw;
-
-                const JPH::Vec3 local_torque(mCameraPitch * ControlPower, mCameraYaw * ControlPower, 0.0f); // Момент вокруг оси Y
-
-                // 2. Получаем текущую ориентацию (вращение) тела в мировом пространстве
-                JPH::Quat body_rotation = mBodyInterface->GetRotation(shipEntity.physId);
-
-                // 3. Переводим локальный вектор в глобальный (умножаем кватернион на вектор)
-                JPH::Vec3 global_torque = body_rotation * local_torque;
-
-                // Передаем момент по BodyID. Третий параметр автоматически будит тело, если оно спало.
-                mBodyInterface->AddTorque(shipEntity.physId, global_torque, JPH::EActivation::Activate);
+                const JPH::Vec3 local_torque(mCameraPitch, mCameraYaw, 0.0f);
+                global_torque = body_rotation * local_torque;
             }
+            
+            // mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
+            // thrustMultiplier -= global_torque.Length() / timeSinceLast;
 
-            // МГНОВЕННАЯ СИНХРОНИЗАЦИЯ НОВОГО ВРАЩЕНИЯ В JOLT:
-            Ogre::Quaternion ogreQuat = shipEntity.graphNode->getOrientation();
-            JPH::Quat joltQuat( ogreQuat.x, ogreQuat.y, ogreQuat.z, ogreQuat.w );
-            mBodyInterface->SetRotation(shipEntity.physId, joltQuat, JPH::EActivation::Activate);
+            auto global_torque_length_imp = global_torque.Length() / timeSinceLast;
+            if(global_torque_length_imp > thrustMultiplier)
+            {
+                global_torque_length_imp = thrustMultiplier;
+                global_torque * global_torque_length_imp / timeSinceLast;
+            }
+            mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
 
-            result = true;
+            thrustMultiplier -= global_torque_length_imp;
+
+            return true;
         }
 
-        // ================= 2. ФИЗИЧЕСКОЕ ДВИЖЕНИЕ (КЛАВИАТУРА) =================
-        if( mControllerData.moveDir != Ogre::Vector3::ZERO )
-        {
-            Ogre::Vector3 localThrust = mControllerData.moveDir;
-            localThrust.normalise();
+        return false;
+    }
 
-            // Переводим локальный вектор тяги двигателей (например, W - движение вперед)
-            // в мировые координаты на основе текущего вращения корабля в Ogre
-            Ogre::Vector3 globalThrustDirection = shipEntity.graphNode->getOrientation() * localThrust;
+    bool ShipController::update(float timeSinceLast, const ControllerData& mControllerData)
+    {
+        const auto& shipEntity = mShip.getEntity();
 
-            JPH::Vec3 joltForce(
-                globalThrustDirection.x * mThrustPower,
-                globalThrustDirection.y * mThrustPower,
-                globalThrustDirection.z * mThrustPower
-            );
+        if(!shipEntity.graphNode || !mBodyInterface || shipEntity.physId.IsInvalid())
+            return false;
 
-            mBodyInterface->AddForce(shipEntity.physId, joltForce);
-            result = true;
-        }
-
-        return result;
+        auto thrustMultiplier = mThrustMultiplier;
+        bool m = updateMouse(thrustMultiplier, timeSinceLast, mControllerData, shipEntity.physId);
+        bool k = updateKeyboard(thrustMultiplier, timeSinceLast, mControllerData, shipEntity.physId);
+        return k || m;
     }
 }

@@ -71,6 +71,10 @@ namespace MaxDoF::Game::Core
 
         initialize( windowTitle, helpDescription );
 
+        constexpr double cMinDeltaTime = 1e-6;
+        constexpr double cMaxDeltaTime = 0.1;
+        constexpr double cOneMicrosecond = 0.000001;
+
         mTimer.reset();
         uint64_t startTime = mTimer.getMicroseconds();
         double timeSinceLast = 1.0 / 60.0;
@@ -97,7 +101,8 @@ namespace MaxDoF::Game::Core
                 break;
 
             const uint64_t endTime = mTimer.getMicroseconds();
-            timeSinceLast = std::min( 1.0, ( endTime - startTime ) / 1000000.0 );
+            const double rawDelta = ( endTime - startTime ) * cOneMicrosecond;
+            timeSinceLast = std::clamp( rawDelta, cMinDeltaTime, cMaxDeltaTime );
             startTime = endTime;
         }
 
