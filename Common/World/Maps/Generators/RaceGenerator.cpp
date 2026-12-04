@@ -16,15 +16,15 @@ namespace MaxDoF::Common::World::Maps::Generators
 {
     void RaceGenerator::GenerateGraph
     (
-        Types::Level::Graph& graph,
-        const Types::Level::Graph::Triangle::Key beginTriangleKey,
-        const Types::Level::Graph::Triangle::Key endTriangleKey
+        Types::Graph& graph,
+        const Types::Graph::Triangle::Key beginTriangleKey,
+        const Types::Graph::Triangle::Key endTriangleKey
     )
     {
         const float cPipeDiameter = World::Maps::Meshes::cMinTriangleEdgeLength * 10.0f;
         const float cPipeRadius = cPipeDiameter * 0.5f;
-        Types::Level::Graph::Graph::Triangle::Vertices v1 = graph.GetTriangleVertices(beginTriangleKey);
-        Types::Level::Graph::Graph::Triangle::Vertices v2 = graph.GetTriangleVertices(endTriangleKey);
+        Types::Graph::Graph::Triangle::Vertices v1 = graph.GetTriangleVertices(beginTriangleKey);
+        Types::Graph::Graph::Triangle::Vertices v2 = graph.GetTriangleVertices(endTriangleKey);
         //std::swap(v1[1], v1[2]);
         std::swap(v2[1], v2[2]);
         const auto plan = Utils::PipeSplinePlanner::Plan(
@@ -49,7 +49,7 @@ namespace MaxDoF::Common::World::Maps::Generators
                 triangle.GenerateRegularTriangleVertices(cPipeRadius);
                 triangle.Translate(plan.poses[i].position);
                 triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation);
-                triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
+                triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
             }
 
             if (i == 1)
@@ -88,7 +88,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         }
     }
 
-    void RaceGenerator::GenerateGraph(Types::Level::Graph& graph)
+    void RaceGenerator::GenerateGraph(Types::Graph& graph)
     {
         const float cArenaRadius = 50.0f;
         const auto& tetrahedronIndex0 = graph.nodes.size();
@@ -101,10 +101,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -117,7 +117,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             triangle.SetVertices(graph, graph.triangles[tetrahedronNode.triangleKeys[i]]);
             triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 0.5f);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
                     .begin
@@ -146,10 +146,10 @@ namespace MaxDoF::Common::World::Maps::Generators
                 {
                     .sides
                     {{
-                        {Types::Level::Graph::Triangle::Type::cSolidRock, false},
-                        {Types::Level::Graph::Triangle::Type::cSolidRock, false},
-                        {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                        {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                        {Types::Graph::Triangle::Type::cSolidRock, false},
+                        {Types::Graph::Triangle::Type::cSolidRock, false},
+                        {Types::Graph::Triangle::Type::cOpenSpace, false},
+                        {Types::Graph::Triangle::Type::cOpenSpace, false}
                     }}
                 }
             );

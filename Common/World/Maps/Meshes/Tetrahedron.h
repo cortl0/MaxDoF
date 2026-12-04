@@ -13,14 +13,14 @@ namespace MaxDoF::Common::World::Maps::Meshes
     class Tetrahedron : public Primitive
     {
     public:
-        using Vertices = std::array<Types::Level::Graph::Vertex, 4>;
-        using TrianglesVertexKeys = std::array<Types::Level::Graph::Triangle::VertexKeys, 4>;
+        using Vertices = std::array<Types::Graph::Vertex, 4>;
+        using TrianglesVertexKeys = std::array<Types::Graph::Triangle::VertexKeys, 4>;
 
         struct Config
         {
             struct Side
             {
-                Types::Level::Graph::Triangle::Type type{};
+                Types::Graph::Triangle::Type type{};
                 bool flip{};
             };
 
@@ -42,6 +42,6 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
         const Vertices& GetVertices() const noexcept { return mVertices; }
         void GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius);
-        void FillGraph(Types::Level::Graph &, const Config&) const;
+        void FillGraph(Types::Graph &, const Config&) const;
     };
 }

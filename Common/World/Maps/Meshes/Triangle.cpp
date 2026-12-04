@@ -9,7 +9,7 @@
 
 namespace MaxDoF::Common::World::Maps::Meshes
 {
-    void Triangle::SetVertices(const Types::Level::Graph& graph, const Types::Level::Graph::Triangle& triangle)
+    void Triangle::SetVertices(const Types::Graph& graph, const Types::Graph::Triangle& triangle)
     {
         for(std::size_t i = 0; i < 3; ++i)
             mVertices[i] = graph.vertices[triangle.vertexKeys[i]];
@@ -20,7 +20,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return CalculateMiddle(mVertices);
     }
 
-    JPH::RVec3 Triangle::CalculateMiddle(const Types::Level::Graph::Triangle::Vertices& v) const
+    JPH::RVec3 Triangle::CalculateMiddle(const Types::Graph::Triangle::Vertices& v) const
     {
         JPH::RVec3 result = v[0];
 
@@ -35,7 +35,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return CalculateNormal(mVertices);
     }
 
-    JPH::RVec3 Triangle::CalculateNormal(const Types::Level::Graph::Triangle::Vertices& v) const
+    JPH::RVec3 Triangle::CalculateNormal(const Types::Graph::Triangle::Vertices& v) const
     {
         return (v[1] - v[0]).Cross((v[2] - v[0])).Normalized();
     }
@@ -59,7 +59,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return JPH::Quat::sRotation(normalized_axis, radians);
     }
 
-    void Triangle::FillGraph(Types::Level::Graph& graph, const Config& config) const
+    void Triangle::FillGraph(Types::Graph& graph, const Config& config) const
     {
         graph.AddVertices(mVertices);
 
@@ -67,7 +67,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
             graph.AddTriangle
             (
                 config.type,
-                Types::Level::Graph::Triangle::VertexKeys
+                Types::Graph::Triangle::VertexKeys
                 {
                     graph.vertices.size() - 3,
                     graph.vertices.size() - 1,
@@ -78,7 +78,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
             graph.AddTriangle
             (
                 config.type,
-                Types::Level::Graph::Triangle::VertexKeys
+                Types::Graph::Triangle::VertexKeys
                 {
                     graph.vertices.size() - 3,
                     graph.vertices.size() - 2,

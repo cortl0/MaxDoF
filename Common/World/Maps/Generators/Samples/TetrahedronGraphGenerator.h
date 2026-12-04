@@ -14,7 +14,7 @@ namespace MaxDoF::Common::World::Maps::Generators
     public:
         TetrahedronGraphGenerator() = delete;
 
-        static void GenerateGraph(Types::Level::Graph&, JPH::RVec3 offset);
-        static void GenerateInvertedGraph(Types::Level::Graph&, JPH::RVec3 offset);
+        static void GenerateGraph(Types::Graph&, JPH::RVec3 offset);
+        static void GenerateInvertedGraph(Types::Graph&, JPH::RVec3 offset);
     };
 }

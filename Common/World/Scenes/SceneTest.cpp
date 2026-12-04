@@ -173,7 +173,7 @@ namespace MaxDoF::Common::World::Scenes
         createBoxes(deathmatchSpaceOffset);
         createBoxes(deathmatchAsteroidOffset);
 
-        Types::Level::Graph graph;
+        Types::Graph graph;
         Maps::Generators::TriangleGraphGenerator::GenerateGraph(graph, {0.0, 0.0, -120.0});
         Maps::Generators::PipeGraphGenerator::GenerateGraph(graph);
         Maps::Generators::TetrahedronGraphGenerator::GenerateInvertedGraph(graph, -tetrahedronOffset);

@@ -24,12 +24,12 @@ namespace MaxDoF::Common::World::Maps::Meshes
             const std::array<UVVertex, 3> &begin, const std::array<UVVertex, 3> &end);
         static void AddTriangle(Types::MeshData& meshData, const UVVertex& p0, const UVVertex& p1, const UVVertex& p2);
         static void AddAntiprism(Types::MeshData& meshData,
-            const Types::Level::Graph&,
-            const Types::Level::Graph::Node& pipeNode,
-            const Types::Level::Graph::Triangle::Key& begin,
-            const Types::Level::Graph::Triangle::Key& end
+            const Types::Graph&,
+            const Types::Graph::Node& pipeNode,
+            const Types::Graph::Triangle::Key& begin,
+            const Types::Graph::Triangle::Key& end
         );
 
-        static void CreateMeshData(Types::MeshData&, const Types::Level::Graph&);
+        static void CreateMeshData(Types::MeshData&, const Types::Graph&);
     };
 }

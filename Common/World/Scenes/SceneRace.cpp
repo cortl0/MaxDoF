@@ -48,7 +48,7 @@ namespace MaxDoF::Common::World::Scenes
 
         // createBoxes({0.0, 0.0, 0.0});
 
-        Types::Level::Graph graph;
+        Types::Graph graph;
         Types::MeshData meshData;
         Maps::Generators::RaceGenerator::GenerateGraph(graph);
         Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);

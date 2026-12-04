@@ -11,15 +11,15 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void TriangleGraphGenerator::GenerateGraph(Types::Level::Graph& graph, const JPH::RVec3& offset)
+    void TriangleGraphGenerator::GenerateGraph(Types::Graph& graph, const JPH::RVec3& offset)
     {
         Meshes::Triangle triangle;
         const float cRadius = 1.0f;
         triangle.GenerateRegularTriangleVertices(cRadius);
         triangle.Scale(25.0);
         triangle.Translate(offset);
-        triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, true});
+        triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, true});
         triangle.Translate({0.0, 0.0, -10.0});
-        triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, false});
+        triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, false});
     }
 }

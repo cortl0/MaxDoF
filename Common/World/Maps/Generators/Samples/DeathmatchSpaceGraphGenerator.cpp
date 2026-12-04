@@ -11,7 +11,7 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void DeathmatchSpaceGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
+    void DeathmatchSpaceGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
         const auto& nodesBaseIndex = graph.nodes.size();
@@ -23,10 +23,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -36,10 +36,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );

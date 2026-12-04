@@ -17,7 +17,7 @@
         {
             struct Side
             {
-                Types::Level::Graph::Triangle::Key key;
+                Types::Graph::Triangle::Key key;
                 bool flip{};
             };
 
@@ -26,6 +26,6 @@
             bool flip{};
         };
 
-        void FillGraph(Types::Level::Graph&, const Config&) const;
+        void FillGraph(Types::Graph&, const Config&) const;
     };
 }

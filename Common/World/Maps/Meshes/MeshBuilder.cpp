@@ -54,10 +54,10 @@ namespace MaxDoF::Common::World::Maps::Meshes
     }
 
     void MeshBuilder::AddAntiprism(Types::MeshData& meshData,
-        const Types::Level::Graph& graph,
-        const Types::Level::Graph::Node& pipeNode,
-        const Types::Level::Graph::Triangle::Key& begin,
-        const Types::Level::Graph::Triangle::Key& end)
+        const Types::Graph& graph,
+        const Types::Graph::Node& pipeNode,
+        const Types::Graph::Triangle::Key& begin,
+        const Types::Graph::Triangle::Key& end)
     {
         const auto& triangleBegin = graph.triangles[begin];
         const auto& triangleEnd = graph.triangles[end];
@@ -203,17 +203,15 @@ namespace MaxDoF::Common::World::Maps::Meshes
     void MeshBuilder::CreateMeshData
     (
         Types::MeshData& meshData,
-        const Types::Level::Graph& graph
+        const Types::Graph& graph
     )
     {
-        using namespace Types::Level;
-
         for(const auto& node : graph.nodes)
         {
             // =========================================================================
             // ЭТАП 1: СБОРКА СЛОЖНОЙ ОБЪЕМНОЙ ГЕОМЕТРИИ (СТЕНЫ ТРУБ)
             // =========================================================================
-            if(node.type == Graph::Node::Type::cAntiprism)
+            if(node.type == Types::Graph::Node::Type::cAntiprism)
             {
                 if(node.triangleKeys.size() < 2)
                     MaxDoF_LOG_AND_ABORT("bad data")
@@ -232,7 +230,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         for (const auto& triangle : graph.triangles)
         {
             // Если грань официально ведет в монолитный камень — строим заглушку!
-            if (triangle.type == Types::Level::Graph::Triangle::Type::cSolidRock)
+            if (triangle.type == Types::Graph::Triangle::Type::cSolidRock)
             {
                 const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
                 const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];

@@ -40,7 +40,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         };
     }
 
-    void Tetrahedron::FillGraph(Types::Level::Graph& graph, const Config& config) const
+    void Tetrahedron::FillGraph(Types::Graph& graph, const Config& config) const
     {
         const auto vertexBaseIndex = graph.vertices.size();
         const auto triangleBaseIndex = graph.triangles.size();
@@ -52,7 +52,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
                 graph.AddTriangle
                 (
                     config.sides[i].type,
-                    Types::Level::Graph::Triangle::VertexKeys
+                    Types::Graph::Triangle::VertexKeys
                     {
                         mTrianglesVertexKeys[i][0] + vertexBaseIndex,
                         mTrianglesVertexKeys[i][2] + vertexBaseIndex,
@@ -63,7 +63,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
                 graph.AddTriangle
                 (
                     config.sides[i].type,
-                    Types::Level::Graph::Triangle::VertexKeys
+                    Types::Graph::Triangle::VertexKeys
                     {
                         mTrianglesVertexKeys[i][0] + vertexBaseIndex,
                         mTrianglesVertexKeys[i][1] + vertexBaseIndex,
@@ -74,8 +74,8 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
         graph.AddNode
         (
-            Types::Level::Graph::Node::Type::cTetrahedron, false, false,
-            Types::Level::Graph::Node::TriangleKeys
+            Types::Graph::Node::Type::cTetrahedron, false, false,
+            Types::Graph::Node::TriangleKeys
             {
                 triangleBaseIndex,
                 triangleBaseIndex + 1,

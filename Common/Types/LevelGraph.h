@@ -11,7 +11,7 @@
 
 #include <Jolt/Jolt.h>
 
-namespace MaxDoF::Common::Types::Level
+namespace MaxDoF::Common::Types
 {
     struct Graph
     {

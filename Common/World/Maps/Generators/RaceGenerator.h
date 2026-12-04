@@ -16,11 +16,11 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         static void GenerateGraph
         (
-            Types::Level::Graph&,
-            const Types::Level::Graph::Triangle::Key beginTriangleKey,
-            const Types::Level::Graph::Triangle::Key endTriangleKey
+            Types::Graph&,
+            const Types::Graph::Triangle::Key beginTriangleKey,
+            const Types::Graph::Triangle::Key endTriangleKey
         );
 
-        static void GenerateGraph(Types::Level::Graph&);
+        static void GenerateGraph(Types::Graph&);
     };
 }

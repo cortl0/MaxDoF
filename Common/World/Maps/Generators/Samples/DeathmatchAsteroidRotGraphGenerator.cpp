@@ -12,7 +12,7 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void DeathmatchAsteroidRotGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
+    void DeathmatchAsteroidRotGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 5.0f;
         const auto& triangleBaseIndex = graph.triangles.size();
@@ -26,10 +26,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -39,10 +39,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -54,7 +54,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             auto normal = triangle.CalculateNormal();
             triangle.RotateAroundPivot(triangle.CalculateMiddle(), triangle.CalculateRotationQuat(-normal, -15.0f));
             triangle.Translate(-normal * cArenaRadius * 1.0);
-            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
                     .begin

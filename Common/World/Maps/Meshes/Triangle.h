@@ -12,24 +12,24 @@
     class Triangle
     {
     private:
-        Types::Level::Graph::Triangle::Vertices mVertices;
+        Types::Graph::Triangle::Vertices mVertices;
 
     public:
         struct Config
         {
-            Types::Level::Graph::Triangle::Type type{};
+            Types::Graph::Triangle::Type type{};
             bool flip{};
         };
 
-        const Types::Level::Graph::Triangle::Vertices& GetVertices() const noexcept { return mVertices; }
-        void SetVertices(const Types::Level::Graph::Triangle::Vertices& vertices) noexcept { this->mVertices = vertices; }
-        void SetVertices(const Types::Level::Graph&, const Types::Level::Graph::Triangle&);
+        const Types::Graph::Triangle::Vertices& GetVertices() const noexcept { return mVertices; }
+        void SetVertices(const Types::Graph::Triangle::Vertices& vertices) noexcept { this->mVertices = vertices; }
+        void SetVertices(const Types::Graph&, const Types::Graph::Triangle&);
         JPH::RVec3 CalculateMiddle() const;
-        JPH::RVec3 CalculateMiddle(const Types::Level::Graph::Triangle::Vertices&) const;
+        JPH::RVec3 CalculateMiddle(const Types::Graph::Triangle::Vertices&) const;
         JPH::RVec3 CalculateNormal() const;
-        JPH::RVec3 CalculateNormal(const Types::Level::Graph::Triangle::Vertices&) const;
+        JPH::RVec3 CalculateNormal(const Types::Graph::Triangle::Vertices&) const;
         JPH::Quat CalculateRotationQuat(JPH::RVec3 axis, float degrees);
-        void FillGraph(Types::Level::Graph&, const Config&) const;
+        void FillGraph(Types::Graph&, const Config&) const;
         void GenerateRegularTriangleVertices(float radius);
         void Rotate(const JPH::Quat& rotation);
         void RotateAroundPivot(const JPH::RVec3& pivot, const JPH::Quat& rotation);

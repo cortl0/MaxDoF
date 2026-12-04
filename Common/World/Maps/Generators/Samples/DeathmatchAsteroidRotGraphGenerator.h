@@ -14,6 +14,6 @@ namespace MaxDoF::Common::World::Maps::Generators
     public:
         DeathmatchAsteroidRotGraphGenerator() = delete;
 
-        static void GenerateGraph(Types::Level::Graph&, JPH::RVec3 offset);
+        static void GenerateGraph(Types::Graph&, JPH::RVec3 offset);
     };
 }

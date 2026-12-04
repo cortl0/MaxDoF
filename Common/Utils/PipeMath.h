@@ -13,7 +13,7 @@
 
 namespace MaxDoF::Common::Utils
 {
-    Types::PhysPose CalculatePoseFromVertices(const Types::Level::Graph::Triangle::Vertices &vertices);
+    Types::PhysPose CalculatePoseFromVertices(const Types::Graph::Triangle::Vertices &vertices);
     JPH::Vec3 RVec3_To_Vec3(const JPH::RVec3&);
     JPH::RVec3 Vec3_To_RVec3(const JPH::Vec3 &p);
 }

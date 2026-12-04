@@ -11,7 +11,7 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void PipeGraphGenerator::GenerateGraph(Types::Level::Graph& graph)
+    void PipeGraphGenerator::GenerateGraph(Types::Graph& graph)
     {
         const double pipePos = 15.0;
         const double pipePosZ = 75.0;
@@ -77,7 +77,7 @@ namespace MaxDoF::Common::World::Maps::Generators
     }
 
     void PipeGraphGenerator::GenerateGraph(
-        Types::Level::Graph& graph,
+        Types::Graph& graph,
         JPH::RVec3 halfSize,
         JPH::Quat endRotation,
         bool beginFlip,
@@ -96,8 +96,8 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle0.Translate(pBegin + halfSize);
         triangle1.RotateAroundPivot(pBegin, endRotation);
         triangle1.Translate(pEnd + halfSize);
-        triangle0.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, beginFlip});
-        triangle1.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cSolidRock, endFlip});
+        triangle0.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, beginFlip});
+        triangle1.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, endFlip});
         pipe.FillGraph(graph, config);
     }
 

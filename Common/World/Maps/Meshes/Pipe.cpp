@@ -10,14 +10,14 @@
 
 namespace MaxDoF::Common::World::Maps::Meshes
 {
-    void Pipe::FillGraph(Types::Level::Graph& graph, const Config& config) const
+    void Pipe::FillGraph(Types::Graph& graph, const Config& config) const
     {
         graph.AddNode
         (
-            Types::Level::Graph::Node::Type::cAntiprism,
+            Types::Graph::Node::Type::cAntiprism,
             config.flip,
             config.end.flip,
-            Types::Level::Graph::Node::TriangleKeys
+            Types::Graph::Node::TriangleKeys
             {
                 config.begin.key,
                 config.end.key

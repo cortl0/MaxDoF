@@ -15,9 +15,9 @@ namespace MaxDoF::Common::World::Maps::Generators
     public:
         PipeGraphGenerator() = delete;
 
-        static void GenerateGraph(Types::Level::Graph&);
+        static void GenerateGraph(Types::Graph&);
         static void GenerateGraph(
-            Types::Level::Graph&,
+            Types::Graph&,
             JPH::RVec3 halfSize,
             JPH::Quat endRotation,
             bool beginFlip,

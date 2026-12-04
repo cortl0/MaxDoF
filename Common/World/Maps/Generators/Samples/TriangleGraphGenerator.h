@@ -14,7 +14,7 @@ namespace MaxDoF::Common::World::Maps::Generators
     public:
         TriangleGraphGenerator() = delete;
 
-        static void GenerateGraph(Types::Level::Graph&, const JPH::RVec3& offset);
+        static void GenerateGraph(Types::Graph&, const JPH::RVec3& offset);
     };
 }
 

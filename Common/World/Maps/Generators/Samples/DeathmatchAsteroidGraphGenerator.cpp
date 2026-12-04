@@ -12,7 +12,7 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void DeathmatchAsteroidGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
+    void DeathmatchAsteroidGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
         const auto& triangleBaseIndex = graph.triangles.size();
@@ -26,10 +26,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -39,10 +39,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Level::Graph::Triangle::Type::cOpenSpace, false}
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false},
+                    {Types::Graph::Triangle::Type::cOpenSpace, false}
                 }}
             }
         );
@@ -52,7 +52,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices(graph, graph.triangles[triangleBaseIndex + i]);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Level::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
             pipe.FillGraph(graph,
                 {
                     .begin

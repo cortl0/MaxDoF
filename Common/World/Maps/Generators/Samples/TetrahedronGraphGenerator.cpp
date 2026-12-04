@@ -10,7 +10,7 @@
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
-    void TetrahedronGraphGenerator::GenerateGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
+    void TetrahedronGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
         Meshes::Tetrahedron tetrahedron;
@@ -19,16 +19,16 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, false}
+                    {Types::Graph::Triangle::Type::cSolidRock, false},
+                    {Types::Graph::Triangle::Type::cSolidRock, false},
+                    {Types::Graph::Triangle::Type::cSolidRock, false},
+                    {Types::Graph::Triangle::Type::cSolidRock, false}
                 }}
             }
         );
     }
 
-    void TetrahedronGraphGenerator::GenerateInvertedGraph(Types::Level::Graph& graph, JPH::RVec3 offset)
+    void TetrahedronGraphGenerator::GenerateInvertedGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
         Meshes::Tetrahedron tetrahedron;
@@ -37,10 +37,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             {
                 .sides
                 {{
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Level::Graph::Triangle::Type::cSolidRock, true}
+                    {Types::Graph::Triangle::Type::cSolidRock, true},
+                    {Types::Graph::Triangle::Type::cSolidRock, true},
+                    {Types::Graph::Triangle::Type::cSolidRock, true},
+                    {Types::Graph::Triangle::Type::cSolidRock, true}
                 }}
             }
         );
