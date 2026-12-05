@@ -18,8 +18,8 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle.GenerateRegularTriangleVertices(cRadius);
         triangle.Scale(25.0);
         triangle.Translate(offset);
-        triangle.Flip();
         triangle.FillGraph(graph);
+        triangle.Flip();
         triangle.Translate({0.0, 0.0, -10.0});
         triangle.FillGraph(graph);
     }

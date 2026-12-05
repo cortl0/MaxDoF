@@ -104,11 +104,15 @@ namespace MaxDoF::Common::World::Engine
 
         if (ambientSource != Game::World::Engine::Audio::cInvalidSourceId)
         {
-            mAudioEngine.SetSourcePosition(ambientSource, {
-                static_cast<float>(-shipPosition.GetX()),
-                static_cast<float>(-shipPosition.GetY()),
-                static_cast<float>(-shipPosition.GetZ())
-            });
+            mAudioEngine.SetSourcePosition
+            (
+                ambientSource,
+                {
+                    static_cast<float>(-shipPosition.GetX()),
+                    static_cast<float>(-shipPosition.GetY()),
+                    static_cast<float>(-shipPosition.GetZ())
+                }
+            );
         }
 
         for (auto it = mOneShotAudios.begin(); it != mOneShotAudios.end(); )
@@ -144,7 +148,7 @@ namespace MaxDoF::Common::World::Engine
             {up.GetX(), up.GetY(), up.GetZ()}
         );
         if(mEngineSourceActive)
-            mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.25f);
+            mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 1.0f);
 
 #ifdef MaxDoF_PROFILER_MANAGER
 }
@@ -262,7 +266,6 @@ namespace MaxDoF::Common::World::Engine
     {
         auto shipPosition = mPhysics.getBodyInterface()->GetPosition(mShipBodyId);
         JPH::Vec3 diff = JPH::Vec3(position - shipPosition);
-        diff = diff.Normalized();
         float duration = 1.0f;
         Game::World::Engine::Audio::SourceId sourceId{Game::World::Engine::Audio::cInvalidSourceId};
 
@@ -279,29 +282,20 @@ namespace MaxDoF::Common::World::Engine
             {
                 if(position.Length() != 0.0f)
                 {
-                    auto p = position.Normalized();
                     mAudioEngine.SetSourcePosition
                     (
                         mEngineSourceId,
                         {
-                            static_cast<float>(p.GetX()),
-                            static_cast<float>(p.GetY()),
-                            static_cast<float>(p.GetZ())
+                            static_cast<float>(position.GetX()),
+                            static_cast<float>(position.GetY()),
+                            static_cast<float>(position.GetZ())
                         }
                     );
                     mEngineSourceActive = true;
                 }
                 else
                 {
-                    mAudioEngine.SetSourcePosition
-                    (
-                        mEngineSourceId,
-                        {
-                            static_cast<float>(0),
-                            static_cast<float>(0),
-                            static_cast<float>(0)
-                        }
-                    );
+                    mAudioEngine.SetSourcePosition(mEngineSourceId, {0.0f, 0.0f, 0.0f});
                     mAudioEngine.SetSourceParam(mEngineSourceId, "engage", 0.0f);
                     mEngineSourceActive = false;
                 }

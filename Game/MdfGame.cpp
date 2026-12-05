@@ -268,13 +268,13 @@ namespace MaxDoF::Game
         mScene->Update();
 
 #ifdef MAXDOF_CLIENT_BUILD
+        auto telemetry = mShipController->getTelemetry( timeSinceLast );
         if( mTextOverleyManager.mDisplayHelpMode != 0 )
         {
-            auto telemetry = mShipController->getTelemetry( timeSinceLast );
             Ogre::String keyPressed = GetKeysString( data );
             mTextOverleyManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
-            mScene->GetShip().update( timeSinceLast, telemetry, data );
         }
+        mScene->GetShip().update( timeSinceLast, telemetry, data );
 #endif
     }
 

@@ -37,7 +37,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     constexpr int cAmbisonicsOrder = 1;
     constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1);
-    constexpr float cMaxReflectionDuration = 0.2f;
+    constexpr float cMaxReflectionDuration = 1.0f;
     constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
 
     struct DspParamEntry

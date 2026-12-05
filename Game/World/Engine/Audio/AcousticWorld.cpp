@@ -33,7 +33,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         // simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_HYBRID;
         simSettings.sceneType = IPL_SCENETYPE_DEFAULT;
         simSettings.maxNumOcclusionSamples = 16;
-        simSettings.maxNumRays = 512;
+        simSettings.maxNumRays = cMaxNumRays;
         simSettings.numDiffuseSamples = 32;
         simSettings.maxDuration = cMaxReflectionDuration;
         simSettings.maxOrder = cAmbisonicsOrder;
@@ -243,7 +243,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         IPLSimulationSharedInputs sharedInputs{};
         sharedInputs.listener = listener;
-        sharedInputs.numRays = 256;
+        sharedInputs.numRays = cMaxNumRays;
         sharedInputs.numBounces = 32;
         sharedInputs.duration = cMaxReflectionDuration;
         sharedInputs.order = cAmbisonicsOrder;
