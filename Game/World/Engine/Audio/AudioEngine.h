@@ -23,6 +23,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         float* ambisonicsRotatedPtrs[cAmbisonicsChannels]{};
         IPLAudioBuffer ambisonicsRotatedBuf{};
         TripleBuffer<IPLCoordinateSpace3> mListenerBuffer;
+        struct PoolSlot
+        {
+            SourceId id = cInvalidSourceId;
+            Sounds type{};
+            float timeLeft = 0.0f;
+        };
+        std::vector<PoolSlot> mOneShotPool;
+        static constexpr float cMaxAudibleDistSq = 250.0f * 250.0f; // Отсечение дальше 250 м
 
     public:
         AudioEngine();
@@ -34,13 +42,15 @@ namespace MaxDoF::Game::World::Engine::Audio
         void ClearAllSources();
         void DestroySource(SourceId id);
         AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
+        void PrewarmPools();
+        SourceId PlayOneShot(Engine::Audio::Sounds sound, IPLVector3 pos, float duration);
         void SetSourcePosition(SourceId id, IPLVector3 pos);
         void SetSourceParam(SourceId id, const std::string& name, float value);
         void SetSourceActive(SourceId id, bool active);
         SourceId SpawnSound(Engine::Audio::Sounds sound, IPLVector3 pos, bool autoStart = true);
         bool Start();
         void Stop();
-        void Update(IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
+        void Update(float timeSinceLast, IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
         bool mSimulatorDirty{false};
     private:
         SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);

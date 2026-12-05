@@ -27,19 +27,28 @@ namespace MaxDoF::Game::World::Engine::Audio
         SoundSource& operator=(const SoundSource&) = delete;
 
         IPLVector3 GetPosition() const { return position; }
-        void Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp);
+        void Init
+        (
+            IPLContext ctx,
+            IPLHRTF hrtf,
+            IPLSimulator simulator,
+            std::unique_ptr<dsp> faustDsp,
+            bool enableReflections = true
+        );
         bool IsActive() const { return isActive; }
         void ReadSimulationOutputs(const IPLCoordinateSpace3& listener);
         void RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut);
+        void ResetForReuse();
         void SetActive(bool active);
         void SetParam(const std::string& path, float value);
         void SetPosition(IPLVector3 pos) { position = pos; }
         void SetSimulationInputs();
-
     private:
+        bool mAddedToSimulator = false;
         float smoothedBlend = 1.0f;
         std::array<DspParamEntry, cMaxSourceParams> m_cachedParams{};
         int numCachedParams = 0;
+        bool mReflectionsEnabled = true;
         IPLVector3 smoothedDir{0.0f, 0.0f, -1.0f};
         float smoothedAtten = 1.0f;
         float smoothedOcc = 1.0f;

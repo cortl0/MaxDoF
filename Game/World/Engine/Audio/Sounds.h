@@ -9,6 +9,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 {
     enum class Sounds : int
     {
+        cUndefined,
         cBarrel,
         cEngine,
         cExplosion,

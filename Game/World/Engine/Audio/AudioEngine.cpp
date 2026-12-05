@@ -99,6 +99,90 @@ namespace MaxDoF::Game::World::Engine::Audio
         mSimulatorDirty = true;
     }
 
+    SourceId AudioEngine::PlayOneShot(Sounds sound, IPLVector3 pos, float duration)
+    {
+        // 1. Отсечение по дистанции (слушатель в локальных координатах всегда в {0,0,0})
+        float distSq = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
+        if (distSq > cMaxAudibleDistSq)
+            return cInvalidSourceId;
+
+        PoolSlot* chosen = nullptr;
+        float minTimeLeft = std::numeric_limits<float>::max();
+
+        // 2. Ищем свободный слот этого типа, либо слот с минимальным остатком времени (самый старый)
+        for (auto& slot : mOneShotPool)
+        {
+            if (slot.type != sound)
+                continue;
+
+            if (slot.timeLeft <= 0.0f)
+            {
+                chosen = &slot;
+                break;
+            }
+            if (slot.timeLeft < minTimeLeft)
+            {
+                minTimeLeft = slot.timeLeft;
+                chosen = &slot;
+            }
+        }
+
+        if (!chosen)
+            return cInvalidSourceId;
+
+        auto it = mSources.find(chosen->id);
+        if (it == mSources.end())
+            return cInvalidSourceId;
+
+        // Блокируем аудиопоток только на микросекунды сброса DSP (без аллокаций и без iplSimulatorCommit!)
+        if (mSDL_AudioDeviceID != 0)
+            SDL_LockAudioDevice(mSDL_AudioDeviceID);
+
+        it->second->SetActive(false);
+        it->second->ResetForReuse();
+        it->second->SetPosition(pos);
+        it->second->SetActive(true);
+        chosen->timeLeft = duration;
+
+        if (mSDL_AudioDeviceID != 0)
+        {
+            mSimulatorDirty = true;
+            SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
+        }
+
+        return chosen->id;
+    }
+
+    void AudioEngine::PrewarmPools()
+    {
+        auto allocBatch = [this](Sounds type, int count, bool withReflections)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                std::unique_ptr<dsp> dspInstance;
+                switch (type)
+                {
+                    case Sounds::cLaunch:    dspInstance = std::make_unique<Launch>(); break;
+                    case Sounds::cExplosion: dspInstance = std::make_unique<Explosion>(); break;
+                    case Sounds::cBarrel:    dspInstance = std::make_unique<Barrel>(); break;
+                    default: return;
+                }
+                auto src = std::make_unique<SoundSource>();
+                src->Init(mAcousticWorld.GetContext(), mAcousticWorld.GetHRTF(), mAcousticWorld.GetSimulator(), std::move(dspInstance), withReflections);
+                src->SetActive(false);
+
+                SourceId id = mSourceId++;
+                mSources.emplace(id, std::move(src));
+                mOneShotPool.push_back({ id, type, 0.0f });
+            }
+        };
+
+        allocBatch(Sounds::cLaunch,    32, false); // 32 выстрела БЕЗ трассировки отражений
+        allocBatch(Sounds::cExplosion, 16, true);  // 16 взрывов С отражениями
+        allocBatch(Sounds::cBarrel,    12, true);  // 12 столкновений С отражениями
+        mSimulatorDirty = true; // Один коммит при старте игры!
+    }
+
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
 #if(false)
@@ -187,8 +271,11 @@ namespace MaxDoF::Game::World::Engine::Audio
     void AudioEngine::SetSourceActive(SourceId id, bool active)
     {
         auto it = mSources.find(id);
-        if (it != mSources.end())
+        if (it != mSources.end() && it->second->IsActive() != active)
+        {
             it->second->SetActive(active);
+            mSimulatorDirty = true;
+        }
     }
 
     void AudioEngine::SetSourceParam(SourceId id, const std::string& name, float value)
@@ -279,8 +366,21 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
     }
 
-    void AudioEngine::Update(IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp)
+    void AudioEngine::Update(float timeSinceLast, IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp)
     {
+        for (auto& slot : mOneShotPool)
+        {
+            if (slot.timeLeft > 0.0f)
+            {
+                slot.timeLeft -= timeSinceLast;
+                if (slot.timeLeft <= 0.0f)
+                {
+                    slot.timeLeft = 0.0f;
+                    SetSourceActive(slot.id, false);
+                }
+            }
+        }
+
         IPLCoordinateSpace3 listener{};
         listener.origin = listenerPos;
         listener.ahead = listenerAhead;

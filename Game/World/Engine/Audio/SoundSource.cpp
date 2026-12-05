@@ -22,7 +22,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         if (mIPLSource && mIPLSimulator)
         {
-            iplSourceRemove(mIPLSource, mIPLSimulator);
+            if (mAddedToSimulator)
+                iplSourceRemove(mIPLSource, mIPLSimulator);
             iplSourceRelease(&mIPLSource);
         }
 
@@ -30,7 +31,14 @@ namespace MaxDoF::Game::World::Engine::Audio
             iplReflectionEffectRelease(&mIPLReflectionEffect);
     }
 
-    void SoundSource::Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp)
+    IPLSimulationFlags CalculateFlags(bool reflectionsEnabled)
+    {
+        return reflectionsEnabled
+            ? static_cast<IPLSimulationFlags>(IPL_SIMULATIONFLAGS_DIRECT | IPL_SIMULATIONFLAGS_REFLECTIONS)
+            : IPL_SIMULATIONFLAGS_DIRECT;
+    }
+
+    void SoundSource::Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp, bool enableReflections)
     {
         mMapUI = std::make_unique<MapUI>();
         mIPLContext = ctx;
@@ -62,23 +70,23 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         IPLAudioSettings audioSettings{ cAudioSampleRate, cAudioFrameSize };
 
-        reflMem.resize(cAudioFrameSize * cAmbisonicsChannels, 0.0f);
-        for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
-            reflPtrs[ch] = reflMem.data() + ch * cAudioFrameSize;
-        reflBuf = { cAmbisonicsChannels, cAudioFrameSize, reflPtrs };
+        mReflectionsEnabled = enableReflections;
+        if (mReflectionsEnabled)
+        {
+            reflMem.resize(cAudioFrameSize * cAmbisonicsChannels, 0.0f);
+            for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
+                reflPtrs[ch] = reflMem.data() + ch * cAudioFrameSize;
+            reflBuf = { cAmbisonicsChannels, cAudioFrameSize, reflPtrs };
 
-        IPLReflectionEffectSettings reflSettings{};
-        reflSettings.type = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION; // Физическая свёртка с трассированными лучами
-        reflSettings.irSize = cReflectionIRSize;                  // Длина импульсной характеристики (48000 * 1.0с = 48000 сэмплов)
-        reflSettings.numChannels = cAmbisonicsChannels;    
-
-        // 9 каналов
-        iplReflectionEffectCreate(mIPLContext, &audioSettings, &reflSettings, &mIPLReflectionEffect);
+            IPLReflectionEffectSettings reflSettings{};
+            reflSettings.type = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
+            reflSettings.irSize = cReflectionIRSize;
+            reflSettings.numChannels = cAmbisonicsChannels;
+            iplReflectionEffectCreate(mIPLContext, &audioSettings, &reflSettings, &mIPLReflectionEffect);
+        }
 
         IPLSourceSettings srcSettings{};
-        srcSettings.flags = static_cast<IPLSimulationFlags>(
-            IPL_SIMULATIONFLAGS_DIRECT | IPL_SIMULATIONFLAGS_REFLECTIONS
-        );
+        srcSettings.flags = CalculateFlags(mReflectionsEnabled);
 
         IPLDirectEffectSettings directSettings{ 1 };
         iplDirectEffectCreate(mIPLContext, &audioSettings, &directSettings, &mIPLDirectEffect);
@@ -87,7 +95,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         iplBinauralEffectCreate(mIPLContext, &audioSettings, &binauralSettings, &mIPLBinauralEffect);
 
         iplSourceCreate(mIPLSimulator, &srcSettings, &mIPLSource);
-        iplSourceAdd(mIPLSource, mIPLSimulator);
     }
 
     void SoundSource::ReadSimulationOutputs(const IPLCoordinateSpace3& listener)
@@ -99,10 +106,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         if (isActive)
         {
-            auto flags = static_cast<IPLSimulationFlags>(
-                IPL_SIMULATIONFLAGS_DIRECT |
-                IPL_SIMULATIONFLAGS_REFLECTIONS
-            );
+            auto flags = CalculateFlags(mReflectionsEnabled);
+
             IPLSimulationOutputs outputs{};
             iplSourceGetOutputs(mIPLSource, flags, &outputs);
             state.directParams = outputs.direct;
@@ -254,10 +259,40 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
     }
 
+    void SoundSource::ResetForReuse()
+    {
+        if (mDsp)
+            mDsp->instanceClear();
+        if (mIPLDirectEffect)
+            iplDirectEffectReset(mIPLDirectEffect);
+        if (mIPLReflectionEffect)
+            iplReflectionEffectReset(mIPLReflectionEffect);
+        hasSmoothedInit = false;
+    }
+
     void SoundSource::SetActive(bool active)
     {
-        if (active && !isActive && mDsp)
-            mDsp->instanceClear();
+        if (active == isActive)
+            return;
+
+        if (active)
+        {
+            if (mDsp)
+                mDsp->instanceClear();
+            if (mIPLSource && mIPLSimulator && !mAddedToSimulator)
+            {
+                iplSourceAdd(mIPLSource, mIPLSimulator);
+                mAddedToSimulator = true;
+            }
+        }
+        else
+        {
+            if (mIPLSource && mIPLSimulator && mAddedToSimulator)
+            {
+                iplSourceRemove(mIPLSource, mIPLSimulator);
+                mAddedToSimulator = false;
+            }
+        }
 
         isActive = active;
     }
@@ -282,10 +317,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             return;
 
         IPLSimulationInputs inputs{};
-        inputs.flags = static_cast<IPLSimulationFlags>(
-            IPL_SIMULATIONFLAGS_DIRECT |
-            IPL_SIMULATIONFLAGS_REFLECTIONS
-        );
+        auto flags = CalculateFlags(mReflectionsEnabled);
+        inputs.flags = flags;
         inputs.directFlags = static_cast<IPLDirectSimulationFlags>(
             IPL_DIRECTSIMULATIONFLAGS_DISTANCEATTENUATION |
             IPL_DIRECTSIMULATIONFLAGS_OCCLUSION |

@@ -120,7 +120,6 @@ namespace MaxDoF::Common::World::Engine
             it->remainingTime -= timeSinceLast;
             if (it->remainingTime <= 0.0f)
             {
-                mAudioEngine.DestroySource(it->id);
                 it = mOneShotAudios.erase(it);
             }
             else
@@ -142,7 +141,9 @@ namespace MaxDoF::Common::World::Engine
 
         auto forward = shipOrientation * -JPH::Vec3::sAxisZ();
         auto up = shipOrientation * JPH::Vec3::sAxisY();
-        mAudioEngine.Update(
+        mAudioEngine.Update
+        (
+            timeSinceLast,
             {0.0f, 0.0f, 0.0f},
             {forward.GetX(), forward.GetY(), forward.GetZ()},
             {up.GetX(), up.GetY(), up.GetZ()}
@@ -272,10 +273,10 @@ namespace MaxDoF::Common::World::Engine
         switch (soundId)
         {
         case Game::World::Engine::Audio::Sounds::cBarrel:
-            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cBarrel, {diff.GetX(), diff.GetY(), diff.GetZ()});
+            duration = 1.0f;
+            sourceId = mAudioEngine.PlayOneShot(soundId, {diff.GetX(), diff.GetY(), diff.GetZ()}, duration);
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
-            duration = 1.0f;
             break;
         case Game::World::Engine::Audio::Sounds::cEngine:
             if (mEngineSourceId != Game::World::Engine::Audio::cInvalidSourceId)
@@ -303,17 +304,17 @@ namespace MaxDoF::Common::World::Engine
             return;
             break;
         case Game::World::Engine::Audio::Sounds::cExplosion:
-            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cExplosion, {diff.GetX(), diff.GetY(), diff.GetZ()});
+            duration = 2.5f;
+            sourceId = mAudioEngine.PlayOneShot(soundId, {diff.GetX(), diff.GetY(), diff.GetZ()}, duration);
             mAudioEngine.SetSourceParam(sourceId, "gain", 1.0f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
-            duration = 2.5f;
             break;
         case Game::World::Engine::Audio::Sounds::cLaunch:
-            sourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cLaunch, {diff.GetX(), diff.GetY(), diff.GetZ()});
+            duration = 0.5f;
+            sourceId = mAudioEngine.PlayOneShot(soundId, {diff.GetX(), diff.GetY(), diff.GetZ()}, duration);
             mAudioEngine.SetSourceParam(sourceId, "pitch", 3860.0f);
             mAudioEngine.SetSourceParam(sourceId, "gain", 0.25f);
             mAudioEngine.SetSourceParam(sourceId, "gate", 1.0f);
-            duration = 0.5f;
             break;
         
         default:
@@ -329,9 +330,9 @@ namespace MaxDoF::Common::World::Engine
 
     void Manager::initAudio()
     {
-        mAudioEngine.Update({0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
+        mAudioEngine.PrewarmPools();
+        mAudioEngine.Update(0.0f, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
         mAudioEngine.Start();
-
         mEngineSourceId = mAudioEngine.SpawnSound(Game::World::Engine::Audio::Sounds::cEngine, {0.0f, 0.0f, 2.0f});
         mAudioEngine.SetSourceParam(mEngineSourceId, "gain", 0.1f);
         mAudioEngine.SetSourceParam(mEngineSourceId, "thrust", 1.0f);
@@ -358,7 +359,7 @@ namespace MaxDoF::Common::World::Engine
     {
 #ifdef MAXDOF_CLIENT_BUILD
         for( const auto &oneShot : mOneShotAudios )
-            mAudioEngine.DestroySource( oneShot.id );
+            mAudioEngine.SetSourceActive(oneShot.id, false);
         mOneShotAudios.clear();
 
         if( mEngineSourceId != Game::World::Engine::Audio::cInvalidSourceId )
