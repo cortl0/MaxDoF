@@ -13,36 +13,36 @@ namespace MaxDoF::Common::World::Maps::Generators
     void TetrahedronGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
+        const auto vertexBaseIndex = graph.vertices.size();
         Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Graph::Triangle::Type::cSolidRock, false},
-                    {Types::Graph::Triangle::Type::cSolidRock, false}
-                }}
-            }
-        );
+        tetrahedron.FillGraph(graph);
+
+        for(std::size_t i = 0; i < 4; ++i)
+            tetrahedron.AddTriangle
+            (
+                graph,
+                vertexBaseIndex,
+                i,
+                false
+            );
     }
 
     void TetrahedronGraphGenerator::GenerateInvertedGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
+        const auto vertexBaseIndex = graph.vertices.size();
         Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Graph::Triangle::Type::cSolidRock, true},
-                    {Types::Graph::Triangle::Type::cSolidRock, true}
-                }}
-            }
-        );
+        tetrahedron.FillGraph(graph);
+
+        for(std::size_t i = 0; i < 4; ++i)
+            tetrahedron.AddTriangle
+            (
+                graph,
+                vertexBaseIndex,
+                i,
+                true
+            );
     }
 }

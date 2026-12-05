@@ -21,19 +21,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
-        tetrahedron.FillGraph
-        (
-            graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
+        tetrahedron.FillGraph(graph);
 
         for (std::size_t i = 0; i < 4; ++i)
         {
@@ -49,14 +37,13 @@ namespace MaxDoF::Common::World::Maps::Generators
                 }
             );
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, false});
+            triangle.FillGraph(graph);
 
-            // graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i]);
             pipe.FillGraph
             (
                 graph,
                 {
-                    .begin = 
+                    .begin =
                     {
                         tetrahedronNode.vertexKeys[vk[0]],
                         tetrahedronNode.vertexKeys[vk[1]],

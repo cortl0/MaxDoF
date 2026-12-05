@@ -26,24 +26,15 @@ namespace MaxDoF::Common::Types
             using VertexKeys = std::array<VertexKey, 3>;
             using Vertices = std::array<Vertex, 3>;
 
-            enum class Type : int
-            {
-                cOpenSpace,
-                cSolidRock
-            };
-
             Triangle
             (
-                Triangle::Type type,
                 Triangle::VertexKeys& vertexKeys
             ) :
-                type(type),
                 vertexKeys(vertexKeys)
             {
             }
 
             VertexKeys vertexKeys;
-            Type type;
         };
 
         struct Node
@@ -91,13 +82,11 @@ namespace MaxDoF::Common::Types
 
         inline void AddTriangle
         (
-            Triangle::Type type,
             Triangle::VertexKeys&& vertexKeys
         )
         {
             triangles.emplace_back
             (
-                type,
                 vertexKeys
             );
         }

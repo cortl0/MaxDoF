@@ -65,9 +65,13 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle1.RotateAroundPivot(pBegin, endRotation);
         triangle1.Translate(pEnd + offset);
         auto size = graph.vertices.size();
-        triangle0.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, beginTriangleFlip});
 
-        if(pipeFlip)
+        if(beginTriangleFlip)
+            triangle0.Flip();
+
+        triangle0.FillGraph(graph);
+
+        if(pipeFlip ^ beginTriangleFlip)
         {
             config.begin =
             {
@@ -87,9 +91,13 @@ namespace MaxDoF::Common::World::Maps::Generators
         }
 
         size = graph.vertices.size();
-        triangle1.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, endTriangleFlip});
 
-        if(pipeFlip)
+        if(endTriangleFlip)
+            triangle1.Flip();
+
+        triangle1.FillGraph(graph);
+
+        if(pipeFlip ^ endTriangleFlip)
         {
             config.end =
             {
@@ -110,5 +118,4 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         pipe.FillGraph(graph, config);
     }
-
 }

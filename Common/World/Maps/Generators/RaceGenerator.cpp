@@ -62,14 +62,24 @@ namespace MaxDoF::Common::World::Maps::Generators
 
             triangle.Translate(plan.poses[i].position - plan.poses[0].position);
             triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation * plan.poses[0].orientation.Inversed());
-            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraphVertices(graph);
 
             Meshes::Pipe::Config cfg = config;
             cfg.begin = triangleVertexKeysBegin;
-            cfg.end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1);
+            cfg.end =
+            {
+                graph.vertices.size() - 3,
+                graph.vertices.size() - 2,
+                graph.vertices.size() - 1,
+            };
             pipe.FillGraph(graph, cfg);
 
-            triangleVertexKeysBegin = graph.GetTriangleVertexKeys(graph.triangles.size() - 1);
+            triangleVertexKeysBegin =
+            {
+                graph.vertices.size() - 3,
+                graph.vertices.size() - 2,
+                graph.vertices.size() - 1,
+            };
         }
     }
 
@@ -82,65 +92,73 @@ namespace MaxDoF::Common::World::Maps::Generators
         Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
-
-        const auto& pipeIndex0 = graph.nodes.size();
+        tetrahedron.FillGraph(graph);
+        auto vertexBaseIndex = graph.vertices.size();
 
         for (std::size_t i = 0; i < 4; ++i)
         {
+            const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& tetrahedronNode = graph.nodes[tetrahedronIndex0];
-            triangle.SetVertices(graph, graph.triangles[tetrahedronNode.vertexKeys[i]]);
+            triangle.SetVertices
+            (
+                Types::Graph::Triangle::Vertices
+                {
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[2]]]
+                }
+            );
             triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 0.5f);
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraphVertices(graph);
             pipe.FillGraph(graph,
                 {
-                    .begin = graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i]),
-                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
+                    .begin =
+                    {
+                        tetrahedronNode.vertexKeys[vk[0]],
+                        tetrahedronNode.vertexKeys[vk[1]],
+                        tetrahedronNode.vertexKeys[vk[2]]
+                    },
+                    .end =
+                    {
+                        graph.vertices.size() - 3,
+                        graph.vertices.size() - 2,
+                        graph.vertices.size() - 1,
+                    }
                 }
             );
         }
 
-        auto vertexBegin = graph.GetTriangleVertexKeys(4);
-        auto vertexEnd = graph.GetTriangleVertexKeys(5);
+        auto vertexBegin = vertexBaseIndex + 0;
+        auto vertexEnd = vertexBaseIndex + 3;
         GenerateGraph
         (
             graph,
             {
-                vertexBegin[0],
-                vertexBegin[1],
-                vertexBegin[2],
-                vertexEnd[0],
-                vertexEnd[2],
-                vertexEnd[1]
+                vertexBegin,
+                vertexBegin + 1,
+                vertexBegin + 2,
+                vertexEnd,
+                vertexEnd + 2,
+                vertexEnd + 1
             }
         );
-        vertexBegin = graph.GetTriangleVertexKeys(6);
-        vertexEnd = graph.GetTriangleVertexKeys(7);
+        vertexBegin = vertexBaseIndex + 6;
+        vertexEnd = vertexBaseIndex + 9;
         GenerateGraph
         (
             graph,
             {
-                vertexBegin[0],
-                vertexBegin[1],
-                vertexBegin[2],
-                vertexEnd[0],
-                vertexEnd[2],
-                vertexEnd[1]
+                vertexBegin,
+                vertexBegin + 1,
+                vertexBegin + 2,
+                vertexEnd,
+                vertexEnd + 2,
+                vertexEnd + 1
             }
         );
         return;
-
+/*
         const auto& tetrahedronIndex1 = graph.nodes.size();
         {
             Meshes::Tetrahedron tetrahedron;
@@ -172,5 +190,6 @@ namespace MaxDoF::Common::World::Maps::Generators
                 }
             );
         }
+*/
     }
 }

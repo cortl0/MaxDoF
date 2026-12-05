@@ -15,45 +15,30 @@ namespace MaxDoF::Common::World::Maps::Generators
     void DeathmatchAsteroidGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 10.0f;
-        const auto& triangleBaseIndex = graph.triangles.size();
         const auto& nodeBaseIndex = graph.nodes.size();
         Meshes::Tetrahedron tetrahedron;
         Meshes::Triangle triangle;
         Meshes::Pipe pipe;
-
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
-
+        tetrahedron.FillGraph(graph);
         tetrahedron.GenerateVetrices(offset, cArenaRadius * 3);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
+        tetrahedron.FillGraph(graph);
 
         for (size_t i = 0; i < 4; ++i)
         {
             const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
-            triangle.SetVertices(graph, graph.triangles[triangleBaseIndex + i]);
+            triangle.SetVertices
+            (
+                Types::Graph::Triangle::Vertices
+                {
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[2]]]
+                }
+            );
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraph(graph);
             pipe.FillGraph
             (
                 graph,

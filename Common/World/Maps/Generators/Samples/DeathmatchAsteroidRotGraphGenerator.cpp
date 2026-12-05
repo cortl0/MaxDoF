@@ -15,58 +15,49 @@ namespace MaxDoF::Common::World::Maps::Generators
     void DeathmatchAsteroidRotGraphGenerator::GenerateGraph(Types::Graph& graph, JPH::RVec3 offset)
     {
         const float cArenaRadius = 5.0f;
-        const auto& triangleBaseIndex = graph.triangles.size();
         const auto& nodeBaseIndex = graph.nodes.size();
         Meshes::Tetrahedron tetrahedron;
         Meshes::Triangle triangle;
         Meshes::Pipe pipe;
 
         tetrahedron.GenerateVetrices(offset, cArenaRadius);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
-
+        tetrahedron.FillGraph(graph);
         tetrahedron.GenerateVetrices(offset, cArenaRadius * 10.0);
-        tetrahedron.FillGraph(graph,
-            {
-                .sides
-                {{
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false},
-                    {Types::Graph::Triangle::Type::cOpenSpace, false}
-                }}
-            }
-        );
+        tetrahedron.FillGraph(graph);
 
         for (size_t i = 0; i < 4; ++i)
         {
             const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
-            triangle.SetVertices(graph, graph.triangles[triangleBaseIndex + i]);
+            triangle.SetVertices
+            (
+                Types::Graph::Triangle::Vertices
+                {
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
+                    graph.vertices[tetrahedronNode.vertexKeys[vk[2]]]
+                }
+            );
             auto normal = triangle.CalculateNormal();
             triangle.RotateAroundPivot(triangle.CalculateMiddle(), triangle.CalculateRotationQuat(-normal, -15.0f));
             triangle.Translate(-normal * cArenaRadius * 1.0);
-            triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cOpenSpace, false});
+            triangle.FillGraphVertices(graph);
             pipe.FillGraph
             (
                 graph,
                 {
-                    .begin = 
+                    .begin =
                     {
                         tetrahedronNode.vertexKeys[vk[0]],
                         tetrahedronNode.vertexKeys[vk[1]],
                         tetrahedronNode.vertexKeys[vk[2]]
                     },
-                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
+                    .end =
+                    {
+                        graph.vertices.size() - 3,
+                        graph.vertices.size() - 2,
+                        graph.vertices.size() - 1,
+                    }
                 }
             );
         }
@@ -93,7 +84,6 @@ namespace MaxDoF::Common::World::Maps::Generators
                         tetrahedronNode.vertexKeys[vk[1]],
                         tetrahedronNode.vertexKeys[vk[2]]
                     }
-                    // .end = graph.GetTriangleVertexKeys(tetrahedronNode.vertexKeys[i])
                 }
             );
         }

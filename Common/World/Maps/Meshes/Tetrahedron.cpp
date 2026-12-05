@@ -40,36 +40,34 @@ namespace MaxDoF::Common::World::Maps::Meshes
         };
     }
 
-    void Tetrahedron::FillGraph(Types::Graph& graph, const Config& config) const
+    void Tetrahedron::AddTriangle(Types::Graph& graph, std::size_t vertexBaseIndex, std::size_t numSide, bool flip) const
+    {
+        if(flip)
+            graph.AddTriangle
+            (
+                Types::Graph::Triangle::VertexKeys
+                {
+                    mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
+                    mTrianglesVertexKeys[numSide][2] + vertexBaseIndex,
+                    mTrianglesVertexKeys[numSide][1] + vertexBaseIndex
+                }
+            );
+        else
+            graph.AddTriangle
+            (
+                Types::Graph::Triangle::VertexKeys
+                {
+                    mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
+                    mTrianglesVertexKeys[numSide][1] + vertexBaseIndex,
+                    mTrianglesVertexKeys[numSide][2] + vertexBaseIndex
+                }
+            );
+    }
+
+    void Tetrahedron::FillGraph(Types::Graph& graph) const
     {
         const auto vertexBaseIndex = graph.vertices.size();
         graph.AddVertices(mVertices);
-
-        for(std::size_t i = 0; i < 4; ++i)
-        {
-            if(config.sides[i].flip)
-                graph.AddTriangle
-                (
-                    config.sides[i].type,
-                    Types::Graph::Triangle::VertexKeys
-                    {
-                        mTrianglesVertexKeys[i][0] + vertexBaseIndex,
-                        mTrianglesVertexKeys[i][2] + vertexBaseIndex,
-                        mTrianglesVertexKeys[i][1] + vertexBaseIndex
-                    }
-                );
-            else
-                graph.AddTriangle
-                (
-                    config.sides[i].type,
-                    Types::Graph::Triangle::VertexKeys
-                    {
-                        mTrianglesVertexKeys[i][0] + vertexBaseIndex,
-                        mTrianglesVertexKeys[i][1] + vertexBaseIndex,
-                        mTrianglesVertexKeys[i][2] + vertexBaseIndex
-                    }
-                );
-        }
 
         graph.AddNode
         (

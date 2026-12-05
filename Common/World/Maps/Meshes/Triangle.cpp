@@ -59,10 +59,10 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return JPH::Quat::sRotation(normalized_axis, radians);
     }
 
-    void Triangle::FillGraph(Types::Graph& graph, const Config& config) const
+    void Triangle::FillGraph(Types::Graph& graph) const
     {
         FillGraphVertices(graph);
-        FillGraphTriangle(graph, config);
+        FillGraphTriangle(graph);
     }
 
     void Triangle::FillGraphVertices(Types::Graph& graph) const
@@ -70,31 +70,22 @@ namespace MaxDoF::Common::World::Maps::Meshes
         graph.AddVertices(mVertices);
     }
 
-    void Triangle::FillGraphTriangle(Types::Graph& graph, const Config& config) const
+    void Triangle::FillGraphTriangle(Types::Graph& graph) const
     {
+        graph.AddTriangle
+        (
+            Types::Graph::Triangle::VertexKeys
+            {
+                graph.vertices.size() - 3,
+                graph.vertices.size() - 2,
+                graph.vertices.size() - 1
+            }
+        );
+    }
 
-        if(config.flip)
-            graph.AddTriangle
-            (
-                config.type,
-                Types::Graph::Triangle::VertexKeys
-                {
-                    graph.vertices.size() - 3,
-                    graph.vertices.size() - 1,
-                    graph.vertices.size() - 2
-                }
-            );
-        else
-            graph.AddTriangle
-            (
-                config.type,
-                Types::Graph::Triangle::VertexKeys
-                {
-                    graph.vertices.size() - 3,
-                    graph.vertices.size() - 2,
-                    graph.vertices.size() - 1
-                }
-            );
+    void Triangle::Flip()
+    {
+        std::swap(mVertices[1], mVertices[2]);
     }
 
     void Triangle::GenerateRegularTriangleVertices(float radius)

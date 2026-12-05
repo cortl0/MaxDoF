@@ -132,38 +132,34 @@ namespace MaxDoF::Common::World::Maps::Meshes
         // =========================================================================
         for (const auto& triangle : graph.triangles)
         {
-            // Если грань официально ведет в монолитный камень — строим заглушку!
-            if (triangle.type == Types::Graph::Triangle::Type::cSolidRock)
-            {
-                const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
-                const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];
-                const auto& pos2 = graph.vertices[triangle.vertexKeys[2]];
+            const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
+            const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];
+            const auto& pos2 = graph.vertices[triangle.vertexKeys[2]];
 
-                // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
-                auto edge1 = pos1 - pos0;
-                auto edge2 = pos2 - pos0;
+            // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
+            auto edge1 = pos1 - pos0;
+            auto edge2 = pos2 - pos0;
 
-                float len1 = edge1.Length();
-                // Защита от вырожденного треугольника
-                auto axisU = (len1 > 0.0001f) ? (edge1 / len1) : edge1;
+            float len1 = edge1.Length();
+            // Защита от вырожденного треугольника
+            auto axisU = (len1 > 0.0001f) ? (edge1 / len1) : edge1;
 
-                // Нормаль плоскости и перпендикулярная ось V внутри этой же плоскости
-                auto normal = edge1.Cross(edge2).Normalized();
-                auto axisV = normal.Cross(axisU);
+            // Нормаль плоскости и перпендикулярная ось V внутри этой же плоскости
+            auto normal = edge1.Cross(edge2).Normalized();
+            auto axisV = normal.Cross(axisU);
 
-                // 2. Проецируем вершины на локальные оси в метрах (1.0f = 1 метр)
-                // Вершина 0 — начало координат (0, 0)
-                // Вершина 1 лежит строго на оси U на расстоянии len1
-                // Вершина 2 получает точные координаты (u, v) без искажения углов
-                float u2 = edge2.Dot(axisU);
-                float v2 = edge2.Dot(axisV);
+            // 2. Проецируем вершины на локальные оси в метрах (1.0f = 1 метр)
+            // Вершина 0 — начало координат (0, 0)
+            // Вершина 1 лежит строго на оси U на расстоянии len1
+            // Вершина 2 получает точные координаты (u, v) без искажения углов
+            float u2 = edge2.Dot(axisU);
+            float v2 = edge2.Dot(axisV);
 
-                MeshBuilder::UVVertex p0{ pos0, 0.0f, 0.0f };
-                MeshBuilder::UVVertex p1{ pos1, len1, 0.0f };
-                MeshBuilder::UVVertex p2{ pos2, u2,   v2   };
+            MeshBuilder::UVVertex p0{ pos0, 0.0f, 0.0f };
+            MeshBuilder::UVVertex p1{ pos1, len1, 0.0f };
+            MeshBuilder::UVVertex p2{ pos2, u2,   v2   };
 
-                AddTriangle(meshData, p0, p1, p2);
-            }
+            AddTriangle(meshData, p0, p1, p2);
         }
     }
 }

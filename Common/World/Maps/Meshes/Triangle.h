@@ -15,12 +15,6 @@
         Types::Graph::Triangle::Vertices mVertices;
 
     public:
-        struct Config
-        {
-            Types::Graph::Triangle::Type type{};
-            bool flip{};
-        };
-
         const Types::Graph::Triangle::Vertices& GetVertices() const noexcept { return mVertices; }
         void SetVertices(const Types::Graph::Triangle::Vertices& vertices) noexcept { this->mVertices = vertices; }
         void SetVertices(const Types::Graph&, const Types::Graph::Triangle&);
@@ -29,9 +23,10 @@
         JPH::RVec3 CalculateNormal() const;
         JPH::RVec3 CalculateNormal(const Types::Graph::Triangle::Vertices&) const;
         JPH::Quat CalculateRotationQuat(JPH::RVec3 axis, float degrees);
-        void FillGraph(Types::Graph&, const Config&) const;
+        void FillGraph(Types::Graph&) const;
         void FillGraphVertices(Types::Graph&) const;
-        void FillGraphTriangle(Types::Graph&, const Config&) const;
+        void FillGraphTriangle(Types::Graph&) const;
+        void Flip();
         void GenerateRegularTriangleVertices(float radius);
         void Rotate(const JPH::Quat& rotation);
         void RotateAroundPivot(const JPH::RVec3& pivot, const JPH::Quat& rotation);

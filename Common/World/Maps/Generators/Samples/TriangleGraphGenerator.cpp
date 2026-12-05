@@ -18,8 +18,9 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle.GenerateRegularTriangleVertices(cRadius);
         triangle.Scale(25.0);
         triangle.Translate(offset);
-        triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, true});
+        triangle.Flip();
+        triangle.FillGraph(graph);
         triangle.Translate({0.0, 0.0, -10.0});
-        triangle.FillGraph(graph, {Types::Graph::Triangle::Type::cSolidRock, false});
+        triangle.FillGraph(graph);
     }
 }

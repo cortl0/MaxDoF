@@ -20,7 +20,6 @@ namespace MaxDoF::Common::World::Maps::Meshes
         {
             struct Side
             {
-                Types::Graph::Triangle::Type type{};
                 bool flip{};
             };
 
@@ -45,6 +44,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
         const Vertices& GetVertices() const noexcept { return mVertices; }
         void GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius);
-        void FillGraph(Types::Graph &, const Config&) const;
+        void AddTriangle(Types::Graph &graph, std::size_t vertexBaseIndex, std::size_t numSide, bool flip) const;
+        void FillGraph(Types::Graph &) const;
     };
 }
