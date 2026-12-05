@@ -23,7 +23,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     class MAXDOF_AUDIO_API AcousticWorld
     {
-        IPLint32 cMaxNumRays = 1024;
+        IPLint32 cMaxNumRays = 512;
     public:
         using Vertices = std::vector<IPLVector3>;
         using Triangles = std::vector<IPLTriangle>;
@@ -71,6 +71,10 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;
+
+        IPLEmbreeDevice mIPLEmbreeDevice = nullptr;
+        IPLSceneType mActiveSceneType = IPL_SCENETYPE_DEFAULT;
+
     public:
     // TODO
         IPLScene mIPLScene = nullptr;

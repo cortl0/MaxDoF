@@ -40,21 +40,23 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
         "${FAUST_ISOLATED_INCLUDE}"
     )
 
-    target_link_libraries(${AUDIO_TARGET} PUBLIC
-        SDL2::SDL2
-    )
-
     if(WIN32 OR MINGW)
+        set(STEAMAUDIO_LIB_DIR "${STEAMAUDIO_DIR}/lib/windows-x64")
         find_file(PHONON_LIB
             NAMES phonon.dll phonon.lib libphonon.dll.a
-            PATHS "${STEAMAUDIO_DIR}/lib/windows-x64" "${STEAMAUDIO_DIR}/bin/windows-x64"
+            PATHS "${STEAMAUDIO_LIB_DIR}" "${STEAMAUDIO_DIR}/bin/windows-x64"
             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED
         )
     else()
+        set(STEAMAUDIO_LIB_DIR "${STEAMAUDIO_DIR}/lib/linux-x64")
         find_library(PHONON_LIB
             NAMES phonon libphonon
-            PATHS "${STEAMAUDIO_DIR}/lib/linux-x64"
+            PATHS "${STEAMAUDIO_LIB_DIR}"
             NO_DEFAULT_PATH REQUIRED
+        )
+        set_target_properties(${AUDIO_TARGET} PROPERTIES
+            MAXDOF_BUILD_RPATH "$ORIGIN"
+            MAXDOF_INSTALL_RPATH "$ORIGIN"
         )
     endif()
 
@@ -66,16 +68,25 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
     )
 
     if(WIN32 OR MINGW)
-        find_file(PHONON_DLL
-            NAMES phonon.dll
-            PATHS "${STEAMAUDIO_DIR}/lib/windows-x64" "${STEAMAUDIO_DIR}/bin/windows-x64"
-            NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED
+        file(GLOB STEAMAUDIO_RUNTIME_LIBS
+            "${STEAMAUDIO_LIB_DIR}/phonon.dll"
+            "${STEAMAUDIO_LIB_DIR}/embree*.dll"
+            "${STEAMAUDIO_LIB_DIR}/tbb*.dll"
         )
+    else()
+        file(GLOB STEAMAUDIO_RUNTIME_LIBS
+            "${STEAMAUDIO_LIB_DIR}/libphonon.so*"
+            "${STEAMAUDIO_LIB_DIR}/libembree*.so*"
+            "${STEAMAUDIO_LIB_DIR}/libtbb*.so*"
+        )
+    endif()
+
+    if(STEAMAUDIO_RUNTIME_LIBS)
         add_custom_command(TARGET ${AUDIO_TARGET} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${PHONON_DLL}"
+                ${STEAMAUDIO_RUNTIME_LIBS}
                 "$<TARGET_FILE_DIR:${AUDIO_TARGET}>"
-            COMMENT "Copying phonon.dll to output directory"
+            COMMENT "Copying Steam Audio, Embree and TBB runtime libraries to output directory"
         )
     endif()
 endfunction()

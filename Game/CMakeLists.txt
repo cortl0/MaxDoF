@@ -166,4 +166,8 @@ if(MINGW)
     target_link_options(${PROJECT_NAME} PRIVATE -mconsole)
 else()
     target_link_options(${PROJECT_NAME} PRIVATE -rdynamic)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        MAXDOF_BUILD_RPATH "$ORIGIN"
+        MAXDOF_INSTALL_RPATH "$ORIGIN"
+    )
 endif()

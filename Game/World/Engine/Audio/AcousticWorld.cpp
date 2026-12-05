@@ -18,10 +18,18 @@ namespace MaxDoF::Game::World::Engine::Audio
         ctxSettings.version = STEAMAUDIO_VERSION;
         iplContextCreate(&ctxSettings, &mIPLContext);
 
+        // Инициализируем Embree (с автоматическим откатом на DEFAULT, если что-то пойдет не так)
+        IPLEmbreeDeviceSettings embreeSettings{};
+        if (iplEmbreeDeviceCreate(mIPLContext, &embreeSettings, &mIPLEmbreeDevice) == IPL_STATUS_SUCCESS)
+        {
+            mActiveSceneType = IPL_SCENETYPE_EMBREE;
+        }
+
         audioSettings = IPLAudioSettings{cAudioSampleRate, cAudioFrameSize};
         LoadSofaFile(sofaPath);
         IPLSceneSettings sceneSettings{};
-        sceneSettings.type = IPL_SCENETYPE_DEFAULT;
+        sceneSettings.type = mActiveSceneType;
+        sceneSettings.embreeDevice = mIPLEmbreeDevice;
         iplSceneCreate(mIPLContext, &sceneSettings, &mIPLScene);
 
         IPLSimulationSettings simSettings{};
@@ -31,7 +39,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         );
         simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
         // simSettings.reflectionType = IPL_REFLECTIONEFFECTTYPE_HYBRID;
-        simSettings.sceneType = IPL_SCENETYPE_DEFAULT;
+        simSettings.sceneType = mActiveSceneType;
         simSettings.maxNumOcclusionSamples = 16;
         simSettings.maxNumRays = cMaxNumRays;
         simSettings.numDiffuseSamples = 32;
@@ -50,6 +58,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         ReleaseAllMeshes();
         if (mIPLSimulator) iplSimulatorRelease(&mIPLSimulator);
         if (mIPLScene) iplSceneRelease(&mIPLScene);
+        if (mIPLEmbreeDevice) iplEmbreeDeviceRelease(&mIPLEmbreeDevice);
         if (mIPLHRTF) iplHRTFRelease(&mIPLHRTF);
         if (mIPLContext) iplContextRelease(&mIPLContext);
     }
@@ -63,7 +72,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         // 1. Создаем отдельную локальную сцену для этого объекта
         IPLSceneSettings subSceneSettings{};
-        subSceneSettings.type = IPL_SCENETYPE_DEFAULT;
+        subSceneSettings.type = mActiveSceneType;
+        subSceneSettings.embreeDevice = mIPLEmbreeDevice;
         iplSceneCreate(mIPLContext, &subSceneSettings, &dyn.subScene);
 
         // 2. Кладем меш в локальную сцену
@@ -244,7 +254,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         IPLSimulationSharedInputs sharedInputs{};
         sharedInputs.listener = listener;
         sharedInputs.numRays = cMaxNumRays;
-        sharedInputs.numBounces = 32;
+        sharedInputs.numBounces = 6;
         sharedInputs.duration = cMaxReflectionDuration;
         sharedInputs.order = cAmbisonicsOrder;
         sharedInputs.irradianceMinDistance = 0.0f;

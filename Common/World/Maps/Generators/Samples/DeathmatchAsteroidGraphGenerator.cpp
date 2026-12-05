@@ -38,7 +38,7 @@ namespace MaxDoF::Common::World::Maps::Generators
                 }
             );
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
-            triangle.FillGraph(graph);
+            triangle.FillGraphVertices(graph);
             pipe.FillGraph
             (
                 graph,
@@ -49,7 +49,12 @@ namespace MaxDoF::Common::World::Maps::Generators
                         tetrahedronNode.vertexKeys[vk[1]],
                         tetrahedronNode.vertexKeys[vk[2]]
                     },
-                    .end = graph.GetTriangleVertexKeys(graph.triangles.size() - 1)
+                    .end =
+                    {
+                        graph.vertices.size() - 3,
+                        graph.vertices.size() - 2,
+                        graph.vertices.size() - 1,
+                    }
                 }
             );
         }
