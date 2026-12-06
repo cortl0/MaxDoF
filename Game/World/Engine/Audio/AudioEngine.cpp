@@ -142,8 +142,10 @@ namespace MaxDoF::Game::World::Engine::Audio
             if (mSDL_AudioDeviceID != 0)
                 SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
 
+#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
             if (sound != Sounds::cLaunch)
                 mWakeSimulation = true;
+#endif
 
             resultId = chosen->id;
         }
@@ -156,6 +158,21 @@ namespace MaxDoF::Game::World::Engine::Audio
         return resultId;
     }
 
+    float CalculateDurationByDistance(float baseDuration, float distSq)
+    {
+        const float dist = std::max(1.0f, std::sqrt(distSq));
+        constexpr float cMaxAudibleDist = 250.0f; // sqrt(cMaxAudibleDistSq)
+
+        // Логарифмическая шкала восприятия громкости (в децибелах):
+        // На 1 м -> 1.0 (100% длительности)
+        // На 250 м -> 0.0 (порог отсечения)
+        float ratio = 1.0f - (std::log(dist) / std::log(cMaxAudibleDist));
+        ratio = std::clamp(ratio, 0.0f, 1.0f);
+
+        // Оставляем минимум cMaxReflectionDuration (0.35 с), чтобы эхо успело долететь и затухнуть
+        return std::max(cMaxReflectionDuration, baseDuration * ratio);
+    }
+
     void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
     {
         IPLVector3 relPos{
@@ -164,17 +181,21 @@ namespace MaxDoF::Game::World::Engine::Audio
             static_cast<float>(worldPos.z - mListenerWorldPos.z)
         };
 
+        const float distSq = relPos.x * relPos.x + relPos.y * relPos.y + relPos.z * relPos.z;
+        if (distSq > cMaxAudibleDistSq)
+            return;
+
         SourceId id = cInvalidSourceId;
         switch (sound)
         {
             case Sounds::cBarrel:
-                id = PlayOneShot(sound, relPos, 1.0f, {{"gain", 1.0f}, {"gate", 1.0f}});
+                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(1.0f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
                 break;
             case Sounds::cExplosion:
-                id = PlayOneShot(sound, relPos, 2.5f, {{"gain", 1.0f}, {"gate", 1.0f}});
+                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(2.5f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
                 break;
             case Sounds::cLaunch:
-                id = PlayOneShot(sound, relPos, 0.5f, {{"pitch", 3860.0f}, {"gain", 0.25f}, {"gate", 1.0f}});
+                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(0.5f, distSq), {{"pitch", 3860.0f}, {"gain", 0.25f}, {"gate", 1.0f}});
                 break;
             default:
                 return;
