@@ -43,7 +43,7 @@ namespace MaxDoF::Common::World::Maps::Generators
                 .pipeDiameter      = cPipeDiameter,
                 .maxTurnDeg        = 15.0f,
                 .maxTwistPerSegDeg = 15.0f,
-                .minBendRadius     = cPipeDiameter * 4.0
+                .minBendRadius     = cPipeDiameter * 10.0
             }
         );
 

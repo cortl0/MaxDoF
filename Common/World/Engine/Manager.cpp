@@ -90,11 +90,12 @@ namespace MaxDoF::Common::World::Engine
 
         if (!staticAudioMeshIds.empty())
         {
+            std::lock_guard<std::mutex> simLock(mAudioEngine.GetSimulatorMutex());
             IPLMatrix4x4 t = mAudioEngine.GetAcousticWorld().MakeIPLTransform(
                 static_cast<float>(-shipPosition.GetX()),
                 static_cast<float>(-shipPosition.GetY()),
                 static_cast<float>(-shipPosition.GetZ()),
-                0.0f ,0.0f, 0.0f, 1.0f,
+                0.0f, 0.0f, 0.0f, 1.0f,
                 1.0f, 1.0f, 1.0f
             );
 
@@ -259,8 +260,10 @@ namespace MaxDoF::Common::World::Engine
             1.0f, 1.0f, 1.0f
         );
 
+        std::lock_guard<std::mutex> simLock(mAudioEngine.GetSimulatorMutex());
         int meshId = mAudioEngine.GetAcousticWorld().AddDynamicMesh(wallVerts, wallTris, Game::World::Engine::Audio::AcousticMaterials::cIdealDiffuse, t);
         staticAudioMeshIds.push_back(meshId);
+        mAudioEngine.mSimulatorDirty = true;
     }
 
     void Manager::CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds soundId)
@@ -321,6 +324,9 @@ namespace MaxDoF::Common::World::Engine
             return;
         }
 
+        if (sourceId == Game::World::Engine::Audio::cInvalidSourceId)
+            return;
+
         mOneShotAudios.push_back(OneShotAudio{
             .id = sourceId,
             .worldPosition = position,
@@ -359,7 +365,7 @@ namespace MaxDoF::Common::World::Engine
     {
 #ifdef MAXDOF_CLIENT_BUILD
         for( const auto &oneShot : mOneShotAudios )
-            mAudioEngine.SetSourceActive(oneShot.id, false);
+            mAudioEngine.SetSourceActive( oneShot.id, false );
         mOneShotAudios.clear();
 
         if( mEngineSourceId != Game::World::Engine::Audio::cInvalidSourceId )
@@ -368,9 +374,12 @@ namespace MaxDoF::Common::World::Engine
             mEngineSourceActive = false;
         }
 
-        mAudioEngine.GetAcousticWorld().ReleaseAllMeshes();
-        staticAudioMeshIds.clear();
-        mAudioEngine.mSimulatorDirty = true;
+        {
+            std::lock_guard<std::mutex> simLock( mAudioEngine.GetSimulatorMutex() );
+            mAudioEngine.GetAcousticWorld().ReleaseAllMeshes();
+            staticAudioMeshIds.clear();
+            mAudioEngine.mSimulatorDirty = true;
+        }
 #endif
 
         // Копируем ID тел и удаляем все сущности (физику + ноды Ogre)

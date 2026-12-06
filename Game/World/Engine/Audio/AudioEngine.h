@@ -6,7 +6,13 @@
 #pragma once
 
 #include <memory>
+#include <mutex>
 #include <unordered_map>
+
+#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
+#include <atomic>
+#include <thread>
+#endif
 
 #include <SDL.h>
 
@@ -42,6 +48,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void ClearAllSources();
         void DestroySource(SourceId id);
         AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
+        std::mutex& GetSimulatorMutex() noexcept { return mSimulatorMutex; }
         void PrewarmPools();
         SourceId PlayOneShot(Engine::Audio::Sounds sound, IPLVector3 pos, float duration);
         void SetSourcePosition(SourceId id, IPLVector3 pos);
@@ -59,6 +66,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         void RenderAudio(float* interleavedOut);
         static void SdlCallback(void* userdata, Uint8* stream, int len);
+        void SetSourceActiveUnlocked(SourceId id, bool active);
 
         struct FifoBuffer
         {
@@ -88,5 +96,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::vector<float> ambisonicsStereoMem;
         float* ambisonicsStereoPtrs[2]{nullptr, nullptr};
         IPLAudioBuffer ambisonicsStereoBuf{};
+
+        std::mutex mSimulatorMutex;
+        IPLCoordinateSpace3 mLatestListener{};
+#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
+        void SimulationWorker();
+        std::thread mSimThread;
+        std::atomic<bool> mSimThreadRunning{false};
+#endif
+        void StepSimulation(const IPLCoordinateSpace3& listener);
     };
 }

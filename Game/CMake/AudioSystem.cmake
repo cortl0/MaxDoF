@@ -30,6 +30,11 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
 
     target_compile_definitions(${AUDIO_TARGET} PRIVATE MAXDOF_AUDIO_EXPORTS)
 
+    option(MAXDOF_AUDIO_ASYNC "Run Steam Audio simulation in a background thread" ON)
+    if(MAXDOF_AUDIO_ASYNC)
+        target_compile_definitions(${AUDIO_TARGET} PUBLIC MAXDOF_AUDIO_ASYNC_SIMULATION)
+    endif()
+
     target_include_directories(${AUDIO_TARGET} PUBLIC
         "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio"
         "${STEAMAUDIO_DIR}/include"
