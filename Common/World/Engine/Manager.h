@@ -9,9 +9,7 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include "Game/World/Engine/Graphics.h"
-#include "Game/World/Engine/Audio/AcousticWorld.h"
-#include "Game/World/Engine/Audio/AudioEngine.h"
-#include "Game/World/Engine/Audio/Sounds.h"
+#include "Game/World/Engine/Audio/AudioSystem.h"
 #endif
 
 #include "Common/World/Engine/Physics.h"
@@ -23,31 +21,15 @@ namespace MaxDoF::Common::World::Engine
 {
     class Manager
     {
-#ifdef MAXDOF_CLIENT_BUILD
-        struct OneShotAudio
-        {
-            Game::World::Engine::Audio::SourceId id = Game::World::Engine::Audio::cInvalidSourceId;
-            JPH::RVec3 worldPosition = JPH::RVec3::sZero();
-            float remainingTime = 0.0f;
-        };
-        std::vector<OneShotAudio> mOneShotAudios;
-#endif
-
         World::Engine::Entites mEntities;
         Physics mPhysics;
 
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Engine::Graphics mGraphics;
-        
-        Game::World::Engine::Audio::AudioEngine mAudioEngine;
-        std::vector<int> staticAudioMeshIds;
-        Game::World::Engine::Audio::SourceId ambientSource{Game::World::Engine::Audio::cInvalidSourceId};
-        Game::World::Engine::Audio::SourceId shipTorqueAudioSource0{Game::World::Engine::Audio::cInvalidSourceId};
-        Game::World::Engine::Audio::SourceId shipTorqueAudioSource1{Game::World::Engine::Audio::cInvalidSourceId};
-        Game::World::Engine::Audio::SourceId mEngineSourceId{Game::World::Engine::Audio::cInvalidSourceId};
-        bool mEngineSourceActive{};
+        Game::World::Engine::Audio::AudioSystem mAudioSystem;
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
+
     public:
         Manager();
         ~Manager();
@@ -70,9 +52,6 @@ namespace MaxDoF::Common::World::Engine
         void destroyEntity(JPH::uint32 bodyIndex);
         bool PhysicsHavePlace();
         void resetWorld();
-#ifdef MAXDOF_CLIENT_BUILD
-        void SetEngineThrust(float thrust, bool engage = true);
-#endif
         void update(float timeSinceLast, const JPH::BodyID& shipBodyId);
         JPH::BodyInterface* getBodyInterface() noexcept { return mPhysics.getBodyInterface(); }
         Types::Entity& createCube(

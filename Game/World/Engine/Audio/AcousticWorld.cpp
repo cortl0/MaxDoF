@@ -45,7 +45,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         simSettings.numDiffuseSamples = 32;
         simSettings.maxDuration = cMaxReflectionDuration;
         simSettings.maxOrder = cAmbisonicsOrder;
-        simSettings.maxNumSources = 64;
+        simSettings.maxNumSources = 96;
         simSettings.numThreads = 4;
         simSettings.samplingRate = cAudioSampleRate;
         simSettings.frameSize = cAudioFrameSize;
@@ -238,6 +238,25 @@ namespace MaxDoF::Game::World::Engine::Audio
                 iplSceneRelease(&dyn.subScene);
         }
         mDynamicMeshes.clear();
+
+        // Пересоздаем mIPLScene, чтобы изменился указатель IPLScene,
+        // иначе iplSimulatorSetScene внутри Steam Audio игнорирует повторную привязку той же сцены!
+        if (mIPLScene)
+        {
+            iplSceneRelease(&mIPLScene);
+            mIPLScene = nullptr;
+        }
+
+        if (mIPLContext)
+        {
+            IPLSceneSettings sceneSettings{};
+            sceneSettings.type = mActiveSceneType;
+            sceneSettings.embreeDevice = mIPLEmbreeDevice;
+            iplSceneCreate(mIPLContext, &sceneSettings, &mIPLScene);
+
+            if (mIPLSimulator)
+                iplSimulatorSetScene(mIPLSimulator, mIPLScene);
+        }
     }
 
     void AcousticWorld::RunDirectSimulation(const IPLCoordinateSpace3& listener, bool needCommit)
@@ -247,8 +266,11 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         if(needCommit)
         {
-            if(mIPLSimulator)
+            if (mIPLSimulator)
+            {
+                iplSimulatorSetScene(mIPLSimulator, mIPLScene);
                 iplSimulatorCommit(mIPLSimulator);
+            }
         }
 
         IPLSimulationSharedInputs sharedInputs{};

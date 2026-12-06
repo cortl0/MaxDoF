@@ -103,11 +103,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         state.active = isActive;
         state.params = m_cachedParams;
         state.numParams = numCachedParams;
+        state.generation = mGeneration;
 
         if (isActive)
         {
             auto flags = CalculateFlags(mReflectionsEnabled);
-
             IPLSimulationOutputs outputs{};
             iplSourceGetOutputs(mIPLSource, flags, &outputs);
             state.directParams = outputs.direct;
@@ -126,6 +126,10 @@ namespace MaxDoF::Game::World::Engine::Audio
             float dy = position.y - listener.origin.y;
             float dz = position.z - listener.origin.z;
             float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+
+            if (state.directParams.distanceAttenuation <= 0.0f)
+                 state.directParams.distanceAttenuation = 1.0f / std::max(1.0f, dist);
+
 
             // Если дистанция почти нулевая, оставляем безопасный вектор направления, чтобы не делить на 0
             if (dist > 1e-4f)
@@ -205,6 +209,25 @@ namespace MaxDoF::Game::World::Engine::Audio
                 mMapUI->setParamValue(mMapUI->getParamAddress(p.paramIndex), p.value);
         }
 
+        if (state.generation != mLastRenderedGen)
+        {
+            mDsp->instanceClear();
+            for (int i = 0; i < state.numParams; ++i)
+            {
+                std::string addr = mMapUI->getParamAddress(i);
+                if (addr.size() >= 4 && addr.compare(addr.size() - 4, 4, "gate") == 0)
+                {
+                    float targetGate = mMapUI->getParamValue(addr);
+                    mMapUI->setParamValue(addr, 0.0f);
+                    float dummySample = 0.0f;
+                    float* dummyPtr = &dummySample;
+                    mDsp->compute(1, nullptr, &dummyPtr);
+                    mMapUI->setParamValue(addr, targetGate);
+                }
+            }
+            mLastRenderedGen = state.generation;
+        }
+
         // Синтез Faust
         mDsp->compute(cAudioFrameSize, nullptr, &inPtr);
 
@@ -261,8 +284,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void SoundSource::ResetForReuse()
     {
-        if (mDsp)
-            mDsp->instanceClear();
+        ++mGeneration;
         if (mIPLDirectEffect)
             iplDirectEffectReset(mIPLDirectEffect);
         if (mIPLReflectionEffect)
@@ -277,8 +299,6 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         if (active)
         {
-            if (mDsp)
-                mDsp->instanceClear();
             if (mIPLSource && mIPLSimulator && !mAddedToSimulator)
             {
                 iplSourceAdd(mIPLSource, mIPLSimulator);

@@ -68,97 +68,130 @@ namespace MaxDoF::Game::World::Engine::Audio
             iplAmbisonicsBinauralEffectRelease(&mAmbisonicsBinaural);
     }
 
-    void AudioEngine::ClearAllSources()
+    void AudioEngine::AddWorldMesh(const AcousticWorld::Vertices& verts, const AcousticWorld::Triangles& tris)
     {
+        IPLMatrix4x4 t = mAcousticWorld.MakeIPLTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         std::lock_guard<std::mutex> simLock(mSimulatorMutex);
-
-        if (mSDL_AudioDeviceID != 0)
-            SDL_LockAudioDevice(mSDL_AudioDeviceID);
-
-        mSources.clear();
-
-        if (mSDL_AudioDeviceID != 0)
-            SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
-        
-        mSimulatorDirty = true;
+        int meshId = mAcousticWorld.AddDynamicMesh(verts, tris, AcousticMaterials::cIdealDiffuse, t);
+        mWorldMeshIds.push_back(meshId);
     }
 
-    void AudioEngine::DestroySource(SourceId id)
+    void AudioEngine::InitPlayerEngine()
     {
-        std::lock_guard<std::mutex> simLock(mSimulatorMutex);
-
-        if (id == cInvalidSourceId)
-            return;
-
-        auto it = mSources.find(id);
-        if (it == mSources.end())
-            return;
-
-        if (mSDL_AudioDeviceID != 0)
-            SDL_LockAudioDevice(mSDL_AudioDeviceID);
-
-        mSources.erase(it);
-
-        if (mSDL_AudioDeviceID != 0)
-            SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
-
-        mSimulatorDirty = true;
+        mPlayerEngineId = SpawnSound(Sounds::cEngine, {0.0f, 0.0f, 2.0f});
+        SetSourceParam(mPlayerEngineId, "gain", 0.1f);
+        SetSourceParam(mPlayerEngineId, "thrust", 1.0f);
+        SetSourceParam(mPlayerEngineId, "engage", 0.0f);
+        mPlayerEngineActive = false;
     }
 
-    SourceId AudioEngine::PlayOneShot(Sounds sound, IPLVector3 pos, float duration)
+    SourceId AudioEngine::PlayOneShot
+    (
+        Sounds sound,
+        IPLVector3 pos,
+        float duration,
+        std::initializer_list<std::pair<const char*, float>> params)
     {
-        std::lock_guard<std::mutex> simLock(mSimulatorMutex);
-
-        // 1. Отсечение по дистанции (слушатель в локальных координатах всегда в {0,0,0})
-        float distSq = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
-        if (distSq > cMaxAudibleDistSq)
-            return cInvalidSourceId;
-
-        PoolSlot* chosen = nullptr;
-        float minTimeLeft = std::numeric_limits<float>::max();
-
-        // 2. Ищем свободный слот этого типа, либо слот с минимальным остатком времени (самый старый)
-        for (auto& slot : mOneShotPool)
+        SourceId resultId = cInvalidSourceId;
         {
-            if (slot.type != sound)
-                continue;
+            std::lock_guard<std::mutex> simLock(mSimulatorMutex);
 
-            if (slot.timeLeft <= 0.0f)
+            float distSq = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
+            if (distSq > cMaxAudibleDistSq)
+                return cInvalidSourceId;
+
+            PoolSlot* chosen = nullptr;
+            float minTimeLeft = std::numeric_limits<float>::max();
+
+            for (auto& slot : mOneShotPool)
             {
-                chosen = &slot;
-                break;
+                if (slot.type != sound)
+                    continue;
+
+                if (slot.timeLeft <= 0.0f)
+                {
+                    chosen = &slot;
+                    break;
+                }
+                if (slot.timeLeft < minTimeLeft)
+                {
+                    minTimeLeft = slot.timeLeft;
+                    chosen = &slot;
+                }
             }
-            if (slot.timeLeft < minTimeLeft)
-            {
-                minTimeLeft = slot.timeLeft;
-                chosen = &slot;
-            }
-        }
 
-        if (!chosen)
-            return cInvalidSourceId;
+            if (!chosen)
+                return cInvalidSourceId;
 
-        auto it = mSources.find(chosen->id);
-        if (it == mSources.end())
-            return cInvalidSourceId;
+            auto it = mSources.find(chosen->id);
+            if (it == mSources.end())
+                return cInvalidSourceId;
 
-        // Блокируем аудиопоток только на микросекунды сброса DSP (без аллокаций и без iplSimulatorCommit!)
-        if (mSDL_AudioDeviceID != 0)
-            SDL_LockAudioDevice(mSDL_AudioDeviceID);
+            if (mSDL_AudioDeviceID != 0)
+                SDL_LockAudioDevice(mSDL_AudioDeviceID);
 
-        it->second->SetActive(false);
-        it->second->ResetForReuse();
-        it->second->SetPosition(pos);
-        it->second->SetActive(true);
-        chosen->timeLeft = duration;
-
-        if (mSDL_AudioDeviceID != 0)
-        {
+            it->second->SetActive(false);
+            it->second->ResetForReuse();
+            for (const auto& [paramName, paramVal] : params)
+                it->second->SetParam(paramName, paramVal);
+            it->second->SetPosition(pos);
+            it->second->SetActive(true);
+            chosen->timeLeft = duration;
             mSimulatorDirty = true;
-            SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
+
+            if (mSDL_AudioDeviceID != 0)
+                SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
+
+            if (sound != Sounds::cLaunch)
+                mWakeSimulation = true;
+
+            resultId = chosen->id;
         }
 
-        return chosen->id;
+#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
+        if (resultId != cInvalidSourceId && sound != Sounds::cLaunch)
+            mSimCv.notify_one();
+#endif
+
+        return resultId;
+    }
+
+    void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
+    {
+        IPLVector3 relPos{
+            static_cast<float>(worldPos.x - mListenerWorldPos.x),
+            static_cast<float>(worldPos.y - mListenerWorldPos.y),
+            static_cast<float>(worldPos.z - mListenerWorldPos.z)
+        };
+
+        SourceId id = cInvalidSourceId;
+        switch (sound)
+        {
+            case Sounds::cBarrel:
+                id = PlayOneShot(sound, relPos, 1.0f, {{"gain", 1.0f}, {"gate", 1.0f}});
+                break;
+            case Sounds::cExplosion:
+                id = PlayOneShot(sound, relPos, 2.5f, {{"gain", 1.0f}, {"gate", 1.0f}});
+                break;
+            case Sounds::cLaunch:
+                id = PlayOneShot(sound, relPos, 0.5f, {{"pitch", 3860.0f}, {"gain", 0.25f}, {"gate", 1.0f}});
+                break;
+            default:
+                return;
+        }
+
+        if (id != cInvalidSourceId)
+        {
+            std::lock_guard<std::mutex> simLock(mSimulatorMutex);
+            for (auto& slot : mOneShotPool)
+            {
+                if (slot.id == id)
+                {
+                    slot.worldPos = worldPos;
+                    break;
+                }
+            }
+        }
     }
 
     void AudioEngine::PrewarmPools()
@@ -185,10 +218,10 @@ namespace MaxDoF::Game::World::Engine::Audio
             }
         };
 
-        allocBatch(Sounds::cLaunch,    32, false); // 32 выстрела БЕЗ трассировки отражений
-        allocBatch(Sounds::cExplosion, 16, true);  // 16 взрывов С отражениями
-        allocBatch(Sounds::cBarrel,    12, true);  // 12 столкновений С отражениями
-        mSimulatorDirty = true; // Один коммит при старте игры!
+        allocBatch(Sounds::cLaunch,    32, false); // Количество выстрелов БЕЗ трассировки отражений
+        allocBatch(Sounds::cExplosion, 8, true);  // Количество взрывов С отражениями
+        allocBatch(Sounds::cBarrel,    6, true);  // Количество столкновений С отражениями
+        mSimulatorDirty = true;
     }
 
     void AudioEngine::RenderAudio(float* interleavedOut)
@@ -232,6 +265,44 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (ms > 5.0)
             std::cout << "[SLOW RenderAudio] " << ms << " ms, sources=" << mSources.size() << "\n";
 #endif
+    }
+
+    void AudioEngine::ResetWorldState()
+    {
+        std::lock_guard<std::mutex> simLock(mSimulatorMutex);
+        for (auto& slot : mOneShotPool)
+        {
+            slot.timeLeft = 0.0f;
+            SetSourceActiveUnlocked(slot.id, false);
+        }
+        if (mPlayerEngineId != cInvalidSourceId)
+        {
+            SetSourceParam(mPlayerEngineId, "engage", 0.0f);
+            mPlayerEngineActive = false;
+        }
+        mAcousticWorld.ReleaseAllMeshes();
+        mWorldMeshIds.clear();
+        mSimulatorDirty = true;
+    }
+
+    void AudioEngine::SetPlayerEngineState(IPLVector3 offsetPos, float thrustPower, bool active)
+    {
+        if (mPlayerEngineId == cInvalidSourceId)
+            return;
+
+        if (active)
+        {
+            SetSourcePosition(mPlayerEngineId, offsetPos);
+            SetSourceParam(mPlayerEngineId, "thrust", thrustPower);
+            SetSourceParam(mPlayerEngineId, "engage", 1.0f);
+            mPlayerEngineActive = true;
+        }
+        else
+        {
+            SetSourcePosition(mPlayerEngineId, {0.0f, 0.0f, 0.0f});
+            SetSourceParam(mPlayerEngineId, "engage", 0.0f);
+            mPlayerEngineActive = false;
+        }
     }
 
     void AudioEngine::SdlCallback(void* userdata, Uint8* stream, int len)
@@ -301,7 +372,10 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void AudioEngine::SetSourcePosition(SourceId id, IPLVector3 pos)
     {
-        std::lock_guard<std::mutex> simLock(mSimulatorMutex);
+        std::unique_lock<std::mutex> simLock(mSimulatorMutex, std::try_to_lock);
+        if (!simLock.owns_lock())
+            return;
+
         auto it = mSources.find(id);
         if (it != mSources.end())
             it->second->SetPosition(pos);
@@ -384,7 +458,12 @@ namespace MaxDoF::Game::World::Engine::Audio
 #ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
         mSimThreadRunning = false;
         if (mSimThread.joinable())
+        {
+            mSimThreadRunning = false;
+            mSimCv.notify_all();
+            if (mSimThread.joinable())
             mSimThread.join();
+        }
 #endif
 
         if (mSDL_AudioDeviceID != 0)
@@ -401,14 +480,17 @@ namespace MaxDoF::Game::World::Engine::Audio
         {
             IPLCoordinateSpace3 listenerCopy{};
             {
-                std::lock_guard<std::mutex> lock(mSimulatorMutex);
+                std::unique_lock<std::mutex> lock(mSimulatorMutex);
+                mSimCv.wait_for(lock, std::chrono::milliseconds(30), [this]() {
+                    return mWakeSimulation || !mSimThreadRunning.load(std::memory_order_acquire);
+                });
+                mWakeSimulation = false;
+
+                if (!mSimThreadRunning.load(std::memory_order_acquire))
+                    break;
                 listenerCopy = mLatestListener;
             }
-
             StepSimulation(listenerCopy);
-
-            // Обновляем акустику ~33 раза в секунду (30 мс) — плавно для слуха и не грузит CPU
-            std::this_thread::sleep_for(std::chrono::milliseconds(30));
         }
     }
 #endif
@@ -465,5 +547,46 @@ namespace MaxDoF::Game::World::Engine::Audio
 #ifndef MAXDOF_AUDIO_ASYNC_SIMULATION
         StepSimulation(listener);
 #endif
+    }
+
+    void AudioEngine::UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, IPLVector3 ahead, IPLVector3 up)
+    {
+        mListenerWorldPos = listenerWorldPos;
+
+        {
+            std::unique_lock<std::mutex> simLock(mSimulatorMutex, std::try_to_lock);
+            if (simLock.owns_lock())
+            {
+                if (!mWorldMeshIds.empty())
+                {
+                    IPLMatrix4x4 t = mAcousticWorld.MakeIPLTransform(
+                        static_cast<float>(-listenerWorldPos.x),
+                        static_cast<float>(-listenerWorldPos.y),
+                        static_cast<float>(-listenerWorldPos.z),
+                        0.0f, 0.0f, 0.0f, 1.0f
+                    );
+                    for (int id : mWorldMeshIds)
+                        mAcousticWorld.UpdateDynamicMeshTransform(id, t);
+                }
+
+                for (const auto& slot : mOneShotPool)
+                {
+                    if (slot.timeLeft > 0.0f)
+                    {
+                        auto it = mSources.find(slot.id);
+                        if (it != mSources.end())
+                        {
+                            it->second->SetPosition({
+                                static_cast<float>(slot.worldPos.x - listenerWorldPos.x),
+                                static_cast<float>(slot.worldPos.y - listenerWorldPos.y),
+                                static_cast<float>(slot.worldPos.z - listenerWorldPos.z)
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        Update(dt, {0.0f, 0.0f, 0.0f}, ahead, up);
     }
 }

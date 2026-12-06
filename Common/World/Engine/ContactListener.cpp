@@ -11,11 +11,6 @@
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Physics/Collision/ContactListener.h>
 
-#ifdef MAXDOF_CLIENT_BUILD
-#include "Game/Core/Utils/Converters.h"
-#include "ContactListener.h"
-#endif
-
 namespace MaxDoF::Common::World::Engine
 {
     void MyContactListener::OnContactAdded(const JPH::Body &inBody1, const JPH::Body &inBody2, const JPH::ContactManifold &inManifold, JPH::ContactSettings &ioSettings)

@@ -37,7 +37,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     constexpr int cAmbisonicsOrder = 1;
     constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1);
-    constexpr float cMaxReflectionDuration = 0.5f;
+    constexpr float cMaxReflectionDuration = 0.35f;
     constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
 
     struct DspParamEntry
@@ -50,6 +50,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     struct SourceRenderState
     {
+        uint32_t generation = 0;
         IPLDirectEffectParams directParams{};
         IPLReflectionEffectParams reflectionParams{};
         IPLVector3 direction{0.0f, 0.0f, -1.0f};

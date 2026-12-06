@@ -56,6 +56,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         bool hasSmoothedInit = false;
         std::unique_ptr<dsp> mDsp;
         std::unique_ptr<MapUI> mMapUI;
+        uint32_t mGeneration = 0;
+        uint32_t mLastRenderedGen = 0;
 
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;

@@ -36,6 +36,7 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
     endif()
 
     target_include_directories(${AUDIO_TARGET} PUBLIC
+        "${CMAKE_SOURCE_DIR}"
         "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio"
         "${STEAMAUDIO_DIR}/include"
     )

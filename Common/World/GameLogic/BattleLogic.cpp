@@ -29,8 +29,14 @@ namespace MaxDoF::Common::World::GameLogic
     {
         if(static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cBullet)
         {
-            auto position = mWorldManager.getBodyInterface()->GetPosition(bodyId);
-            mWorldManager.CreateSound(position, Game::World::Engine::Audio::Sounds::cExplosion);
+            // Берем точку контакта и слегка (на 0.25 м) сдвигаем обратно по траектории пули,
+            // чтобы источник гарантированно был перед стеной, а не внутри полигона!
+            JPH::Vec3 vel = mWorldManager.getBodyInterface()->GetLinearVelocity(bodyId);
+            JPH::RVec3 safePos = contactPoint;
+            if (vel.LengthSq() > 1e-4f)
+                safePos -= JPH::RVec3(vel.Normalized() * 0.25f);
+
+            mWorldManager.CreateSound(safePos, Game::World::Engine::Audio::Sounds::cExplosion);
             return;
         }
 
@@ -63,19 +69,37 @@ namespace MaxDoF::Common::World::GameLogic
 
     void BattleLogic::Update()
     {
+        std::vector<JPH::uint32> explodedBullets;
+
         for(auto& contact : mMyContactListener.FlushContacts())
         {
             auto index1 = contact.body1.GetIndex();
             auto index2 = contact.body2.GetIndex();
 
-            std::pair<bool, bool> needDestroy = NeedDestroy(
-                static_cast<Types::Entity::Type>(contact.userData1),
-                static_cast<Types::Entity::Type>(contact.userData2)
-            );
+            auto type1 = static_cast<Types::Entity::Type>(contact.userData1);
+            auto type2 = static_cast<Types::Entity::Type>(contact.userData2);
+
+            std::pair<bool, bool> needDestroy = NeedDestroy(type1, type2);
 
 #ifdef MAXDOF_CLIENT_BUILD
-            CreateSound(contact.userData1, contact.contactPoint, contact.body1);
-            CreateSound(contact.userData2, contact.contactPoint, contact.body2);
+            bool bullet1AlreadyExploded = (type1 == Types::Entity::Type::cBullet) &&
+                (std::find(explodedBullets.begin(), explodedBullets.end(), index1) != explodedBullets.end());
+            bool bullet2AlreadyExploded = (type2 == Types::Entity::Type::cBullet) &&
+                (std::find(explodedBullets.begin(), explodedBullets.end(), index2) != explodedBullets.end());
+
+            if (!bullet1AlreadyExploded)
+            {
+                CreateSound(contact.userData1, contact.contactPoint, contact.body1);
+                if (type1 == Types::Entity::Type::cBullet)
+                    explodedBullets.push_back(index1);
+            }
+
+            if (!bullet2AlreadyExploded)
+            {
+                CreateSound(contact.userData2, contact.contactPoint, contact.body2);
+                if (type2 == Types::Entity::Type::cBullet)
+                    explodedBullets.push_back(index2);
+            }
 #endif
             if(needDestroy.first)
                 mWorldManager.destroyEntity(index1);

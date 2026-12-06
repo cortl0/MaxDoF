@@ -239,7 +239,8 @@ namespace MaxDoF::Game::Core::Graphics
 
     void MaxDoFGraphicsSystem::createSceneManager()
     {
-        const size_t numThreads = std::max<size_t>( 1, Ogre::PlatformInformation::getNumLogicalCores() );
+        const size_t cores = Ogre::PlatformInformation::getNumLogicalCores();
+        const size_t numThreads = (cores > 3) ? (cores - 2) : 1;
         mSceneManager = mRoot->createSceneManager( Ogre::ST_GENERIC, numThreads, "MaxDoFSceneManager" );
         mSceneManager->addRenderQueueListener( mOverlaySystem );
         mSceneManager->getRenderQueue()->setSortRenderQueue(

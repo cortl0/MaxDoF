@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -16,6 +17,7 @@
 
 #include <SDL.h>
 
+#include "AudioSystem.h"
 #include "AcousticWorld.h"
 #include "AudioExport.h"
 #include "Sounds.h"
@@ -34,6 +36,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             SourceId id = cInvalidSourceId;
             Sounds type{};
             float timeLeft = 0.0f;
+            AudioVec3 worldPos{};
         };
         std::vector<PoolSlot> mOneShotPool;
         static constexpr float cMaxAudibleDistSq = 250.0f * 250.0f; // Отсечение дальше 250 м
@@ -45,12 +48,24 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         AudioEngine(const AudioEngine&) = delete;
         AudioEngine& operator=(const AudioEngine&) = delete;
-        void ClearAllSources();
-        void DestroySource(SourceId id);
+
+        void InitPlayerEngine();
+        void SetPlayerEngineState(IPLVector3 offsetPos, float thrustPower, bool active);
+        void AddWorldMesh(const AcousticWorld::Vertices& verts, const AcousticWorld::Triangles& tris);
+        void ResetWorldState();
+        void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, IPLVector3 ahead, IPLVector3 up);
+        void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
+
         AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
         std::mutex& GetSimulatorMutex() noexcept { return mSimulatorMutex; }
         void PrewarmPools();
-        SourceId PlayOneShot(Engine::Audio::Sounds sound, IPLVector3 pos, float duration);
+        SourceId PlayOneShot
+        (
+            Engine::Audio::Sounds sound,
+            IPLVector3 pos,
+            float duration,
+            std::initializer_list<std::pair<const char*, float>> params = {}
+        );
         void SetSourcePosition(SourceId id, IPLVector3 pos);
         void SetSourceParam(SourceId id, const std::string& name, float value);
         void SetSourceActive(SourceId id, bool active);
@@ -58,7 +73,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         bool Start();
         void Stop();
         void Update(float timeSinceLast, IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
-        bool mSimulatorDirty{false};
     private:
         SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
         static constexpr size_t cFifoCapacity = 8192;
@@ -76,6 +90,11 @@ namespace MaxDoF::Game::World::Engine::Audio
             size_t write = 0;
             size_t count = 0;
         } mFifoBuffer;
+
+        AudioVec3 mListenerWorldPos{};
+std::vector<int> mWorldMeshIds;
+SourceId mPlayerEngineId = cInvalidSourceId;
+bool mPlayerEngineActive = false;
 
         AcousticWorld mAcousticWorld;
         Sources mSources;
@@ -96,6 +115,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::vector<float> ambisonicsStereoMem;
         float* ambisonicsStereoPtrs[2]{nullptr, nullptr};
         IPLAudioBuffer ambisonicsStereoBuf{};
+        bool mSimulatorDirty{false};
 
         std::mutex mSimulatorMutex;
         IPLCoordinateSpace3 mLatestListener{};
@@ -103,6 +123,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SimulationWorker();
         std::thread mSimThread;
         std::atomic<bool> mSimThreadRunning{false};
+        std::condition_variable mSimCv;
+        bool mWakeSimulation{false};
 #endif
         void StepSimulation(const IPLCoordinateSpace3& listener);
     };
