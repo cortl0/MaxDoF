@@ -26,6 +26,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         SoundSource(const SoundSource&) = delete;
         SoundSource& operator=(const SoundSource&) = delete;
 
+        bool GetTailActive() { return mTailActive; }
         IPLVector3 GetPosition() const { return position; }
         void Init
         (
@@ -40,10 +41,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         void RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut);
         void ResetForReuse();
         void SetActive(bool active);
+        void SetTailActive(bool tailActive) { mTailActive = tailActive; }
         void SetParam(const std::string& path, float value);
         void SetPosition(IPLVector3 pos) { position = pos; }
         void SetSimulationInputs();
     private:
+        bool mTailActive = false;
         bool mAddedToSimulator = false;
         float smoothedBlend = 1.0f;
         std::array<DspParamEntry, cMaxSourceParams> m_cachedParams{};

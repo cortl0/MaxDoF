@@ -101,11 +101,12 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         SourceRenderState state{};
         state.active = isActive;
+        state.tailActive = mTailActive;
         state.params = m_cachedParams;
         state.numParams = numCachedParams;
         state.generation = mGeneration;
 
-        if (isActive)
+        if (isActive || mTailActive)
         {
             auto flags = CalculateFlags(mReflectionsEnabled);
             IPLSimulationOutputs outputs{};
@@ -148,9 +149,30 @@ namespace MaxDoF::Game::World::Engine::Audio
     void SoundSource::RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut)
     {
         const SourceRenderState& state = stateBuffer.Read();
-        if (!state.active || !mDsp)
-        {
+        if ((!state.active && !state.tailActive) || !mDsp)
+                {
             hasSmoothedInit = false;
+            return;
+        }
+
+        // Если сам звук уже выключен (active == false), но доигрывает хвост эха (tailActive == true):
+        // подаём в свёртку тишину (нули), чтобы выгнать остаток реверберации из буфера!
+        if (!state.active && state.tailActive)
+        {
+            if (mIPLReflectionEffect != nullptr && state.reflectionParams.ir != nullptr)
+            {
+                std::fill(faustMem.begin(), faustMem.end(), 0.0f);
+                IPLReflectionEffectParams reflParams = state.reflectionParams;
+                reflParams.type = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
+                reflParams.numChannels = cAmbisonicsChannels;
+                reflParams.irSize = cReflectionIRSize;
+
+                iplReflectionEffectApply(mIPLReflectionEffect, &reflParams, &inBuf, &reflBuf, nullptr);
+
+                for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
+                    for (int i = 0; i < cAudioFrameSize; ++i)
+                        ambisonicsMixOut.data[ch][i] += reflPtrs[ch][i];
+            }
             return;
         }
 
@@ -169,6 +191,13 @@ namespace MaxDoF::Game::World::Engine::Audio
             smoothedBlend = state.spatialBlend;
             hasSmoothedInit = true;
         }
+
+
+
+
+
+
+
 
         constexpr float alpha = 0.45f;
         smoothedDir.x += (state.direction.x - smoothedDir.x) * alpha;

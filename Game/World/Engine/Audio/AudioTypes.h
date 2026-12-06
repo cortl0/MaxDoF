@@ -55,9 +55,10 @@ namespace MaxDoF::Game::World::Engine::Audio
         IPLReflectionEffectParams reflectionParams{};
         IPLVector3 direction{0.0f, 0.0f, -1.0f};
         float spatialBlend = 1.0f;
-        bool active = false;
         std::array<DspParamEntry, cMaxSourceParams> params{};
         int numParams = 0;
+        bool active = false;
+        bool tailActive = false;
     };
 
     template <typename T>

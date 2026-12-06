@@ -22,6 +22,7 @@
 #include "AudioExport.h"
 #include "Sounds.h"
 #include "SoundSource.h"
+
 namespace MaxDoF::Game::World::Engine::Audio
 {
     class MAXDOF_AUDIO_API AudioEngine
@@ -36,10 +37,12 @@ namespace MaxDoF::Game::World::Engine::Audio
             SourceId id = cInvalidSourceId;
             Sounds type{};
             float timeLeft = 0.0f;
+            float tailTimeLeft = 0.0f;
             AudioVec3 worldPos{};
         };
         std::vector<PoolSlot> mOneShotPool;
-        static constexpr float cMaxAudibleDistSq = 250.0f * 250.0f; // Отсечение дальше 250 м
+        static constexpr float cMaxAudibleDist = 1000.0f;
+        static constexpr float cMaxAudibleDistSq = cMaxAudibleDist * cMaxAudibleDist;
 
     public:
         AudioEngine();
@@ -74,6 +77,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void Stop();
         void Update(float timeSinceLast, IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
     private:
+        float CalculateDurationByDistance(float baseDuration, float distSq);
         SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
         static constexpr size_t cFifoCapacity = 8192;
         using Sources = std::unordered_map<SourceId, std::unique_ptr<SoundSource>>;

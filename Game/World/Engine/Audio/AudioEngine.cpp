@@ -90,7 +90,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         Sounds sound,
         IPLVector3 pos,
         float duration,
-        std::initializer_list<std::pair<const char*, float>> params)
+        std::initializer_list<std::pair<const char*, float>> params
+    )
     {
         SourceId resultId = cInvalidSourceId;
         {
@@ -137,11 +138,12 @@ namespace MaxDoF::Game::World::Engine::Audio
             it->second->SetPosition(pos);
             it->second->SetActive(true);
             chosen->timeLeft = duration;
+            chosen->tailTimeLeft = (sound != Sounds::cLaunch) ? cMaxReflectionDuration : 0.0f;
+            it->second->SetTailActive(chosen->tailTimeLeft > 0.0f);
             mSimulatorDirty = true;
 
             if (mSDL_AudioDeviceID != 0)
                 SDL_UnlockAudioDevice(mSDL_AudioDeviceID);
-
 #ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
             if (sound != Sounds::cLaunch)
                 mWakeSimulation = true;
@@ -158,16 +160,15 @@ namespace MaxDoF::Game::World::Engine::Audio
         return resultId;
     }
 
-    float CalculateDurationByDistance(float baseDuration, float distSq)
+    float AudioEngine::CalculateDurationByDistance(float baseDuration, float distSq)
     {
         const float dist = std::max(1.0f, std::sqrt(distSq));
-        constexpr float cMaxAudibleDist = 250.0f; // sqrt(cMaxAudibleDistSq)
 
         // Логарифмическая шкала восприятия громкости (в децибелах):
         // На 1 м -> 1.0 (100% длительности)
         // На 250 м -> 0.0 (порог отсечения)
         float ratio = 1.0f - (std::log(dist) / std::log(cMaxAudibleDist));
-        ratio = std::clamp(ratio, 0.0f, 1.0f);
+        ratio = std::clamp(ratio, 0.0f, 2.5f);
 
         // Оставляем минимум cMaxReflectionDuration (0.35 с), чтобы эхо успело долететь и затухнуть
         return std::max(cMaxReflectionDuration, baseDuration * ratio);
@@ -559,7 +560,18 @@ namespace MaxDoF::Game::World::Engine::Audio
                     if (slot.timeLeft <= 0.0f)
                     {
                         slot.timeLeft = 0.0f;
-                        SetSourceActiveUnlocked(slot.id, false);
+                        SetSourceActiveUnlocked(slot.id, false); // Убираем из симулятора лучей, но tailTimeLeft ещё тикает!
+                    }
+                }
+                else if (slot.tailTimeLeft > 0.0f)
+                {
+                    slot.tailTimeLeft -= timeSinceLast;
+                    if (slot.tailTimeLeft <= 0.0f)
+                    {
+                        slot.tailTimeLeft = 0.0f;
+                        auto it = mSources.find(slot.id);
+                        if (it != mSources.end())
+                            it->second->SetTailActive(false);
                     }
                 }
             }
