@@ -19,7 +19,13 @@ namespace MaxDoF::Common::World::GameLogic
         BattleLogic(World::Engine::Manager&);
         ~BattleLogic();
 #ifdef MAXDOF_CLIENT_BUILD
-        void CreateSound(uint64_t userData, const JPH::RVec3 &contactPoint, const JPH::BodyID &bodyId);
+        void CreateSound(
+            uint64_t userData,
+            const JPH::RVec3& contactPoint,
+            const JPH::Vec3& contactNormal,
+            const JPH::BodyID& bodyId,
+            const JPH::RVec3& shipPos
+        );
 #endif
         World::Engine::MyContactListener& GetMyContactListener(){ return mMyContactListener; }
         void Update();

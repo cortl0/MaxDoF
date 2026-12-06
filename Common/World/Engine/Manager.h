@@ -33,7 +33,6 @@ namespace MaxDoF::Common::World::Engine
     public:
         Manager();
         ~Manager();
-
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void addMeshToAudio(const Types::MeshData &meshData);
@@ -50,6 +49,7 @@ namespace MaxDoF::Common::World::Engine
             JPH::BodyID bodyId);
 
         void destroyEntity(JPH::uint32 bodyIndex);
+        JPH::BodyID getShipBodyId() const noexcept { return mShipBodyId; }
         bool PhysicsHavePlace();
         void resetWorld();
         void update(float timeSinceLast, const JPH::BodyID& shipBodyId);

@@ -20,6 +20,7 @@ namespace MaxDoF::Common::World::Engine
         uint64_t userData1;
         uint64_t userData2;
         JPH::RVec3 contactPoint{JPH::RVec3::sZero()};
+        JPH::Vec3 contactNormal{JPH::Vec3::sAxisY()};
 
         bool operator<(const ContactData& other) const {
             return std::tie(body1, body2) < std::tie(other.body1, other.body2);
@@ -29,7 +30,7 @@ namespace MaxDoF::Common::World::Engine
             return body1 == other.body1 && body2 == other.body2;
         }
     };
-
+    
     class MyContactListener : public JPH::ContactListener
     {
         // TODO: Нужен магический контейнер для производительности.

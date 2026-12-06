@@ -13,7 +13,13 @@
 
 namespace MaxDoF::Common::World::Engine
 {
-    void MyContactListener::OnContactAdded(const JPH::Body &inBody1, const JPH::Body &inBody2, const JPH::ContactManifold &inManifold, JPH::ContactSettings &ioSettings)
+    void MyContactListener::OnContactAdded
+    (
+        const JPH::Body &inBody1,
+        const JPH::Body &inBody2,
+        const JPH::ContactManifold &inManifold,
+        JPH::ContactSettings &ioSettings
+    )
     {
         JPH::Vec3 localAvg = JPH::Vec3::sZero();
         const auto& points = inManifold.mRelativeContactPointsOn1;
@@ -27,6 +33,11 @@ namespace MaxDoF::Common::World::Engine
         }
 
         JPH::RVec3 worldPoint = inManifold.mBaseOffset + localAvg;
+        JPH::Vec3 normal = inManifold.mWorldSpaceNormal;
+        if (normal.LengthSq() > 1e-6f)
+            normal = normal.Normalized();
+        else
+            normal = JPH::Vec3::sAxisY();
 
         std::lock_guard<std::mutex> lock(mMutex);
 
@@ -35,7 +46,8 @@ namespace MaxDoF::Common::World::Engine
             inBody2.GetID(),
             inBody1.GetUserData(),
             inBody2.GetUserData(),
-            worldPoint
+            worldPoint,
+            normal
         });
     }
 

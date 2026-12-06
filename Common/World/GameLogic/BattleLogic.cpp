@@ -25,25 +25,33 @@ namespace MaxDoF::Common::World::GameLogic
     }
 
 #ifdef MAXDOF_CLIENT_BUILD
-    void BattleLogic::CreateSound(uint64_t userData, const JPH::RVec3& contactPoint, const JPH::BodyID& bodyId)
+    void BattleLogic::CreateSound(
+        uint64_t userData,
+        const JPH::RVec3& contactPoint,
+        const JPH::Vec3& contactNormal,
+        const JPH::BodyID& bodyId,
+        const JPH::RVec3& shipPos)
     {
-        if(static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cBullet)
+        // Направляем перпендикуляр строго в ту полусферу от поверхности, где находится корабль
+        JPH::Vec3 toShip = JPH::Vec3(shipPos - contactPoint);
+        JPH::Vec3 outNormal = (contactNormal.Dot(toShip) >= 0.0f) ? contactNormal : -contactNormal;
+
+        if (static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cBullet)
         {
-            // Берем точку контакта и слегка (на 0.25 м) сдвигаем обратно по траектории пули,
-            // чтобы источник гарантированно был перед стеной, а не внутри полигона!
-            JPH::Vec3 vel = mWorldManager.getBodyInterface()->GetLinearVelocity(bodyId);
-            JPH::RVec3 safePos = contactPoint;
-            if (vel.LengthSq() > 1e-4f)
-                safePos -= JPH::RVec3(vel.Normalized() * 0.25f);
+            // Поднимаем точку взрыва от поверхности ровно на 1.0 метр вдоль перпендикуляра в сторону корабля
+            constexpr float cExplosionSurfaceOffset = 0.25f;
+            JPH::RVec3 safePos = contactPoint + JPH::RVec3(outNormal * cExplosionSurfaceOffset);
 
             mWorldManager.CreateSound(safePos, Game::World::Engine::Audio::Sounds::cExplosion);
             return;
         }
 
-        if(static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cShip)
+        if (static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cShip)
         {
-            auto position = (contactPoint + mWorldManager.getBodyInterface()->GetPosition(bodyId)) / 2.0f;
-            mWorldManager.CreateSound(position, Game::World::Engine::Audio::Sounds::cBarrel);
+            constexpr float cCollisionSurfaceOffset = 0.6f;
+            JPH::RVec3 safePos = contactPoint + JPH::RVec3(outNormal * cCollisionSurfaceOffset);
+
+            mWorldManager.CreateSound(safePos, Game::World::Engine::Audio::Sounds::cBarrel);
             return;
         }
     }
@@ -70,8 +78,11 @@ namespace MaxDoF::Common::World::GameLogic
     void BattleLogic::Update()
     {
         std::vector<JPH::uint32> explodedBullets;
+#ifdef MAXDOF_CLIENT_BUILD
+        JPH::RVec3 shipPos = mWorldManager.getBodyInterface()->GetPosition(mWorldManager.getShipBodyId());
+#endif
 
-        for(auto& contact : mMyContactListener.FlushContacts())
+        for (auto& contact : mMyContactListener.FlushContacts())
         {
             auto index1 = contact.body1.GetIndex();
             auto index2 = contact.body2.GetIndex();
@@ -89,22 +100,22 @@ namespace MaxDoF::Common::World::GameLogic
 
             if (!bullet1AlreadyExploded)
             {
-                CreateSound(contact.userData1, contact.contactPoint, contact.body1);
+                CreateSound(contact.userData1, contact.contactPoint, contact.contactNormal, contact.body1, shipPos);
                 if (type1 == Types::Entity::Type::cBullet)
                     explodedBullets.push_back(index1);
             }
 
             if (!bullet2AlreadyExploded)
             {
-                CreateSound(contact.userData2, contact.contactPoint, contact.body2);
+                CreateSound(contact.userData2, contact.contactPoint, contact.contactNormal, contact.body2, shipPos);
                 if (type2 == Types::Entity::Type::cBullet)
                     explodedBullets.push_back(index2);
             }
 #endif
-            if(needDestroy.first)
+            if (needDestroy.first)
                 mWorldManager.destroyEntity(index1);
 
-            if(needDestroy.second)
+            if (needDestroy.second)
                 mWorldManager.destroyEntity(index2);
         }
     }
