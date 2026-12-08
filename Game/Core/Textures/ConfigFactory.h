@@ -17,11 +17,10 @@ namespace MaxDoF::Game::Core::Textures
     public:
         // Генерирует случайную конфигурацию.
         // sizePower: показатель степени двойки [1 .. 30] (по умолчанию 8 -> 2^8 = 256).
-        // detailLevel: 0 = крупные формы, 1+ = мельче.
-        static Config CreateRandom(
-            uint32_t seed,
+        static Config CreateRandom
+        (
             uint32_t sizePower = 8,
-            uint32_t detailLevel = 0
+            uint32_t seed = 0
         );
     };
 }

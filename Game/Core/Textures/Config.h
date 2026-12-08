@@ -31,8 +31,8 @@ namespace MaxDoF::Game::Core::Textures
     // Теоретический минимум: size_power >= 1 (2^1 = 2 пикселя).
     struct Config
     {
-        uint32_t size_power  = 8;   // Показатель степени двойки: 8 -> 2^8 = 256. Диапазон: [1 .. 30]
-        FormulaType formula  = FormulaType::XOR_CRYSTAL;
+        uint32_t size_power  = 8;   // Показатель степени двойки: Диапазон: [1 .. 30], По умолчанию: [8] -> 2^8 = 256.
+        FormulaType formula  = FormulaType::XOR_CRYSTAL; // Формула: Диапазон: [0 .. 3]
         uint32_t offset_a    = 0;   // Фазовое смещение A: [0 .. 2^(size_power - 1)]
         uint32_t offset_b    = 0;   // Фазовое смещение B: [0 .. 2^(size_power - 1)]
         uint32_t quant_shift = 6;   // Квантование (отсечение мелких деталей): [0 .. size_power - 1]
@@ -43,6 +43,7 @@ namespace MaxDoF::Game::Core::Textures
 
         void Print() const
         {
+            static int num{};
             const char* formulaName = "UNKNOWN";
             switch (formula)
             {
@@ -54,7 +55,7 @@ namespace MaxDoF::Game::Core::Textures
 
             std::cout
                 << "======================================================================================\n"
-                << "MaxDoF::Game::Core::Textures::Config {\n"
+                << "MaxDoF::Game::Core::Textures::Config num [" << std::to_string(num++) << "] {\n"
                 << "  size_power  : " << size_power << " (" << GetSize() << "x" << GetSize() << ")\n"
                 << "  formula     : " << formulaName << " (" << static_cast<uint32_t>(formula) << ")\n"
                 << "  offset_a    : " << offset_a << "\n"

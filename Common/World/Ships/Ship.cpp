@@ -16,19 +16,25 @@ namespace MaxDoF::Common::World::Ships
         : mWorldManager(worldManager)
         , mEntity(createShipEntity())
 #ifdef MAXDOF_CLIENT_BUILD
-        , mDashboard(Game::World::Ships::Dashboard(mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager(), mEntity.graphNode, Ogre::Vector3(0.0f, -0.1f, -0.3f), mWorldManager.getGraphics()))
+        , mDashboard
+        (
+            mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager(),
+            mEntity.graphNode,
+            Ogre::Vector3(0.0f, -0.11f, -0.3f),
+            mWorldManager.getGraphics()
+        )
 #endif
     {
 #ifdef MAXDOF_CLIENT_BUILD
         auto* mSceneMgr = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
         lightNode = mEntity.graphNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
-        // lightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.4f));
+        lightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.2f));
         light = mSceneMgr->createLight();
         light->setType(Ogre::Light::LT_SPOTLIGHT);
         light->setPowerScale(25.0f);
         constexpr float lightRadius = 500.0f;
         light->setAttenuation(lightRadius, 1.0f, 0.0f, 0.01f);
-        light->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(60));
+        light->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(70));
         lightNode->attachObject(light);
 #endif
     }

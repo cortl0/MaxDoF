@@ -2,7 +2,10 @@
 // https://github/cortl0/MaxDoF
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
+
 #include "Game/Core/Utils/MeshProcedures.h"
+
+#include <cmath>
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Math/Vec3.h>
@@ -12,6 +15,7 @@
 #include <OgreMeshManager.h>
 #include <OgreMeshManager2.h>
 #include <OgreSceneManager.h>
+#include <OgreMath.h>
 
 #include "Common/Types/MeshData.h"
 
@@ -21,6 +25,100 @@ namespace MaxDoF::Game::Core::Utils
     {
         Ogre::MeshManager *meshManager = Ogre::MeshManager::getSingletonPtr();
         return meshManager->getByName(meshName).operator bool();
+    }
+
+    void createProceduralCone
+    (
+        Ogre::SceneManager* sceneManager,
+        const Ogre::String& meshName,
+        float radius,
+        float length,
+        unsigned int segments = 32
+    )
+    {
+        if (testName(meshName))
+            return;
+
+        Ogre::ManualObject* manual = sceneManager->createManualObject();
+
+        unsigned int numVertices = (segments + 1) * 2 + (segments + 2);
+        unsigned int numIndices = segments * 6;
+
+        manual->estimateVertexCount(numVertices);
+        manual->estimateIndexCount(numIndices);
+        manual->begin("CubeMaterial", Ogre::OperationType::OT_TRIANGLE_LIST);
+
+        // Коэффициенты для точного расчета нормалей боковой поверхности
+        float slantLength = std::sqrt(radius * radius + length * length);
+        float radialScale = length / slantLength; // Компонент нормали в плоскости XZ
+        float yScale = radius / slantLength;      // Компонент нормали вдоль оси +Y
+
+        // --- 1. БОКОВАЯ ПОВЕРХНОСТЬ ---
+        // Вершина в (0, length, 0), основание в плоскости y = 0
+        for (unsigned int i = 0; i <= segments; ++i)
+        {
+            float u = static_cast<float>(i) / static_cast<float>(segments);
+            float angle = u * Ogre::Math::TWO_PI;
+            float cosA = std::cos(angle);
+            float sinA = std::sin(angle);
+
+            // Нормаль смотрит наружу (cosA, sinA в XZ) и слегка вверх (+Y)
+            Ogre::Vector3 normal(cosA * radialScale, yScale, sinA * radialScale);
+            normal.normalise();
+
+            // Вершина конуса в +Y
+            manual->position(0.0f, length, 0.0f);
+            manual->normal(normal);
+            manual->textureCoord(u, 0.0f);
+
+            // Точка на окружности основания в y = 0
+            manual->position(radius * cosA, 0.0f, radius * sinA);
+            manual->normal(normal);
+            manual->textureCoord(u, 1.0f);
+        }
+
+        // Индексы боковых треугольников (обход против часовой стрелки снаружи)
+        for (unsigned int i = 0; i < segments; ++i)
+        {
+            unsigned int tipIdx = i * 2;
+            unsigned int baseCurr = i * 2 + 1;
+            unsigned int baseNext = (i + 1) * 2 + 1;
+
+            // В правосторонней системе XYZ при взгляде на +Y сбоку: tip -> baseNext -> baseCurr
+            manual->triangle(tipIdx, baseNext, baseCurr);
+        }
+
+        // --- 2. ОСНОВАНИЕ (КРЫШКА) ---
+        // Находится строго в y = 0, нормаль смотрит вниз (-Y)
+        unsigned int baseCenterIdx = (segments + 1) * 2;
+        manual->position(0.0f, 0.0f, 0.0f);
+        manual->normal(0.0f, -1.0f, 0.0f);
+        manual->textureCoord(0.5f, 0.5f);
+
+        for (unsigned int i = 0; i <= segments; ++i)
+        {
+            float angle = (static_cast<float>(i) / static_cast<float>(segments)) * Ogre::Math::TWO_PI;
+            float cosA = std::cos(angle);
+            float sinA = std::sin(angle);
+
+            manual->position(radius * cosA, 0.0f, radius * sinA);
+            manual->normal(0.0f, -1.0f, 0.0f);
+            manual->textureCoord(0.5f + 0.5f * cosA, 0.5f + 0.5f * sinA);
+        }
+
+        // Индексы треугольников основания (обход против часовой стрелки при взгляде снизу со стороны -Y)
+        for (unsigned int i = 0; i < segments; ++i)
+        {
+            unsigned int curr = baseCenterIdx + 1 + i;
+            unsigned int next = baseCenterIdx + 1 + i + 1;
+
+            manual->triangle(baseCenterIdx, curr, next);
+        }
+
+        manual->end();
+
+        Ogre::MeshPtr mesh = manual->convertToMesh(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+        sceneManager->destroyManualObject(manual);
     }
 
     void createProceduralCubeV2( Ogre::SceneManager *sceneManager, const Ogre::String &meshName, float hX, float hY, float hZ )
@@ -81,6 +179,124 @@ namespace MaxDoF::Game::Core::Utils
 
         Ogre::MeshPtr mesh = manual->convertToMesh(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
         mesh->load();
+        sceneManager->destroyManualObject(manual);
+    }
+
+    void createProceduralCylinder
+    (
+        Ogre::SceneManager* sceneManager,
+        const Ogre::String& meshName,
+        float radius,
+        float length,
+        unsigned int segments = 32
+    )
+    {
+        if (testName(meshName))
+            return;
+
+        Ogre::ManualObject* manual = sceneManager->createManualObject();
+
+        // Вершины: 2 ряда для боковой стенки + (центр + окружность) для низа + (центр + окружность) для верха
+        unsigned int numVertices = (segments + 1) * 2 + (segments + 2) * 2;
+        // Индексы: 2 треугольника на сегмент сбоку + 1 снизу + 1 сверху = 4 треугольника (12 индексов) на сегмент
+        unsigned int numIndices = segments * 12;
+
+        manual->estimateVertexCount(numVertices);
+        manual->estimateIndexCount(numIndices);
+        manual->begin("CubeMaterial", Ogre::OperationType::OT_TRIANGLE_LIST);
+
+        // --- 1. БОКОВАЯ ПОВЕРХНОСТЬ ---
+        // От y = 0 (низ) до y = length (верх)
+        for (unsigned int i = 0; i <= segments; ++i)
+        {
+            float u = static_cast<float>(i) / static_cast<float>(segments);
+            float angle = u * Ogre::Math::TWO_PI;
+            float cosA = std::cos(angle);
+            float sinA = std::sin(angle);
+
+            // Нормаль боковой поверхности строго горизонтальна (в плоскости XZ)
+            Ogre::Vector3 normal(cosA, 0.0f, sinA);
+
+            // Верхняя точка (y = length)
+            manual->position(radius * cosA, length, radius * sinA);
+            manual->normal(normal);
+            manual->textureCoord(u, 0.0f);
+
+            // Нижняя точка (y = 0)
+            manual->position(radius * cosA, 0.0f, radius * sinA);
+            manual->normal(normal);
+            manual->textureCoord(u, 1.0f);
+        }
+
+        // Индексы боковых квадов (по 2 треугольника на сегмент, обход против часовой стрелки снаружи)
+        for (unsigned int i = 0; i < segments; ++i)
+        {
+            unsigned int topCurr = i * 2;
+            unsigned int botCurr = i * 2 + 1;
+            unsigned int topNext = (i + 1) * 2;
+            unsigned int botNext = (i + 1) * 2 + 1;
+
+            manual->triangle(topCurr, topNext, botCurr);
+            manual->triangle(topNext, botNext, botCurr);
+        }
+
+        // --- 2. НИЖНЯЯ КРЫШКА (ОСНОВАНИЕ) ---
+        // Находится строго в y = 0, нормаль смотрит вниз (-Y)
+        unsigned int botCenterIdx = (segments + 1) * 2;
+        manual->position(0.0f, 0.0f, 0.0f);
+        manual->normal(0.0f, -1.0f, 0.0f);
+        manual->textureCoord(0.5f, 0.5f);
+
+        for (unsigned int i = 0; i <= segments; ++i)
+        {
+            float angle = (static_cast<float>(i) / static_cast<float>(segments)) * Ogre::Math::TWO_PI;
+            float cosA = std::cos(angle);
+            float sinA = std::sin(angle);
+
+            manual->position(radius * cosA, 0.0f, radius * sinA);
+            manual->normal(0.0f, -1.0f, 0.0f);
+            manual->textureCoord(0.5f + 0.5f * cosA, 0.5f + 0.5f * sinA);
+        }
+
+        // Индексы нижней крышки (обход против часовой стрелки при взгляде снизу со стороны -Y)
+        for (unsigned int i = 0; i < segments; ++i)
+        {
+            unsigned int curr = botCenterIdx + 1 + i;
+            unsigned int next = botCenterIdx + 1 + i + 1;
+
+            manual->triangle(botCenterIdx, curr, next);
+        }
+
+        // --- 3. ВЕРХНЯЯ КРЫШКА ---
+        // Находится в y = length, нормаль смотрит вверх (+Y)
+        unsigned int topCenterIdx = botCenterIdx + (segments + 2);
+        manual->position(0.0f, length, 0.0f);
+        manual->normal(0.0f, 1.0f, 0.0f);
+        manual->textureCoord(0.5f, 0.5f);
+
+        for (unsigned int i = 0; i <= segments; ++i)
+        {
+            float angle = (static_cast<float>(i) / static_cast<float>(segments)) * Ogre::Math::TWO_PI;
+            float cosA = std::cos(angle);
+            float sinA = std::sin(angle);
+
+            manual->position(radius * cosA, length, radius * sinA);
+            manual->normal(0.0f, 1.0f, 0.0f);
+            manual->textureCoord(0.5f + 0.5f * cosA, 0.5f + 0.5f * sinA);
+        }
+
+        // Индексы верхней крышки (обратный порядок обхода по сравнению с нижней, т.к. смотрим со стороны +Y)
+        for (unsigned int i = 0; i < segments; ++i)
+        {
+            unsigned int curr = topCenterIdx + 1 + i;
+            unsigned int next = topCenterIdx + 1 + i + 1;
+
+            manual->triangle(topCenterIdx, next, curr);
+        }
+
+        manual->end();
+
+        Ogre::MeshPtr mesh = manual->convertToMesh(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
         sceneManager->destroyManualObject(manual);
     }
 

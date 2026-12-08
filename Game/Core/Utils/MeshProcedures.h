@@ -11,8 +11,24 @@
 
 namespace MaxDoF::Game::Core::Utils
 {
+    void createProceduralCone
+    (
+        Ogre::SceneManager*,
+        const Ogre::String& meshName,
+        float radius,
+        float length,
+        unsigned int segments
+    );
     void createProceduralCubeV2( Ogre::SceneManager*, const Ogre::String &meshName, float halfX, float halfY, float halfZ );
-    void createProceduralSphereV2( Ogre::SceneManager*, const Ogre::String& meshName, float radius, unsigned int rings, unsigned int segments );
+    void createProceduralCylinder
+    (
+        Ogre::SceneManager*,
+        const Ogre::String &meshName,
+        float radius,
+        float length,
+        unsigned int segments
+    );
+    void createProceduralSphereV2(Ogre::SceneManager *, const Ogre::String &meshName, float radius, unsigned int rings, unsigned int segments);
     void createMeshFromMeshData(Ogre::SceneManager *sceneManager, const Ogre::String &meshName, const Common::Types::MeshData &meshData);
     void removeMesh(const Ogre::String& meshName);
 }

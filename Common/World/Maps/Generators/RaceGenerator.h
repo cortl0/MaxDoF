@@ -20,6 +20,6 @@ namespace MaxDoF::Common::World::Maps::Generators
             const Types::Graph::VertexKeys&
         );
 
-        static void GenerateGraph(Types::Graph&);
+        static void GenerateGraph(Types::Graph&, const JPH::RVec3 offset);
     };
 }

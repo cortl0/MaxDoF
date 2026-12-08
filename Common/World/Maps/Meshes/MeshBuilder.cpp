@@ -11,6 +11,8 @@
 
 namespace MaxDoF::Common::World::Maps::Meshes
 {
+    constexpr float multiplicator = 0.5f;
+
     void MeshBuilder::AddNonPlanarQuad(Types::MeshData& meshData, bool reverseDiagonal,
         const UVVertex& a, const UVVertex& b, const UVVertex& c, const UVVertex& d)
     {
@@ -36,8 +38,8 @@ namespace MaxDoF::Common::World::Maps::Meshes
             v.y = pts[i].pos.GetY();
             v.z = pts[i].pos.GetZ();
 #ifdef MAXDOF_CLIENT_BUILD
-            v.u  = pts[i].u;
-            v.v  = pts[i].v;
+            v.u  = pts[i].u * multiplicator;
+            v.v  = pts[i].v * multiplicator;
 #endif
             meshData.vertexKeys.push_back(meshData.vertices.size());
             meshData.vertices.push_back(v);

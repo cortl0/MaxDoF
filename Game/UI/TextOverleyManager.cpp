@@ -5,6 +5,8 @@
 
 #include "Game/UI/TextOverleyManager.h"
 
+#include <iomanip>
+#include <sstream>
 #include <string>
 
 #include <OgreFrameStats.h>
@@ -83,44 +85,47 @@ namespace MaxDoF::Game::UI
         }
         else
         {
+            std::ostringstream ss;
+            ss << std::fixed << std::setprecision(3) << (timeSinceLast * 1000.0f);
+            finalText += ss.str();
             Ogre::Root *root = mRoot ? mRoot : Ogre::Root::getSingletonPtr();
             const Ogre::FrameStats *frameStats = root->getFrameStats();
-            finalText.reserve( 128 );
-            finalText = "Frame time:\t";
-            finalText += Ogre::StringConverter::toString( timeSinceLast * 1000.0f );
-            finalText += " ms\n";
-            finalText += "Frame FPS:\t";
-            finalText += Ogre::StringConverter::toString( 1.0f / timeSinceLast );
-            finalText += "\nAvg time:\t";
-            finalText += Ogre::StringConverter::toString( frameStats->getRollingAverage() * 1000.0 );
-            finalText += " ms\n";
-            finalText += "Avg FPS:\t";
-            finalText += Ogre::StringConverter::toString( frameStats->getRollingAverageFps() );
-            //finalText += "\n\nPress F1 to toggle help";
+            char buffer[512];
+            std::snprintf
+            (
+                buffer, sizeof(buffer),
+                "Frame time:\t%.3f ms\n"
+                "Frame FPS:\t%.3f\n"
+                "Avg time:\t%.3f ms\n"
+                "Avg FPS:\t%.3f",
+                timeSinceLast * 1000.0f,
+                (timeSinceLast > 0.0f) ? (1.0f / timeSinceLast) : 0.0f,
+                frameStats->getRollingAverage() * 1000.0,
+                frameStats->getRollingAverageFps()
+            );
+            finalText = buffer;
         }
-        finalText += "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n";
-        finalText += inputData;
+        finalText += "\n\n\n\n";
 
-#if(false)
-        finalText += "\n\n\n";
-        finalText += std::string("\nShip Position")
-            + ": x[" + std::to_string(telemetry.position.x)
-            + "] y[" + std::to_string(telemetry.position.y)
-            + "] z[" + std::to_string(telemetry.position.z) + "]\n";
-        finalText += std::string("Ship Direction")
-            + "] x[" + std::to_string(telemetry.direction.x)
-            + "] y[" + std::to_string(telemetry.direction.y)
-            + "] z[" + std::to_string(telemetry.direction.z) + "]\n";
-        finalText += std::string("Ship Velocity")
-            + "] x[" + std::to_string(telemetry.localVelocity.x)
-            + "] y[" + std::to_string(telemetry.localVelocity.y)
-            + "] z[" + std::to_string(telemetry.localVelocity.z) + "]\n";
-        finalText += std::string("Ship Angular Velocity")
-            + "] x[" + std::to_string(telemetry.localAngularVelocity.x)
-            + "] y[" + std::to_string(telemetry.localAngularVelocity.y)
-            + "] z[" + std::to_string(telemetry.localAngularVelocity.z) + "]\n";
+#if(true)
+        char telemetryBuffer[512];
+        std::snprintf
+        (
+            telemetryBuffer, sizeof(telemetryBuffer),
+            "Position:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
+            "Direction:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
+            "Velocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
+            "Angular\nVelocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
+            telemetry.position.x, telemetry.position.y, telemetry.position.z,
+            telemetry.direction.x, telemetry.direction.y, telemetry.direction.z,
+            telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z,
+            telemetry.localAngularVelocity.x, telemetry.localAngularVelocity.y, telemetry.localAngularVelocity.z
+        );
+        finalText += telemetryBuffer;
 #endif
 
+        finalText += "\n\n\n\n";
+        finalText += inputData;
         mDebugText->setCaption( finalText );
         mDebugTextShadow->setCaption( finalText );
     }

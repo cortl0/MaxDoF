@@ -20,9 +20,11 @@ namespace MaxDoF::Game::World::Engine
         Ogre::SceneNode* globalStaticNode{ nullptr };
 
     public:
-        const Ogre::String cOrtSphereMeshName{"MyV2Sphere"};
-        const Ogre::String cOrtCubeMeshName{"MyV2Cube"};
         const Ogre::String cAsteroidMeshName{"MyV2Asteroid"};
+        const Ogre::String cOrtConeMeshName{"MyV2Cone"};
+        const Ogre::String cOrtCubeMeshName{"MyV2Cube"};
+        const Ogre::String cOrtCylinderMeshName{"MyV2Cylinder"};
+        const Ogre::String cOrtSphereMeshName{"MyV2Sphere"};
 
         Graphics( const Ogre::String &helpDescription );
         ~Graphics();
@@ -32,10 +34,20 @@ namespace MaxDoF::Game::World::Engine
         void destroyAllObjects(Ogre::SceneNode*);
         void destroyNodeRecursively(Ogre::SceneNode*);
         void initialize();
-        void changeTexture(Ogre::Item*, const Ogre::String& newTextureFileName);
+        void changeTexture(Ogre::Item *, const Ogre::String &newTextureFileName);
         void changeUniqueTexture(Ogre::Item*, const Ogre::String& newTextureFileName, const Ogre::String& uniqueMaterialName);
+        Ogre::SceneNode* createCone
+        (
+            const Common::Types::GraphPose& pose,
+            Ogre::SceneNode* parent = nullptr
+        );
         Ogre::SceneNode* createCube(const Common::Types::GraphPose&, const Ogre::Vector3& halfSize, Ogre::SceneNode* parent = nullptr);
-        Ogre::SceneNode* createMesh(const Common::Types::MeshData& meshData);
+        Ogre::SceneNode* createCylinder
+        (
+            const Common::Types::GraphPose& pose,
+            Ogre::SceneNode* parent = nullptr
+        );
+        Ogre::SceneNode* createMesh(const Common::Types::MeshData &meshData);
         Ogre::SceneNode* createPointLight(Ogre::Vector3 position);
         Ogre::SceneNode* createShape( const Ogre::String& meshName, const Common::Types::GraphPose&, Ogre::SceneNode* parent = nullptr);
         Ogre::SceneNode* createSphere(const Common::Types::GraphPose&, float radius, Ogre::SceneNode* parent = nullptr);

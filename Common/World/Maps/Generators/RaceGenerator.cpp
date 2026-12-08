@@ -20,7 +20,14 @@ namespace MaxDoF::Common::World::Maps::Generators
         const Types::Graph::VertexKeys& vertexKeys
     )
     {
-        const float cPipeDiameter = World::Maps::Meshes::cMinTriangleEdgeLength * 10.0f;
+        float cPipeDiameter;
+        {
+            auto a = graph.GetVertex(vertexKeys[0]);
+            auto b = graph.GetVertex(vertexKeys[1]);
+            auto c = graph.GetVertex(vertexKeys[2]);
+            auto averageLength = ((a - b).Length() + (b - c).Length() + (c - a).Length()) / 3;
+            cPipeDiameter = averageLength;
+        }
 
         auto triangleVertexKeysBegin = Types::Graph::Triangle::VertexKeys
         {
@@ -43,7 +50,7 @@ namespace MaxDoF::Common::World::Maps::Generators
                 .pipeDiameter      = cPipeDiameter,
                 .maxTurnDeg        = 15.0f,
                 .maxTwistPerSegDeg = 15.0f,
-                .minBendRadius     = cPipeDiameter * 10.0
+                .minBendRadius     = cPipeDiameter * 4.0
             }
         );
 
@@ -83,22 +90,22 @@ namespace MaxDoF::Common::World::Maps::Generators
         }
     }
 
-    void RaceGenerator::GenerateGraph(Types::Graph& graph)
+    void RaceGenerator::GenerateGraph(Types::Graph& graph, const JPH::RVec3 offset)
     {
         const float cArenaRadius = 50.0f;
-        const auto& tetrahedronIndex0 = graph.nodes.size();
+        const auto& tetrahedronIndex = graph.nodes.size();
         Meshes::Tetrahedron tetrahedron;
         Meshes::Triangle triangle;
         Meshes::Pipe pipe;
 
-        tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), cArenaRadius);
+        tetrahedron.GenerateVetrices(offset, cArenaRadius);
         tetrahedron.FillGraph(graph);
         auto vertexBaseIndex = graph.vertices.size();
 
         for (std::size_t i = 0; i < 4; ++i)
         {
             const auto vk = Meshes::Tetrahedron::GetTrianglesVertexKeys()[i];
-            const auto& tetrahedronNode = graph.nodes[tetrahedronIndex0];
+            const auto& tetrahedronNode = graph.nodes[tetrahedronIndex];
             triangle.SetVertices
             (
                 Types::Graph::Triangle::Vertices

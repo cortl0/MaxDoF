@@ -117,6 +117,16 @@ namespace MaxDoF::Game::World::Engine
         cubeItem->setDatablock(uniqueDatablock);
     }
 
+    Ogre::SceneNode* Graphics::createCone(const Common::Types::GraphPose& pose, Ogre::SceneNode* parent)
+    {
+        return createShape(cOrtConeMeshName, pose, parent);
+    }
+
+    Ogre::SceneNode* Graphics::createCylinder(const Common::Types::GraphPose& pose, Ogre::SceneNode* parent)
+    {
+        return createShape(cOrtCylinderMeshName, pose, parent);
+    }
+
     void createMaterials()
     {
         Ogre::Root* root = Ogre::Root::getSingletonPtr();
@@ -184,8 +194,10 @@ namespace MaxDoF::Game::World::Engine
         GenerateBatch();
         auto* sceneManager = mGraphicsSystem->getSceneManager();
         createMaterials();
-        Core::Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
+        Core::Utils::createProceduralCone(sceneManager, cOrtConeMeshName, 0.5f, 1.0f, 3);
         Core::Utils::createProceduralCubeV2(sceneManager, cOrtCubeMeshName, 0.5f, 0.5f, 0.5f);
+        Core::Utils::createProceduralCylinder(sceneManager, cOrtCylinderMeshName, 0.5f, 1.0f, 3);
+        Core::Utils::createProceduralSphereV2(sceneManager, cOrtSphereMeshName, 0.5f, 16, 16);
         printAllMaterials();
 
         Ogre::Root &root = Ogre::Root::getSingleton();
@@ -284,7 +296,7 @@ namespace MaxDoF::Game::World::Engine
 
         for (uint32_t i = 0; i < 1; ++i)
         {
-            Game::Core::Textures::Config cfg = Game::Core::Textures::ConfigFactory::CreateRandom(i, 10);
+            auto cfg = Game::Core::Textures::ConfigFactory::CreateRandom(8);
             generator.SaveToPng(cfg, dataPath + "Textures/asteroid_" + std::to_string(i) + ".png");
         }
     }

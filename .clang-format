@@ -1,0 +1,23 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+
+# Звездочки и амперсанды прижаты к типу (Ogre::SceneNode*, const Ogre::Vector3&)
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# Открывающая фигурная скобка { всегда с новой строки
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+
+# Перенос открывающей круглой скобки ( и аргументов в столбик
+AlignAfterOpenBracket: BlockIndent
+BinPackParameters: false
+BinPackArguments: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowAllArgumentsOnNextLine: false
+
+# Штрафы: вынуждаем перенести '(' на новую строку перед аргументами
+PenaltyBreakOpenParenthesis: 0
+PenaltyBreakBeforeFirstCallParameter: 10000

@@ -9,63 +9,117 @@
 
 namespace MaxDoF::Game::World::Ships
 {
+    static bool visible = true;
+    float height{0.025f};
+    Ogre::Vector3 vlosityPoint{0.015f, 0.0f, height};
+
+    void Dashboard::CreateArrow(Ogre::SceneNode* parent, const Ogre::Quaternion& orientation)
+    {
+        Ogre::SceneNode* arrowNode = parent->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+        Ogre::SceneNode* node = mGraphics.createCylinder
+        (
+            Common::Types::GraphPose
+            {
+                .position = {0.0f, 0.0f, 0.0f},
+                .orientation = Ogre::Quaternion::IDENTITY
+            },
+            arrowNode
+        );
+        node->setScale({0.15f, 0.4f, 0.15f});
+
+        node = mGraphics.createCone
+        (
+            Common::Types::GraphPose
+            {
+                .position = {0.0f, 0.4f, 0.0f},
+                .orientation = Ogre::Quaternion::IDENTITY
+            },
+            arrowNode
+        );
+        node->setScale({0.4f, 0.4f, 0.4f});
+
+        arrowNode->setOrientation(orientation);
+    }
+
+    void Dashboard::CreateGyroscope()
+    {
+        auto qx = Ogre::Quaternion(1, -1, 0, 0);
+        auto qy = Ogre::Quaternion(1, 0, 1, 0);
+        auto qz = Ogre::Quaternion(1, 0, 0, -1);
+        qx.normalise();
+        qy.normalise();
+        qz.normalise();
+        gyroscope.node = mDashboardNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+        CreateArrow(gyroscope.node, qz);
+        CreateArrow(gyroscope.node, Ogre::Quaternion::IDENTITY);
+        CreateArrow(gyroscope.node, qx);
+        gyroscope.node->setScale(0.01f, 0.01f, 0.01f);
+        //gyroscope.entity->setCastShadows(false);
+        gyroscope.node->setVisible(visible);
+    }
+
     Dashboard::Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Engine::Graphics& graphics)
         : mSceneMgr(sceneMgr)
         , mGraphics(graphics)
     {
-        bool visible = true;
         mDashboardNode = parentNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
         mDashboardNode->setPosition(position);
         mDashboardNode->pitch(-Ogre::Radian(position.y / position.z));
 
-        deskCube.node = mGraphics.createCube(Common::Types::GraphPose{
+        deskCube.node = mGraphics.createCube(Common::Types::GraphPose
+        {
             .position = {0.0f, 0.0f, 0.0f},
             .orientation = Ogre::Quaternion::IDENTITY
         }, Ogre::Vector3{0.5f, 0.5f, 0.5f}, mDashboardNode);
-        deskCube.node->setScale(0.05f, 0.03f, 0.001f);
+        deskCube.node->setScale(0.06f, 0.025f, 0.001f);
         //deskCube.entity->setCastShadows(false);
         deskCube.node->setVisible(visible);
 
-        gyroscopeCube.node = mGraphics.createCube(Common::Types::GraphPose{
-            .position = {0.0f, 0.0f, 0.015f},
-            .orientation = Ogre::Quaternion::IDENTITY
-        }, Ogre::Vector3{0.5f, 0.5f, 0.5f}, mDashboardNode);
-        gyroscopeCube.node->setScale(0.01f, 0.01f, 0.01f);
-        //gyroscopeCube.entity->setCastShadows(false);
-        gyroscopeCube.node->setVisible(visible);
+        CreateGyroscope();
+        gyroscope.node->setPosition(-0.015f, 0.0f, height);
 
-        angularVelocityCube.node = mGraphics.createSphere(Common::Types::GraphPose{
-            .position = {-0.015f, 0.0f, 0.015f},
+        angularVelocityCube.node = mGraphics.createCube(Common::Types::GraphPose{
+            .position = {0.0f, 0.0f, height},
             .orientation = Ogre::Quaternion::IDENTITY
-        }, 0.5f, mDashboardNode);
+        }, {0.5f, 0.5f, 0.5f}, mDashboardNode);
         angularVelocityCube.node->setScale(0.01f, 0.01f, 0.01f);
         //angularVelocityCube.entity->setCastShadows(false);
         angularVelocityCube.node->setVisible(visible);
 
-        velocityCube.node = mGraphics.createSphere(Common::Types::GraphPose{
-            .position = {0.015f, 0.0f, 0.015f},
+        velocityCube.node = mDashboardNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+        auto qx = Ogre::Quaternion(1, -1, 0, 0);
+        qx.normalise();
+        CreateArrow(velocityCube.node, qx);
+
+        auto vc = mGraphics.createSphere(Common::Types::GraphPose{
+            .position = {0.0f, 0.0f, height},
             .orientation = Ogre::Quaternion::IDENTITY
         }, 0.5f, mDashboardNode);
+        vc->setScale({0.2f, 0.2f, 0.2f});
+        vc->setPosition(vlosityPoint);
+        vc->scale(0.01f, 0.01f, 0.01f);
+        angularVelocityCube.node->setScale(0.01f, 0.01f, 0.01f);
+        //angularVelocityCube.entity->setCastShadows(false);
+        angularVelocityCube.node->setVisible(visible);
+
+        velocityCube.node->setPosition(vlosityPoint);
         velocityCube.node->setScale(0.01f, 0.01f, 0.01f);
         //velocityCube.entity->setCastShadows(false);
         velocityCube.node->setVisible(visible);
 
-/*
         lightNode = mDashboardNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
         lightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, 0.25f));
         light = mSceneMgr->createLight();
         light->setType(Ogre::Light::LT_POINT);
-*/
-/*
-        light->setDiffuseColour(Ogre::ColourValue(0.2f, 0.7f, 1.5f));
-        light->setSpecularColour(Ogre::ColourValue(0.5f, 0.8f, 1.5f));
-        light->setPowerScale(Ogre::Math::PI * 4.0f);
-*/
-/*
-        constexpr float lightRadius = 0.3f;
+
+        // light->setDiffuseColour(Ogre::ColourValue(0.2f, 0.7f, 1.5f));
+        // light->setSpecularColour(Ogre::ColourValue(0.5f, 0.8f, 1.5f));
+        // light->setPowerScale(5.0f);
+
+        constexpr float lightRadius = 0.5f;
         light->setAttenuation(lightRadius, 1.0f, 0.0f, 0.0f);
         lightNode->attachObject(light);
-*/
+
     }
 
     Dashboard::~Dashboard() {
@@ -74,13 +128,15 @@ namespace MaxDoF::Game::World::Ships
         mSceneMgr->destroySceneNode(lightNode);
 */
         // mSceneMgr->destroyEntity(velocityCube.entity);
-        mSceneMgr->destroySceneNode(velocityCube.node);
+        mGraphics.destroyNodeRecursively(velocityCube.node);
+        // mSceneMgr->destroySceneNode(velocityCube.node);
 
         // mSceneMgr->destroyEntity(angularVelocityCube.entity);
         mSceneMgr->destroySceneNode(angularVelocityCube.node);
 
-        // mSceneMgr->destroyEntity(gyroscopeCube.entity);
-        mSceneMgr->destroySceneNode(gyroscopeCube.node);
+        mGraphics.destroyNodeRecursively(gyroscope.node);
+        // mSceneMgr->destroyEntity(gyroscope.entity);
+        // mSceneMgr->destroySceneNode(gyroscope.node);
         // mSceneMgr->destroyEntity(deskCube.entity);
         mSceneMgr->destroySceneNode(deskCube.node);
         mSceneMgr->destroySceneNode(mDashboardNode);
@@ -99,15 +155,16 @@ namespace MaxDoF::Game::World::Ships
 */
     void Dashboard::update(const Common::Types::Telemetry& telemetry)
     {
-        auto shipOrientation = gyroscopeCube.node->getParent()->getParent()->getOrientation();
+        auto shipOrientation = gyroscope.node->getParent()->getParent()->getOrientation();
         auto gyroscopeOrientation = shipOrientation.Inverse();
-        gyroscopeCube.node->setOrientation(gyroscopeOrientation);
+        gyroscope.node->setOrientation(gyroscopeOrientation);
         Ogre::Vector3 localVelocity(telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z);
         float l = localVelocity.length();
-        if(l>10.0f)
-            localVelocity *= 10.0f / l;
-        Ogre::Vector3 vec_(0.015f, 0.0f, 0.015f);
-        velocityCube.node->setPosition(vec_ + localVelocity/2000.0f);
+        if(l>100.0f)
+            localVelocity *= 100.0f / l;
+        Ogre::Quaternion orientation = Ogre::Vector3::NEGATIVE_UNIT_Z.getRotationTo(localVelocity/20000.0f);
+        velocityCube.node->setOrientation(orientation);
+        velocityCube.node->setPosition(vlosityPoint + localVelocity/20000.0f);
 
         static auto gyroscopeOrientationOld = Ogre::Quaternion::IDENTITY;
         // 1. Получаем дельту в локальных координатах гироскопа
@@ -125,7 +182,15 @@ namespace MaxDoF::Game::World::Ships
         auto gyroscopeOrientationNew = inverseDeltaQ1_world * angularVelocityCube.node->getOrientation();
         gyroscopeOrientationNew.normalise();
 
-        angularVelocityCube.node->setOrientation(gyroscopeOrientationNew);
+        // angularVelocityCube.node->setOrientation(gyroscopeOrientationNew);
+        angularVelocityCube.node->setOrientation(Ogre::Quaternion
+            (
+                gyroscopeOrientation.w,
+                -gyroscopeOrientation.x,
+                -gyroscopeOrientation.y,
+                gyroscopeOrientation.z
+            ));
+
         gyroscopeOrientationOld = gyroscopeOrientation;
     }
 }

@@ -12,7 +12,8 @@
 
 namespace MaxDoF::Game::World::Ships
 {
-    class Dashboard {
+    class Dashboard
+    {
         Ogre::SceneManager* mSceneMgr;
         Game::World::Engine::Graphics& mGraphics;
         Ogre::SceneNode* mDashboardNode;
@@ -22,17 +23,23 @@ namespace MaxDoF::Game::World::Ships
             Ogre::SceneNode* node;
             Ogre::v1::Entity* entity;
         };
-        Element gyroscopeCube;
+        Element gyroscope;
         Element angularVelocityCube;
         Element velocityCube;
         Element deskCube;
 
-/*
         Ogre::SceneNode* lightNode;
         Ogre::Light* light;
-*/
 
-    public:
+        void CreateArrow
+        (
+            Ogre::SceneNode* parent,
+            const Ogre::Quaternion& orientation
+        );
+
+        void CreateGyroscope();
+
+      public:
         Dashboard(Ogre::SceneManager* sceneMgr, Ogre::SceneNode* parentNode, const Ogre::Vector3& position, Game::World::Engine::Graphics&);
         ~Dashboard();
         void update(const Common::Types::Telemetry&);
