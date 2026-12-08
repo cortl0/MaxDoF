@@ -14,7 +14,7 @@ subEnv   = en.ar(0.005, 0.60, gate);
 subBody  = os.osc(25.0 + pitchEnv * 85.0) * subEnv * 0.9;
 
 // 2. Грохот и осколки (шум через резонансный фильтр с затуханием 2.2 сек)
-rumbleEnv  = en.ar(0.01, 2.20, gate);
+rumbleEnv  = en.ar(0.01, 1.20, gate);
 cutoff     = 80.0 + (rumbleEnv * rumbleEnv) * 1400.0;
 noiseBurst = no.noise : fi.resonlp(cutoff, 1.5, 1.0) * rumbleEnv;
 

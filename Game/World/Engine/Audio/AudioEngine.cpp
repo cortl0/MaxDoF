@@ -190,10 +190,10 @@ namespace MaxDoF::Game::World::Engine::Audio
         switch (sound)
         {
             case Sounds::cBarrel:
-                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(1.0f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
+                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(0.5f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
                 break;
             case Sounds::cExplosion:
-                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(2.5f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
+                id = PlayOneShot(sound, relPos, CalculateDurationByDistance(1.5f, distSq), {{"gain", 1.0f}, {"gate", 1.0f}});
                 break;
             case Sounds::cLaunch:
                 id = PlayOneShot(sound, relPos, CalculateDurationByDistance(0.5f, distSq), {{"pitch", 3860.0f}, {"gain", 0.25f}, {"gate", 1.0f}});
