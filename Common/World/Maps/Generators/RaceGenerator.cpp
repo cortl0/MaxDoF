@@ -17,7 +17,8 @@ namespace MaxDoF::Common::World::Maps::Generators
     void RaceGenerator::GenerateGraph
     (
         Types::Graph& graph,
-        const Types::Graph::VertexKeys& vertexKeys
+        const Types::Graph::VertexKeys& vertexKeys,
+        bool flip
     )
     {
         float cPipeDiameter;
@@ -57,15 +58,25 @@ namespace MaxDoF::Common::World::Maps::Generators
         Meshes::Triangle triangle;
         Meshes::Pipe pipe;
         const Meshes::Pipe::Config config{};
-
+        if(flip)
+            std::swap(triangleVertexKeysBegin[1], triangleVertexKeysBegin[2]);
         for (std::size_t i = 1; i < plan.poses.size(); ++i)
         {
-            triangle.SetVertices
-            ({
-                graph.GetVertex(vertexKeys[0]),
-                graph.GetVertex(vertexKeys[1]),
-                graph.GetVertex(vertexKeys[2])
-            });
+
+            if(flip)
+                triangle.SetVertices
+                ({
+                    graph.GetVertex(vertexKeys[0]),
+                    graph.GetVertex(vertexKeys[2]),
+                    graph.GetVertex(vertexKeys[1])
+                });
+            else
+                triangle.SetVertices
+                ({
+                    graph.GetVertex(vertexKeys[0]),
+                    graph.GetVertex(vertexKeys[1]),
+                    graph.GetVertex(vertexKeys[2])
+                });
 
             triangle.Translate(plan.poses[i].position - plan.poses[0].position);
             triangle.RotateAroundPivot(plan.poses[i].position, plan.poses[i].orientation * plan.poses[0].orientation.Inversed());
@@ -198,5 +209,105 @@ namespace MaxDoF::Common::World::Maps::Generators
             );
         }
 */
+    }
+
+    void RaceGenerator::GenerateGraphPipe(Types::Graph& graph, const JPH::RVec3 offset)
+    {
+        const float cArenaRadius = 5.0f;
+        Meshes::Triangle triangle;
+        Meshes::Pipe pipe;
+
+        auto vertexBaseIndex = graph.vertices.size();
+        triangle.GenerateRegularTriangleVertices(cArenaRadius);
+        triangle.Translate(offset);
+        triangle.FillGraphVertices(graph);
+        triangle.RotateAroundPivot(triangle.CalculateMiddle(), JPH::Quat(0.0f, 0.0f, 1.0f, 1.0f).Normalized());
+        triangle.Translate(-triangle.CalculateNormal() * cArenaRadius * 50.0f);
+        triangle.Translate({50.0f, 50.0f, 0.0f});
+        // triangle.Flip();
+        triangle.FillGraphVertices(graph);
+
+        auto vertexBegin = vertexBaseIndex + 0;
+        auto vertexEnd = vertexBaseIndex + 3;
+        GenerateGraph
+        (
+            graph,
+            {
+                vertexBegin,
+                vertexBegin + 1,
+                vertexBegin + 2,
+                vertexEnd,
+                vertexEnd + 1,
+                vertexEnd + 2
+            }
+        );
+
+        vertexBegin = graph.vertices.size() - 3;
+        vertexEnd = vertexBegin + 3;
+        triangle.SetVertices
+        ({
+            graph.vertices[vertexBegin],
+            graph.vertices[vertexBegin + 1],
+            graph.vertices[vertexBegin + 2]
+        });
+        triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 1.5f);
+        triangle.FillGraphVertices(graph);
+        pipe.FillGraph
+        (
+            graph,
+            {
+                .begin =
+                {
+                    vertexBegin,
+                    vertexBegin + 1,
+                    vertexBegin + 2
+                },
+                .end =
+                {
+                    vertexEnd,
+                    vertexEnd + 1,
+                    vertexEnd + 2
+                }
+            }
+        );
+        vertexBegin = graph.vertices.size() - 3;
+        vertexEnd = vertexBegin + 3;
+        triangle.Translate(triangle.CalculateNormal() * cArenaRadius * 50.0f);
+        triangle.Translate({-50.0f, -50.0f, 0.0f});
+        triangle.RotateAroundPivot(triangle.CalculateMiddle(), JPH::Quat(0.0f, 0.0f, -1.0f, 1.0f).Normalized());
+        triangle.FillGraphVertices(graph);
+        GenerateGraph
+        (
+            graph,
+            {
+                vertexBegin,
+                vertexBegin + 2,
+                vertexBegin + 1,
+                vertexEnd,
+                vertexEnd + 2,
+                vertexEnd + 1
+            },
+            true
+        );
+        
+        vertexBegin = graph.vertices.size() - 3;
+        pipe.FillGraph
+        (
+            graph,
+            {
+                .begin =
+                {
+                    vertexBegin,
+                    vertexBegin + 1,
+                    vertexBegin + 2
+                },
+                .end =
+                {
+                    vertexBaseIndex,
+                    vertexBaseIndex + 1,
+                    vertexBaseIndex + 2
+                }
+            }
+        );
     }
 }

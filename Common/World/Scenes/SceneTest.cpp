@@ -5,6 +5,7 @@
 
 #include "Common/World/Scenes/SceneTest.h"
 
+#include "Common/World/Maps/Generators/RaceGenerator.h"
 #include "Common/World/Maps/Generators/Samples/DeathmatchGraphGenerator.h"
 #include "Common/World/Maps/Generators/Samples/DeathmatchAsteroidGraphGenerator.h"
 #include "Common/World/Maps/Generators/Samples/DeathmatchAsteroidRotGraphGenerator.h"
@@ -183,6 +184,7 @@ namespace MaxDoF::Common::World::Scenes
         Maps::Generators::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
         Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
         Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph1(graph, {0.0, 0.0, -400.0});
+        Maps::Generators::RaceGenerator::GenerateGraphPipe(graph, {50.0, 50.0, -50.0});
 
         Types::MeshData meshData;
         World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);

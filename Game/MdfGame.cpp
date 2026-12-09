@@ -11,6 +11,8 @@
 #include <OgreOverlayManager.h>
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
+#include <OgreWindow.h>
+
 #include "Common/World/Scenes/SceneRace.h"
 #include "Common/World/Scenes/SceneTest.h"
 #include "Common/Utils/SystemUtils.h"
@@ -258,11 +260,20 @@ namespace MaxDoF::Game
         }
 
         mMenuRenderer.renderEmptyFrameIfNeeded();
-        const auto data = mInputTranslator.translate( &mKeyboardController, &mMouseController );
+        auto data = mInputTranslator.translate( &mKeyboardController, &mMouseController );
         mMouseController.reset();
 
         if( mShipController )
+        {
             mShipController->update( timeSinceLast, data );
+            const auto& window = mGraphicsSystem->getRenderWindow();
+            if (window)
+            {
+                Ogre::uint32 height = window->getHeight();
+                data.mouse_dx = data.mouse_dx * 2160 / height;
+                data.mouse_dy = data.mouse_dy * 2160 / height;
+            }
+        }
 
         mWorldManager.update( timeSinceLast, mScene->GetShip().getEntity().physId );
         mScene->Update();

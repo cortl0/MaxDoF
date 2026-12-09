@@ -17,9 +17,15 @@ namespace MaxDoF::Common::World::Maps::Generators
         static void GenerateGraph
         (
             Types::Graph&,
-            const Types::Graph::VertexKeys&
+            const Types::Graph::VertexKeys&,
+            bool flip = false
         );
 
-        static void GenerateGraph(Types::Graph&, const JPH::RVec3 offset);
+        static void GenerateGraph
+        (
+            Types::Graph&,
+            const JPH::RVec3 offset
+        );
+        static void GenerateGraphPipe(Types::Graph& graph, const JPH::RVec3 offset);
     };
 }
