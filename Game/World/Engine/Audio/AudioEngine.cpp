@@ -88,7 +88,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         SetSourceParam(mPlayerEngineId, "gain", 0.1f);
         SetSourceParam(mPlayerEngineId, "thrust", 1.0f);
         SetSourceParam(mPlayerEngineId, "engage", 0.0f);
-        mPlayerEngineActive = false;
     }
 
     void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
@@ -168,7 +167,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                 it->second->SetPosition(frame.engineOffsetPos);
                 it->second->SetParam("thrust", frame.engineThrust);
                 it->second->SetParam("engage", frame.engineActive ? 1.0f : 0.0f);
-                mPlayerEngineActive = frame.engineActive;
             }
         }
 
@@ -233,7 +231,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (mPlayerEngineId != cInvalidSourceId)
         {
             SetSourceParam(mPlayerEngineId, "engage", 0.0f);
-            mPlayerEngineActive = false;
         }
         mAcousticWorld.ReleaseAllMeshes();
         mWorldMeshIds.clear();
@@ -301,12 +298,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             it->second->SetActive(active);
             mSimulatorDirty = true;
         }
-    }
-
-    void AudioEngine::SetSourceActive(SourceId id, bool active)
-    {
-        std::lock_guard<std::mutex> simLock(mSimulatorMutex);
-        SetSourceActiveUnlocked(id, active);
     }
 
     void AudioEngine::SetSourceParam(SourceId id, const std::string& name, float value)

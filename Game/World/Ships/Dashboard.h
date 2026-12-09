@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <OgreQuaternion.h>
 #include <OgreSceneManager.h>
 
 #include "Game/World/Engine/Graphics.h"
@@ -14,22 +15,17 @@ namespace MaxDoF::Game::World::Ships
 {
     class Dashboard
     {
-        Ogre::SceneManager* mSceneMgr;
+        Ogre::SceneManager* mSceneMgr{};
         Game::World::Engine::Graphics& mGraphics;
-        Ogre::SceneNode* mDashboardNode;
+        Ogre::SceneNode* mDashboardNode{};
+        Ogre::SceneNode* mGyroscopeNode{};
+        Ogre::SceneNode* mAngularVelocityNode{};
+        Ogre::SceneNode* mVelocityNode{};
+        Ogre::SceneNode* mDeskNode{};
 
-        struct Element
-        {
-            Ogre::SceneNode* node;
-            Ogre::v1::Entity* entity;
-        };
-        Element gyroscope;
-        Element angularVelocityCube;
-        Element velocityCube;
-        Element deskCube;
-
-        Ogre::SceneNode* lightNode;
-        Ogre::Light* light;
+        Ogre::SceneNode* mLightNode{};
+        Ogre::Light* mLight{};
+        Ogre::Quaternion mGyroscopeOrientationOld{Ogre::Quaternion::IDENTITY};
 
         void CreateArrow
         (

@@ -33,9 +33,6 @@ namespace MaxDoF::Game::Core::Input
         bool keyPressed( const SDL_KeyboardEvent &arg );
         bool keyReleased( const SDL_KeyboardEvent &arg );
 
-        /// Возвращает чистое направление движения на основе зажатых клавиш
-        Ogre::Vector3 getMovementDirection() const;
-
         /// Сброс состояний (опционально, например при потере фокуса окна)
         void reset();
     };

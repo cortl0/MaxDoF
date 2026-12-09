@@ -19,15 +19,17 @@
 
 namespace MaxDoF::Common::World::Ships
 {
-    class Ship {
+    class Ship
+    {
         World::Engine::Manager& mWorldManager;
         Types::Entity mEntity;
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
-        Ogre::SceneNode* lightNode;
-        Ogre::Light* light;
+        Ogre::SceneNode* mLightNode{};
+        Ogre::Light* light{};
 #endif
         int numBullets{250};
+        float mFireCooldown{};
 
     public:
         Ship(World::Engine::Manager&);

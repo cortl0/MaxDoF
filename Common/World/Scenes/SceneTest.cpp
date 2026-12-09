@@ -143,7 +143,7 @@ namespace MaxDoF::Common::World::Scenes
         if(!mWorldManager.PhysicsHavePlace())
             return;
 
-        mShip = new Ships::Ship(mWorldManager);
+        mShip = std::make_unique<Ships::Ship>(mWorldManager);
 
         // createMapBoundaries();
 #ifdef MAXDOF_CLIENT_BUILD

@@ -301,7 +301,6 @@ namespace MaxDoF::Game::World::Engine
         }
     }
 
-
     void Graphics::setPositionOfGlobalStaticNode(const Ogre::Vector3 & position)
     {
         globalStaticNode->setPosition(position);

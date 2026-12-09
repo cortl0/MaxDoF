@@ -103,31 +103,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         return static_cast<int>(mDynamicMeshes.size() - 1);
     }
 
-    void AcousticWorld::AddStaticMesh(
-        const Vertices& vertices,
-        const Triangles& triangles,
-        const IPLMaterial& material
-    )
-    {
-        IPLStaticMeshSettings meshSettings{};
-        meshSettings.numVertices = static_cast<IPLint32>(vertices.size());
-        meshSettings.numTriangles = static_cast<IPLint32>(triangles.size());
-        meshSettings.numMaterials = 1;
-        meshSettings.vertices = const_cast<IPLVector3*>(vertices.data());
-        meshSettings.triangles = const_cast<IPLTriangle*>(triangles.data());
-
-        std::vector<IPLint32> matIndices(triangles.size(), 0);
-        meshSettings.materialIndices = matIndices.data();
-        meshSettings.materials = const_cast<IPLMaterial*>(&material);
-
-        IPLStaticMesh mesh = nullptr;
-        if (iplStaticMeshCreate(mIPLScene, &meshSettings, &mesh) == IPL_STATUS_SUCCESS)
-        {
-            iplStaticMeshAdd(mesh, mIPLScene);
-            mIPLStaticMeshes.push_back(mesh);
-        }
-    }
-
     bool AcousticWorld::LoadSofaFile(const std::optional<std::filesystem::path>& sofaPath)
     {
         if (mIPLHRTF)

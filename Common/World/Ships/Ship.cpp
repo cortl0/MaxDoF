@@ -27,15 +27,15 @@ namespace MaxDoF::Common::World::Ships
     {
 #ifdef MAXDOF_CLIENT_BUILD
         auto* mSceneMgr = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
-        lightNode = mEntity.graphNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
-        lightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.2f));
+        mLightNode = mEntity.graphNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+        mLightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.2f));
         light = mSceneMgr->createLight();
         light->setType(Ogre::Light::LT_SPOTLIGHT);
         light->setPowerScale(25.0f);
         constexpr float lightRadius = 500.0f;
         light->setAttenuation(lightRadius, 1.0f, 0.0f, 0.01f);
         light->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(70));
-        lightNode->attachObject(light);
+        mLightNode->attachObject(light);
 #endif
     }
 
@@ -43,8 +43,20 @@ namespace MaxDoF::Common::World::Ships
     {
 #ifdef MAXDOF_CLIENT_BUILD
         auto* sceneManager = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
-        sceneManager->destroyLight(light);
-        sceneManager->destroySceneNode(lightNode);
+        if (mLightNode && light)
+        {
+            mLightNode->detachObject(light);
+        }
+        if (light)
+        {
+            sceneManager->destroyLight(light);
+            light = nullptr;
+        }
+        if (mLightNode)
+        {
+            sceneManager->destroySceneNode(mLightNode);
+            mLightNode = nullptr;
+        }
 #endif
     }
 
@@ -93,8 +105,8 @@ namespace MaxDoF::Common::World::Ships
     {
         const float bulletMass{1.0f};
         const float bulletRadius{0.1f};
-        static float fireCooldown = 0.0f;
-        fireCooldown -= timeSinceLast;
+        if (mFireCooldown > 0.0f)
+            mFireCooldown -= timeSinceLast;
 
         if(numBullets <= 0)
             return;
@@ -102,10 +114,10 @@ namespace MaxDoF::Common::World::Ships
         if(!needCreate)
             return;
 
-        if (fireCooldown <= 0.0f)
+        if (mFireCooldown <= 0.0f)
         {
             --numBullets;
-            fireCooldown = 0.1f;
+            mFireCooldown = 0.1f;
 
             if(!mWorldManager.PhysicsHavePlace())
                 return;

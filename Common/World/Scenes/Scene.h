@@ -15,7 +15,7 @@ namespace MaxDoF::Common::World::Scenes
     {
     protected:
         World::Engine::Manager& mWorldManager;
-        Ships::Ship* mShip;
+        std::unique_ptr<Ships::Ship> mShip;
         GameLogic::BattleLogic mBattleLogic;
 
         void createBoxes(JPH::RVec3 offset);

@@ -76,7 +76,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::mutex& GetSimulatorMutex() noexcept { return mSimulatorMutex; }
         void PrewarmPools();
         void SetSourceParam(SourceId id, const std::string& name, float value);
-        void SetSourceActive(SourceId id, bool active);
         SourceId SpawnSound(Engine::Audio::Sounds sound, IPLVector3 pos, bool autoStart = true);
         bool Start();
         void Stop();
@@ -104,7 +103,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         AudioVec3 mListenerWorldPos{};
         std::vector<int> mWorldMeshIds;
         SourceId mPlayerEngineId = cInvalidSourceId;
-        bool mPlayerEngineActive = false;
 
         AcousticWorld mAcousticWorld;
         Sources mSources;

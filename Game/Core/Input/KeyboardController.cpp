@@ -65,15 +65,6 @@ namespace MaxDoF::Game::Core::Input
         return true;
     }
 
-    Ogre::Vector3 KeyboardController::getMovementDirection() const
-    {
-        int camMovementZ = mWASD[2] - mWASD[0]; // S - W
-        int camMovementX = mWASD[3] - mWASD[1]; // D - A
-        int slideUpDown  = mSlideUpDown[0] - mSlideUpDown[1]; // PageUp - PageDown
-
-        return Ogre::Vector3( (Ogre::Real)camMovementX, (Ogre::Real)slideUpDown, (Ogre::Real)camMovementZ );
-    }
-
     KeyboardController::KeyboardRawState KeyboardController::getRawState() const
     {
         KeyboardRawState state;
