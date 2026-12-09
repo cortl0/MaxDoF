@@ -117,7 +117,7 @@ EOF
         cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/bin/" || exit $?
         cp -a "${MAXDOF_PATH_DEPENDENCIES}/steam-audio/lib/linux-x64/libphonon.so"* "${PKG_DIR}/bin/" || exit $?
 
-        strip "${PKG_DIR}/bin/MaxDoFGame" "${PKG_DIR}/bin/MaxDoFServer" "${PKG_DIR}/bin/"*.so* 2>/dev/null || true
+        strip --strip-unneeded "${PKG_DIR}/bin/MaxDoFGame" "${PKG_DIR}/bin/MaxDoFServer" "${PKG_DIR}/bin/libMaxDoFAudio.so"* 2>/dev/null || true
 
         cat << 'EOF' > "${PKG_DIR}/bin/plugins.cfg"
 # Defines plugins to load

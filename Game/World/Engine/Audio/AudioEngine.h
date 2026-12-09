@@ -17,11 +17,13 @@
 
 #include <SDL.h>
 
+#include "Common/Tools/SpscRingBuffer.h"
 #include "AudioSystem.h"
 #include "AcousticWorld.h"
 #include "AudioExport.h"
 #include "Sounds.h"
 #include "SoundSource.h"
+#include "VoicePool.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -32,17 +34,28 @@ namespace MaxDoF::Game::World::Engine::Audio
         float* ambisonicsRotatedPtrs[cAmbisonicsChannels]{};
         IPLAudioBuffer ambisonicsRotatedBuf{};
         TripleBuffer<IPLCoordinateSpace3> mListenerBuffer;
-        struct PoolSlot
+
+        VoicePool mVoicePool;
+
+        struct WorldFrameState
         {
-            SourceId id = cInvalidSourceId;
-            Sounds type{};
-            float timeLeft = 0.0f;
-            float tailTimeLeft = 0.0f;
+            AudioVec3 listenerWorldPos{};
+            IPLVector3 listenerAhead{0.0f, 0.0f, -1.0f};
+            IPLVector3 listenerUp{0.0f, 1.0f, 0.0f};
+            IPLVector3 engineOffsetPos{0.0f, 0.0f, 0.0f};
+            float engineThrust = 1.0f;
+            bool engineActive = false;
+        };
+
+        struct WorldEvent
+        {
+            Sounds sound = Sounds::cUndefined;
             AudioVec3 worldPos{};
         };
-        std::vector<PoolSlot> mOneShotPool;
-        static constexpr float cMaxAudibleDist = 1000.0f;
-        static constexpr float cMaxAudibleDistSq = cMaxAudibleDist * cMaxAudibleDist;
+
+        TripleBuffer<WorldFrameState> mWorldFrameBuffer;
+        WorldFrameState mLatestFrameForMain{};
+        Common::Tools::SpscRingBuffer<WorldEvent, 128> mEventQueue;
 
     public:
         AudioEngine();
@@ -59,29 +72,22 @@ namespace MaxDoF::Game::World::Engine::Audio
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, IPLVector3 ahead, IPLVector3 up);
         void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
 
-        AcousticWorld& GetAcousticWorld(){ return mAcousticWorld; }
+        AcousticWorld& GetAcousticWorld() { return mAcousticWorld; }
         std::mutex& GetSimulatorMutex() noexcept { return mSimulatorMutex; }
         void PrewarmPools();
-        SourceId PlayOneShot
-        (
-            Engine::Audio::Sounds sound,
-            IPLVector3 pos,
-            float duration,
-            std::initializer_list<std::pair<const char*, float>> params = {}
-        );
-        void SetSourcePosition(SourceId id, IPLVector3 pos);
         void SetSourceParam(SourceId id, const std::string& name, float value);
         void SetSourceActive(SourceId id, bool active);
         SourceId SpawnSound(Engine::Audio::Sounds sound, IPLVector3 pos, bool autoStart = true);
         bool Start();
         void Stop();
-        void Update(float timeSinceLast, IPLVector3 listenerPos, IPLVector3 listenerAhead, IPLVector3 listenerUp);
+
     private:
-        float CalculateDurationByDistance(float baseDuration, float distSq);
         SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
+
         static constexpr size_t cFifoCapacity = 8192;
         using Sources = std::unordered_map<SourceId, std::unique_ptr<SoundSource>>;
 
+        void ProcessWorldFrame(float dt, const WorldFrameState& frame);
         void RenderAudio(float* interleavedOut);
         static void SdlCallback(void* userdata, Uint8* stream, int len);
         void SetSourceActiveUnlocked(SourceId id, bool active);
@@ -96,9 +102,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         } mFifoBuffer;
 
         AudioVec3 mListenerWorldPos{};
-std::vector<int> mWorldMeshIds;
-SourceId mPlayerEngineId = cInvalidSourceId;
-bool mPlayerEngineActive = false;
+        std::vector<int> mWorldMeshIds;
+        SourceId mPlayerEngineId = cInvalidSourceId;
+        bool mPlayerEngineActive = false;
 
         AcousticWorld mAcousticWorld;
         Sources mSources;
@@ -122,14 +128,12 @@ bool mPlayerEngineActive = false;
         bool mSimulatorDirty{false};
 
         std::mutex mSimulatorMutex;
-        IPLCoordinateSpace3 mLatestListener{};
+
 #ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
         void SimulationWorker();
         std::thread mSimThread;
         std::atomic<bool> mSimThreadRunning{false};
         std::condition_variable mSimCv;
-        bool mWakeSimulation{false};
 #endif
-        void StepSimulation(const IPLCoordinateSpace3& listener);
     };
 }

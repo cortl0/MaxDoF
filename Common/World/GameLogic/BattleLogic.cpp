@@ -38,7 +38,7 @@ namespace MaxDoF::Common::World::GameLogic
 
         if (static_cast<Types::Entity::Type>(userData) == Types::Entity::Type::cBullet)
         {
-            // Поднимаем точку взрыва от поверхности ровно на 1.0 метр вдоль перпендикуляра в сторону корабля
+            // Поднимаем точку взрыва от поверхности ровно на 0.25 метр вдоль перпендикуляра в сторону корабля
             constexpr float cExplosionSurfaceOffset = 0.25f;
             JPH::RVec3 safePos = contactPoint + JPH::RVec3(outNormal * cExplosionSurfaceOffset);
 

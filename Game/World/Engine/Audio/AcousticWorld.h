@@ -23,7 +23,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     class MAXDOF_AUDIO_API AcousticWorld
     {
-        IPLint32 cMaxNumRays = 512;
+        IPLint32 cMaxNumRays = 256;
     public:
         using Vertices = std::vector<IPLVector3>;
         using Triangles = std::vector<IPLTriangle>;

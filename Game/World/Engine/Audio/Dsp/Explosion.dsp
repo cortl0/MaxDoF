@@ -6,7 +6,7 @@
 import("stdfaust.lib");
 
 gate = button("gate");
-gain = hslider("gain", 0.8, 0.0, 2.0, 0.01) : si.smoo;
+gain = hslider("gain", 0.8, 0.0, 2.0, 0.01);
 
 // 1. Низкочастотный удар (пинок от 110 Гц вниз до 25 Гц)
 pitchEnv = en.ar(0.005, 0.35, gate);

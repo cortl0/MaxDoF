@@ -157,7 +157,7 @@ fi
 
 # OGRE-Next
 OGRE_BUILD_DIR="${MAXDOF_PATH_OGRE_NEXT}/build/${MAXDOF_TARGET_PLATFORM}/${MAXDOF_BUILD_TYPE}"
-if [ "${BUILD_TYPE}" = "Debug" ]; then
+if [ "${MAXDOF_BUILD_TYPE}" = "Debug" ]; then
     OGRE_SUFFIX="_d"
 else
     OGRE_SUFFIX=""

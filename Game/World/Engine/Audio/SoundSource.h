@@ -11,9 +11,9 @@
 
 #include "AudioExport.h"
 #include "AudioTypes.h"
+#include "FaustVoice.h"
 
 class dsp;
-class MapUI;
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -26,7 +26,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         SoundSource(const SoundSource&) = delete;
         SoundSource& operator=(const SoundSource&) = delete;
 
-        bool GetTailActive() { return mTailActive; }
+        bool GetTailActive() const { return mTailActive; }
         IPLVector3 GetPosition() const { return position; }
         void Init
         (
@@ -41,27 +41,25 @@ namespace MaxDoF::Game::World::Engine::Audio
         void RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut);
         void ResetForReuse();
         void SetActive(bool active);
+        void SetEmitting(bool emitting) { mEmitting = emitting; }
         void SetTailActive(bool tailActive) { mTailActive = tailActive; }
-        void SetParam(const std::string& path, float value);
+        void SetParam(const std::string& path, float value) { mVoice.SetParam(path, value); }
         void SetPosition(IPLVector3 pos) { position = pos; }
         void SetSimulationInputs();
+
     private:
-        bool mTailActive = false;
+        FaustVoice mVoice;
+
         bool mAddedToSimulator = false;
+        bool mHasValidSimulation = false;
         float smoothedBlend = 1.0f;
-        std::array<DspParamEntry, cMaxSourceParams> m_cachedParams{};
-        int numCachedParams = 0;
         bool mReflectionsEnabled = true;
         IPLVector3 smoothedDir{0.0f, 0.0f, -1.0f};
         float smoothedAtten = 1.0f;
         float smoothedOcc = 1.0f;
         float smoothedTrans[3]{0.0f, 0.0f, 0.0f};
         bool hasSmoothedInit = false;
-        std::unique_ptr<dsp> mDsp;
-        std::unique_ptr<MapUI> mMapUI;
         uint32_t mGeneration = 0;
-        uint32_t mLastRenderedGen = 0;
-
         IPLContext mIPLContext = nullptr;
         IPLHRTF mIPLHRTF = nullptr;
         IPLSimulator mIPLSimulator = nullptr;
@@ -71,7 +69,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         IPLVector3 position{0.0f, 0.0f, 0.0f};
         bool isActive = false;
-
+        bool mEmitting = false;
+        bool mTailActive = false;
         TripleBuffer<SourceRenderState> stateBuffer;
 
         std::vector<float> faustMem;
@@ -87,9 +86,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         IPLAudioBuffer stereoBuf{};
 
         IPLReflectionEffect mIPLReflectionEffect = nullptr;
-        std::vector<float> reflMem;                       // Плоский массив на 9 * 512 float
-        float* reflPtrs[cAmbisonicsChannels]{};           // Массив из 9 указателей на начало каждого канала
-        IPLAudioBuffer reflBuf{};                         // Обёртка Steam Audio над reflPtrs
+        std::vector<float> reflMem;
+        float* reflPtrs[cAmbisonicsChannels]{};
+        IPLAudioBuffer reflBuf{};
         float smoothedAir[3]{1.0f, 1.0f, 1.0f};
     };
 }

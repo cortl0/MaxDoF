@@ -71,18 +71,24 @@ namespace MaxDoF::Common::World::Ships
     {
         mDashboard.update(telemetry);
 
-        if(mWorldManager.PhysicsHavePlace())
+        if (mWorldManager.PhysicsHavePlace())
         {
-            JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
-            // JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
-            JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
             JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
-            JPH::Vec3 globalForwardDirection = shipRot * localForward;
-            mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
+            if (localForward.LengthSq() > 1e-6f)
+            {
+                localForward = localForward.Normalized();
+                JPH::Quat shipRot = mWorldManager.getBodyInterface()->GetRotation(mEntity.physId);
+                JPH::Vec3 globalForwardDirection = shipRot * localForward;
+                mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
+            }
+            else
+            {
+                mWorldManager.CreateSound(JPH::RVec3::sZero(), Game::World::Engine::Audio::Sounds::cEngine);
+            }
         }
     }
-
 #endif
+
     void Ship::CreateBullet(float timeSinceLast, bool needCreate)
     {
         const float bulletMass{1.0f};

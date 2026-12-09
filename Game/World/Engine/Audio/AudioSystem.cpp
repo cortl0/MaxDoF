@@ -24,7 +24,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         mEngine = std::make_unique<AudioEngine>(sofaPath);
         mEngine->PrewarmPools();
-        mEngine->Update(0.0f, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
+        mEngine->UpdateWorldFrame(0.0f, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f});
         mEngine->Start();
         mEngine->InitPlayerEngine();
     }

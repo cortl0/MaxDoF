@@ -8,7 +8,6 @@
 #include <cmath>
 
 #include <faust/dsp/dsp.h>
-#include <faust/gui/MapUI.h>
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -40,19 +39,10 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void SoundSource::Init(IPLContext ctx, IPLHRTF hrtf, IPLSimulator simulator, std::unique_ptr<dsp> faustDsp, bool enableReflections)
     {
-        mMapUI = std::make_unique<MapUI>();
         mIPLContext = ctx;
         mIPLHRTF = hrtf;
         mIPLSimulator = simulator;
-        mDsp = std::move(faustDsp);
-
-        mDsp->init(cAudioSampleRate);
-        mDsp->buildUserInterface(mMapUI.get());
-
-        // Сохраняем дефолтные значения всех параметров
-        numCachedParams = std::min(mMapUI->getParamsCount(), cMaxSourceParams);
-        for (int i = 0; i < numCachedParams; ++i)
-            m_cachedParams.at(i) = { i, mMapUI->getParamValue(mMapUI->getParamAddress(i)) };
+        mVoice.Init(std::move(faustDsp), cAudioSampleRate);
 
         faustMem.resize(cAudioFrameSize, 0.0f);
         directMem.resize(cAudioFrameSize, 0.0f);
@@ -101,18 +91,39 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         SourceRenderState state{};
         state.active = isActive;
+        state.emitting = mEmitting;
         state.tailActive = mTailActive;
-        state.params = m_cachedParams;
-        state.numParams = numCachedParams;
+        mVoice.FillRenderParams(state.params, state.numParams);
         state.generation = mGeneration;
-
         if (isActive || mTailActive)
         {
-            auto flags = CalculateFlags(mReflectionsEnabled);
-            IPLSimulationOutputs outputs{};
-            iplSourceGetOutputs(mIPLSource, flags, &outputs);
-            state.directParams = outputs.direct;
-            state.reflectionParams = outputs.reflections;
+            const float dx = position.x - listener.origin.x;
+            const float dy = position.y - listener.origin.y;
+            const float dz = position.z - listener.origin.z;
+            const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+
+            if (mHasValidSimulation)
+            {
+                auto flags = CalculateFlags(mReflectionsEnabled);
+                IPLSimulationOutputs outputs{};
+                iplSourceGetOutputs(mIPLSource, flags, &outputs);
+                // std::cout << "===================================================================================" <<
+                //     "Direct: atten=" << outputs.direct.distanceAttenuation << " occ=" << outputs.direct.occlusion << " refl_ir=" << outputs.reflections.ir << std::endl;
+                state.directParams = outputs.direct;
+                state.reflectionParams = outputs.reflections;
+            }
+            else
+            {
+                state.directParams.distanceAttenuation = 1.0f / std::max(1.0f, dist);
+                state.directParams.occlusion = 1.0f;
+                state.directParams.transmission[0] = 1.0f;
+                state.directParams.transmission[1] = 1.0f;
+                state.directParams.transmission[2] = 1.0f;
+                state.directParams.airAbsorption[0] = 1.0f;
+                state.directParams.airAbsorption[1] = 1.0f;
+                state.directParams.airAbsorption[2] = 1.0f;
+            }
+
             state.directParams.transmissionType = IPL_TRANSMISSIONTYPE_FREQDEPENDENT;
             state.directParams.flags = static_cast<IPLDirectEffectFlags>
             (
@@ -122,23 +133,17 @@ namespace MaxDoF::Game::World::Engine::Audio
                 IPL_DIRECTEFFECTFLAGS_APPLYAIRABSORPTION
             );
 
-            // Считаем расстояние от слушателя до источника
-            float dx = position.x - listener.origin.x;
-            float dy = position.y - listener.origin.y;
-            float dz = position.z - listener.origin.z;
-            float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-
             if (state.directParams.distanceAttenuation <= 0.0f)
-                 state.directParams.distanceAttenuation = 1.0f / std::max(1.0f, dist);
+                state.directParams.distanceAttenuation = 1.0f / std::max(1.0f, dist);
 
-
-            // Если дистанция почти нулевая, оставляем безопасный вектор направления, чтобы не делить на 0
             if (dist > 1e-4f)
             {
                 state.direction = iplCalculateRelativeDirection(
                     mIPLContext, position, listener.origin, listener.ahead, listener.up
                 );
-            } else {
+            }
+            else
+            {
                 state.direction = {0.0f, 0.0f, -1.0f};
             }
         }
@@ -148,16 +153,14 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void SoundSource::RenderAndMix(IPLAudioBuffer& stereoMixOut, IPLAudioBuffer& ambisonicsMixOut)
     {
-        const SourceRenderState& state = stateBuffer.Read();
-        if ((!state.active && !state.tailActive) || !mDsp)
-                {
+        const SourceRenderState& state = stateBuffer.ReadCopy();
+        if ((!state.emitting && !state.tailActive) || !mVoice.IsValid())
+        {
             hasSmoothedInit = false;
             return;
         }
 
-        // Если сам звук уже выключен (active == false), но доигрывает хвост эха (tailActive == true):
-        // подаём в свёртку тишину (нули), чтобы выгнать остаток реверберации из буфера!
-        if (!state.active && state.tailActive)
+        if (!state.emitting && state.tailActive)
         {
             if (mIPLReflectionEffect != nullptr && state.reflectionParams.ir != nullptr)
             {
@@ -192,13 +195,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             hasSmoothedInit = true;
         }
 
-
-
-
-
-
-
-
         constexpr float alpha = 0.45f;
         smoothedDir.x += (state.direction.x - smoothedDir.x) * alpha;
         smoothedDir.y += (state.direction.y - smoothedDir.y) * alpha;
@@ -230,35 +226,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         smoothDirect.distanceAttenuation = smoothedAtten;
         smoothDirect.occlusion = smoothedOcc;
 
-        // Применяем параметры Faust
-        for (int i = 0; i < state.numParams; ++i)
-        {
-            const auto& p = state.params.at(i);
-            if (p.paramIndex >= 0)
-                mMapUI->setParamValue(mMapUI->getParamAddress(p.paramIndex), p.value);
-        }
-
-        if (state.generation != mLastRenderedGen)
-        {
-            mDsp->instanceClear();
-            for (int i = 0; i < state.numParams; ++i)
-            {
-                std::string addr = mMapUI->getParamAddress(i);
-                if (addr.size() >= 4 && addr.compare(addr.size() - 4, 4, "gate") == 0)
-                {
-                    float targetGate = mMapUI->getParamValue(addr);
-                    mMapUI->setParamValue(addr, 0.0f);
-                    float dummySample = 0.0f;
-                    float* dummyPtr = &dummySample;
-                    mDsp->compute(1, nullptr, &dummyPtr);
-                    mMapUI->setParamValue(addr, targetGate);
-                }
-            }
-            mLastRenderedGen = state.generation;
-        }
-
-        // Синтез Faust
-        mDsp->compute(cAudioFrameSize, nullptr, &inPtr);
+        // Синтез Faust через FaustVoice
+        mVoice.RenderBlock(state.params, state.numParams, state.generation, cAudioFrameSize, inPtr);
 
         // Копируем параметры отражений, полученные из симулятора через TripleBuffer
         if (state.reflectionParams.ir != nullptr)
@@ -268,20 +237,12 @@ namespace MaxDoF::Game::World::Engine::Audio
             reflParams.numChannels = cAmbisonicsChannels;
             reflParams.irSize = cReflectionIRSize;
 
-            // Сворачиваем моно-звук источника в 9-канальное Ambisonics-поле
             iplReflectionEffectApply(mIPLReflectionEffect, &reflParams, &inBuf, &reflBuf, nullptr);
 
-            // Прибавляем (микшируем) 9 каналов этого источника в общий 9-канальный буфер AudioEngine
             for (int ch = 0; ch < cAmbisonicsChannels; ++ch)
                 for (int i = 0; i < cAudioFrameSize; ++i)
                     ambisonicsMixOut.data[ch][i] += reflPtrs[ch][i];
         }
-
-#if(false)
-        for (int i = 0; i < cAudioFrameSize; ++i)
-            if (!std::isfinite(inPtr[i]))
-                inPtr[i] = 0.0f;
-#endif
 
         for (int band = 0; band < 3; ++band)
         {
@@ -289,7 +250,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             smoothDirect.transmission[band] = smoothedTrans[band];
 
             smoothedAir[band] += (state.directParams.airAbsorption[band] - smoothedAir[band]) * alpha;
-            smoothDirect.airAbsorption[band] = smoothedAir[band];   
+            smoothDirect.airAbsorption[band] = smoothedAir[band];
         }
 
         // Direct эффект
@@ -303,7 +264,6 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         iplBinauralEffectApply(mIPLBinauralEffect, &binParams, &directBuf, &stereoBuf);
 
-        // Смешиваем левый [0] и правый [1] каналы
         for (int i = 0; i < cAudioFrameSize; ++i)
         {
             stereoMixOut.data[0][i] += stereoPtrs[0][i];
@@ -314,6 +274,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     void SoundSource::ResetForReuse()
     {
         ++mGeneration;
+        mHasValidSimulation = false;
         if (mIPLDirectEffect)
             iplDirectEffectReset(mIPLDirectEffect);
         if (mIPLReflectionEffect)
@@ -346,20 +307,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         isActive = active;
     }
 
-    void SoundSource::SetParam(const std::string& path, float value)
-    {
-        for (int i = 0; i < numCachedParams; ++i)
-        {
-            std::string addr = mMapUI->getParamAddress(i);
-            if (addr == path || (addr.size() > path.size() &&
-                addr.compare(addr.size() - path.size(), path.size(), path) == 0 &&
-                addr.at(addr.size() - path.size() - 1) == '/'))
-            {
-                m_cachedParams.at(i).value = value;
-            }
-        }
-    }
-
     void SoundSource::SetSimulationInputs()
     {
         if (!isActive)
@@ -383,10 +330,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         inputs.distanceAttenuationModel.minDistance = 1.0f;
 
         inputs.occlusionType = IPL_OCCLUSIONTYPE_VOLUMETRIC;
-        inputs.occlusionRadius = 0.08f;
+        inputs.occlusionRadius = 0.01f;
         inputs.numOcclusionSamples = 8;
         inputs.numTransmissionRays = 2;
         inputs.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_DEFAULT;
         iplSourceSetInputs(mIPLSource, inputs.flags, &inputs);
+        mHasValidSimulation = true;
     }
 }

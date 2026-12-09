@@ -6,7 +6,7 @@
 import("stdfaust.lib");
 
 gate  = button("gate");
-gain  = hslider("gain", 0.9, 0.0, 2.0, 0.01) : si.smoo;
+gain = hslider("gain", 0.8, 0.0, 2.0, 0.01);
 pitch = hslider("pitch", 2200.0, 400.0, 5000.0, 10.0) : si.smoo;
 
 // 1. Огибающие (укорочены с 15/35 мс до 9/20 мс)

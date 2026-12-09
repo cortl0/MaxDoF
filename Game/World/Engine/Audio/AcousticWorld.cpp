@@ -166,7 +166,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         float sx, float sy, float sz
     ) const
     {
-        // Предварительные произведения компонент кватерниона
         float xx = qx * qx;
         float yy = qy * qy;
         float zz = qz * qz;
@@ -178,31 +177,26 @@ namespace MaxDoF::Game::World::Engine::Audio
         float wz = qw * qz;
 
         IPLMatrix4x4 m{};
-        float* e = &m.elements[0][0]; // Плоский указатель на 16 элементов (Row-Major)
 
-        // Строка 0 (ось X с учетом масштаба sx)
-        *(e + 0)  = (1.0f - 2.0f * (yy + zz)) * sx;
-        *(e + 1)  = (2.0f * (xy - wz))        * sy;
-        *(e + 2)  = (2.0f * (xz + wy))        * sz;
-        *(e + 3)  = px; // Перенос по X
+        m.elements[0][0] = (1.0f - 2.0f * (yy + zz)) * sx;
+        m.elements[0][1] = (2.0f * (xy - wz))        * sy;
+        m.elements[0][2] = (2.0f * (xz + wy))        * sz;
+        m.elements[0][3] = px;
 
-        // Строка 1 (ось Y с учетом масштаба sy)
-        *(e + 4)  = (2.0f * (xy + wz))        * sx;
-        *(e + 5)  = (1.0f - 2.0f * (xx + zz)) * sy;
-        *(e + 6)  = (2.0f * (yz - wx))        * sz;
-        *(e + 7)  = py; // Перенос по Y
+        m.elements[1][0] = (2.0f * (xy + wz))        * sx;
+        m.elements[1][1] = (1.0f - 2.0f * (xx + zz)) * sy;
+        m.elements[1][2] = (2.0f * (yz - wx))        * sz;
+        m.elements[1][3] = py;
 
-        // Строка 2 (ось Z с учетом масштаба sz)
-        *(e + 8)  = (2.0f * (xz - wy))        * sx;
-        *(e + 9)  = (2.0f * (yz + wx))        * sy;
-        *(e + 10) = (1.0f - 2.0f * (xx + yy)) * sz;
-        *(e + 11) = pz; // Перенос по Z
+        m.elements[2][0] = (2.0f * (xz - wy))        * sx;
+        m.elements[2][1] = (2.0f * (yz + wx))        * sy;
+        m.elements[2][2] = (1.0f - 2.0f * (xx + yy)) * sz;
+        m.elements[2][3] = pz;
 
-        // Строка 3 (однородные координаты)
-        *(e + 12) = 0.0f;
-        *(e + 13) = 0.0f;
-        *(e + 14) = 0.0f;
-        *(e + 15) = 1.0f;
+        m.elements[3][0] = 0.0f;
+        m.elements[3][1] = 0.0f;
+        m.elements[3][2] = 0.0f;
+        m.elements[3][3] = 1.0f;
 
         return m;
     }
@@ -279,7 +273,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         sharedInputs.numBounces = 6;
         sharedInputs.duration = cMaxReflectionDuration;
         sharedInputs.order = cAmbisonicsOrder;
-        sharedInputs.irradianceMinDistance = 0.0f;
+        sharedInputs.irradianceMinDistance = 1.0f;
 
         auto flags = static_cast<IPLSimulationFlags>(
             IPL_SIMULATIONFLAGS_DIRECT |

@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <mutex>
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -37,7 +38,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     constexpr int cAmbisonicsOrder = 1;
     constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1);
-    constexpr float cMaxReflectionDuration = 0.35f;
+    constexpr float cMaxReflectionDuration = 0.85f;
     constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
 
     struct DspParamEntry
@@ -58,6 +59,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::array<DspParamEntry, cMaxSourceParams> params{};
         int numParams = 0;
         bool active = false;
+        bool emitting = false;
         bool tailActive = false;
     };
 
@@ -65,27 +67,20 @@ namespace MaxDoF::Game::World::Engine::Audio
     class TripleBuffer
     {
     public:
-        const T& Read()
+        T ReadCopy() const
         {
-            int latest = latestIdx.load(std::memory_order_acquire);
-            readIdx.store(latest, std::memory_order_release);
-            return buffers.at(latest);
+            std::lock_guard<std::mutex> lock(mMutex);
+            return mLatest;
         }
 
         void Write(const T& data)
         {
-            int nextWrite = (writeIdx + 1) % 3;
-            if (nextWrite == readIdx.load(std::memory_order_acquire))
-                nextWrite = (nextWrite + 1) % 3;
-            buffers.at(nextWrite) = data;
-            writeIdx = nextWrite;
-            latestIdx.store(nextWrite, std::memory_order_release);
+            std::lock_guard<std::mutex> lock(mMutex);
+            mLatest = data;
         }
 
     private:
-        std::array<T, 3> buffers{};
-        std::atomic<int> latestIdx{0};
-        std::atomic<int> readIdx{0};
-        int writeIdx = 0;
+        T mLatest{};
+        mutable std::mutex mMutex;
     };
 }
