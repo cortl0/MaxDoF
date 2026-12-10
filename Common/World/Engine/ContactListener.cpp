@@ -39,6 +39,50 @@ namespace MaxDoF::Common::World::Engine
         else
             normal = JPH::Vec3::sAxisY();
 
+        // Если одно из тел — статический меш уровня, извлекаем треугольник по SubShapeID,
+        // проецируем усреднённую точку контакта на его плоскость и берём нормаль грани
+        const JPH::Body* meshBody = nullptr;
+        JPH::SubShapeID meshSubShapeID;
+        if (inBody1.GetShape()->GetSubType() == JPH::EShapeSubType::Mesh)
+        {
+            meshBody = &inBody1;
+            meshSubShapeID = inManifold.mSubShapeID1;
+        }
+        else if (inBody2.GetShape()->GetSubType() == JPH::EShapeSubType::Mesh)
+        {
+            meshBody = &inBody2;
+            meshSubShapeID = inManifold.mSubShapeID2;
+        }
+
+        if (meshBody != nullptr)
+        {
+            JPH::Shape::SupportingFace face;
+            meshBody->GetShape()->GetSupportingFace(
+                meshSubShapeID,
+                JPH::Vec3::sAxisY(),
+                JPH::Vec3::sReplicate(1.0f),
+                JPH::Mat44::sRotation(meshBody->GetRotation()),
+                face
+            );
+
+            if (face.size() >= 3)
+            {
+                JPH::Vec3 triNormal = (face[1] - face[0]).Cross(face[2] - face[0]);
+                if (triNormal.LengthSq() > 1e-8f)
+                {
+                    triNormal = triNormal.Normalized();
+                    if (triNormal.Dot(normal) < 0.0f)
+                        triNormal = -triNormal;
+
+                    // Опускаем перпендикуляр из усреднённой точки контакта на плоскость треугольника
+                    JPH::Vec3 contactRel = JPH::Vec3(worldPoint - meshBody->GetCenterOfMassPosition());
+                    float signedDistToPlane = (contactRel - face[0]).Dot(triNormal);
+                    worldPoint -= JPH::RVec3(triNormal * signedDistToPlane);
+                    normal = triNormal;
+                }
+            }
+        }
+
         std::lock_guard<std::mutex> lock(mMutex);
 
         mContacts.push_back({
