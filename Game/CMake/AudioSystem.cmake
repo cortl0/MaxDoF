@@ -22,6 +22,10 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
     file(GLOB AUDIO_SOURCES "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio/*.cpp")
     add_library(${AUDIO_TARGET} SHARED ${AUDIO_SOURCES})
 
+    if(NOT MSVC)
+        target_compile_options(${AUDIO_TARGET} PRIVATE -O2 -g)
+    endif()
+
     set_target_properties(${AUDIO_TARGET} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}"
         LIBRARY_OUTPUT_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}"
@@ -34,7 +38,7 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
         "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio"
     )
 
-    target_include_directories(${AUDIO_TARGET} PUBLIC
+    target_include_directories(${AUDIO_TARGET} SYSTEM PUBLIC
         "${FAUST_GENERATED_DIR}"
         "${FAUST_ISOLATED_INCLUDE}"
     )

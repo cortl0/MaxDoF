@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -19,37 +20,37 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr double cSpeedOfSound       = 343.0;  // Скорость звука (м/с)
         static constexpr double cHeadRadiusMeters   = 0.0875; // Радиус головы слушателя (м) для расчёта ITD
 
-        // --- Трассировка лучей (Jolt Raycast) ---
+        // --- Трассировка лучей ---
         static constexpr int    cNumRays            = 12;     // Число лучей из источника (вершины икосаэдра)
-        static constexpr int    cMaxBounceOrder     = 5;      // Глубина отскоков на каждый луч (12 * 3 = 36 отскоков)
+        static constexpr int    cMaxBounceOrder     = 3;      // Глубина отскоков на каждый луч
         static constexpr double cMaxRayDist         = 350.0;  // Максимальная длина одного сегмента луча (м)
-        static constexpr double cMaxTotalPath       = 900.0;  // Максимальный суммарный путь эха (м)
+        static constexpr double cMaxTotalPath       = 500.0;  // Максимальный суммарный путь эха (м)
         static constexpr float  cWallOffset         = 0.05f;  // Отступ точки отскока от нормали стены (м)
         static constexpr double cOcclusionMargin    = 0.55;   // Запас на радиус сферы корабля при проверке перекрытий (м)
-        static constexpr float  cEngineTracePeriod  = 0.05f;  // Период обновления трассировки двигателя (сек, 0.05 = 20 Гц)
+        static constexpr float  cEngineTracePeriod  = 0.10f;  // Период обновления трассировки двигателя (сек, 0.05 = 20 Гц)
 
         // --- Баланс громкости и затухания ---
-        static constexpr float  cReflectionBoost    = 5.5f;   // Общее усиление отражённого звука (эха)
-        static constexpr float  cBounceNormPower    = 0.15f;  // Степень нормировки по числу отскоков (1 / N^power)
+        static constexpr float  cReflectionBoost    = 1.0f;   // Общее усиление отражённого звука (эха)
+        static constexpr float  cBounceNormPower    = 0.50f;  // Степень нормировки по числу отскоков (1 / N^power)
         static constexpr float  cExplosionMinDist   = 1.5f;   // Радиус полной громкости взрыва (м)
         static constexpr float  cExplosionGain      = 1.2f;   // Усиление синтезатора взрыва
         static constexpr float  cBarrelMinDist      = 1.5f;   // Радиус полной громкости столкновения (м)
         static constexpr float  cBarrelGain         = 1.0f;   // Усиление синтезатора столкновения
         static constexpr float  cLaunchMinDist      = 0.7f;   // Радиус полной громкости выстрела (м)
         static constexpr float  cLaunchGain         = 0.30f;  // Усиление синтезатора выстрела
-        static constexpr float  cEngineMinDist      = 0.5f;   // Радиус полной громкости двигателя (м)
-        static constexpr float  cEngineGain         = 0.12f;  // Усиление синтезатора двигателя
+        static constexpr float  cEngineMinDist      = 1.0f;   // Радиус полной громкости двигателя (м)
+        static constexpr float  cEngineGain         = 0.35f;  // Усиление синтезатора двигателя
     };
 
     // Системные константы аудиопотока
     constexpr int cAudioSampleRate = 48000;
     constexpr int cAudioFrameSize  = 512;
 
-    constexpr double cMaxDelaySeconds   = 3.0;
-    constexpr size_t cRingBufferSize    = 1u << 18; // 262144 сэмплов (~5.46 сек при 48 кГц)
-    constexpr size_t cRingBufferMask    = cRingBufferSize - 1;
-    constexpr size_t cMaxAcousticBounces = static_cast<size_t>(AcousticConfig::cNumRays * AcousticConfig::cMaxBounceOrder);
-    constexpr int    cMaxSourceParams   = 16;
+    constexpr double cMaxDelaySeconds    = 2.65;      // 2.65 сек = ~909 метров пути при 343 м/с
+    constexpr size_t cRingBufferSize     = 1u << 17;  // 131072 сэмплов (~2.73 сек при 48 кГц)
+    constexpr size_t cRingBufferMask     = cRingBufferSize - 1;
+    constexpr size_t cMaxAcousticBounces = 24;        // Топ-24 самых энергетически сильных 3D-отскока на голос
+    constexpr int    cMaxSourceParams    = 16;
 
     struct AudioVec3
     {
@@ -65,6 +66,16 @@ namespace MaxDoF::Game::World::Engine::Audio
         float z = 0.0f;
         float w = 1.0f;
     };
+
+    struct RayHitResult
+    {
+        bool hit = false;
+        double fraction = 1.0;
+        AudioVec3 hitPos{};
+        AudioVec3 hitNormal{};
+    };
+
+    using RayCastFunc = std::function<RayHitResult(const AudioVec3& origin, const AudioVec3& dir, double maxDist)>;
 
     struct AcousticBounce
     {

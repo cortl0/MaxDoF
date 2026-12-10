@@ -5,6 +5,7 @@
 
 #include "AudioSystem.h"
 
+#include <utility>
 #include "AudioEngine.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
@@ -16,9 +17,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         Shutdown();
     }
 
-    void AudioSystem::Initialize()
+    void AudioSystem::Initialize(RayCastFunc rayCastFunc)
     {
-        mEngine = std::make_unique<AudioEngine>();
+        mEngine = std::make_unique<AudioEngine>(std::move(rayCastFunc));
         mEngine->UpdateWorldFrame(0.0f, {0.0, 0.0, 0.0}, {0.0f, 0.0f, 0.0f, 1.0f});
         mEngine->Start();
         mEngine->InitPlayerEngine();
@@ -49,27 +50,19 @@ namespace MaxDoF::Game::World::Engine::Audio
         mEngine->UpdateWorldFrame(dt, listenerPos, listenerRot);
     }
 
-    void AudioSystem::PlayEvent(
-        Sounds sound,
-        const AudioVec3& worldPos,
-        bool directVisible,
-        const std::vector<AcousticBounce>& bounces)
+    void AudioSystem::PlayEvent(Sounds sound, const AudioVec3& worldPos)
     {
         if (!mEngine)
             return;
 
-        mEngine->PlayWorldEvent(sound, worldPos, directVisible, bounces);
+        mEngine->PlayWorldEvent(sound, worldPos);
     }
 
-    void AudioSystem::SetEngineState(
-        const AudioVec3& localThrustDir,
-        float thrustPower,
-        bool active,
-        const std::vector<AcousticBounce>& bounces)
+    void AudioSystem::SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active)
     {
         if (!mEngine)
             return;
 
-        mEngine->SetPlayerEngineState(localThrustDir, thrustPower, active, bounces);
+        mEngine->SetPlayerEngineState(localThrustDir, thrustPower, active);
     }
 }

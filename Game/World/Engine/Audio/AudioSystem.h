@@ -6,7 +6,6 @@
 #pragma once
 
 #include <memory>
-#include <vector>
 
 #include "AudioExport.h"
 #include "AudioTypes.h"
@@ -25,25 +24,13 @@ namespace MaxDoF::Game::World::Engine::Audio
         AudioSystem(const AudioSystem&) = delete;
         AudioSystem& operator=(const AudioSystem&) = delete;
 
-        void Initialize();
+        void Initialize(RayCastFunc rayCastFunc = nullptr);
         void Shutdown();
         void ClearWorld();
 
         void Update(float dt, const AudioVec3& listenerPos, const AudioQuat& listenerRot);
-
-        void PlayEvent(
-            Sounds sound,
-            const AudioVec3& worldPos,
-            bool directVisible,
-            const std::vector<AcousticBounce>& bounces
-        );
-
-        void SetEngineState(
-            const AudioVec3& localThrustDir,
-            float thrustPower,
-            bool active,
-            const std::vector<AcousticBounce>& bounces
-        );
+        void PlayEvent(Sounds sound, const AudioVec3& worldPos);
+        void SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
 
     private:
         std::unique_ptr<AudioEngine> mEngine;

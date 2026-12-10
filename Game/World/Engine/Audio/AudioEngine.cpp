@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 #include <faust/dsp/dsp.h>
 #include <faust/gui/UI.h>
@@ -22,7 +23,23 @@ namespace MaxDoF::Game::World::Engine::Audio
 {
     namespace
     {
-        // Перевод мирового вектора (target - listener) в локальные координаты головы слушателя (X: right, Y: up, -Z: forward)
+        const std::array<AudioVec3, 12>& GetIcosahedronDirs()
+        {
+            static const std::array<AudioVec3, 12> dirs = []() {
+                const double phi = (1.0 + std::sqrt(5.0)) * 0.5;
+                const double invLen = 1.0 / std::sqrt(1.0 + phi * phi);
+                const double a = 1.0 * invLen;
+                const double b = phi * invLen;
+                return std::array<AudioVec3, 12>{{
+                    {-a,  b, 0.0}, { a,  b, 0.0}, {-a, -b, 0.0}, { a, -b, 0.0},
+                    {0.0, -a,  b}, {0.0,  a,  b}, {0.0, -a, -b}, {0.0,  a, -b},
+                    { b, 0.0, -a}, { b, 0.0,  a}, {-b, 0.0, -a}, {-b, 0.0,  a}
+                }};
+            }();
+            return dirs;
+        }
+
+        // Перевод мирового вектора (target - listener) в локальные координаты головы слушателя
         inline AudioVec3 WorldToListenerLocal(const AudioVec3& worldDelta, const AudioQuat& q) noexcept
         {
             const double qx = -static_cast<double>(q.x);
@@ -41,7 +58,25 @@ namespace MaxDoF::Game::World::Engine::Audio
             };
         }
 
-        // Чтение с линейной интерполяцией из кольцевого буфера голоса
+        // Поворот локального вектора в мировые координаты кватернионом слушателя
+        inline AudioVec3 ListenerLocalToWorld(const AudioVec3& localVec, const AudioQuat& q) noexcept
+        {
+            const double qx = static_cast<double>(q.x);
+            const double qy = static_cast<double>(q.y);
+            const double qz = static_cast<double>(q.z);
+            const double qw = static_cast<double>(q.w);
+
+            const double tx = 2.0 * (qy * localVec.z - qz * localVec.y);
+            const double ty = 2.0 * (qz * localVec.x - qx * localVec.z);
+            const double tz = 2.0 * (qx * localVec.y - qy * localVec.x);
+
+            return AudioVec3{
+                localVec.x + qw * tx + (qy * tz - qz * ty),
+                localVec.y + qw * ty + (qz * tx - qx * tz),
+                localVec.z + qw * tz + (qx * ty - qy * tx)
+            };
+        }
+
         inline float ReadRingInterpolated(const float* ring, size_t writePos, double delaySamples) noexcept
         {
             const double clampedDelay = std::clamp(delaySamples, 0.0, static_cast<double>(cRingBufferSize - 3));
@@ -53,7 +88,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             return ring[pos0] + (ring[pos1] - ring[pos0]) * frac;
         }
 
-        // Рендер одного физического 3D-пути (прямого или конкретного отскока от стены) в стереобуфер
         void Render3DPath(
             const float* ringBuffer,
             size_t writeBasePos,
@@ -62,15 +96,19 @@ namespace MaxDoF::Game::World::Engine::Audio
             double distToListener,
             float minDistance,
             float pathEnergy,
+            bool isReflection,
             BinauralPathState& state,
             float* outL,
             float* outR) noexcept
         {
-            const double safeTotalDist = std::max(static_cast<double>(minDistance), totalPathMeters);
-            const float distAtten = static_cast<float>(static_cast<double>(minDistance) / safeTotalDist);
+            const double safeMin = static_cast<double>(minDistance);
+            const double safeTotalDist = std::max(safeMin, totalPathMeters);
+            const float distAtten = isReflection
+                ? static_cast<float>(std::sqrt(safeMin / safeTotalDist))
+                : static_cast<float>(safeMin / safeTotalDist);
             const float baseGain = distAtten * pathEnergy;
 
-            if (baseGain < 1e-5f && state.prevGainL < 1e-5f && state.prevGainR < 1e-5f)
+            if (baseGain < 0.0005f && state.prevGainL < 0.0005f && state.prevGainR < 0.0005f)
                 return;
 
             double nx = 0.0, nz = -1.0;
@@ -80,23 +118,22 @@ namespace MaxDoF::Game::World::Engine::Audio
                 nx = localDir.x * invD;
                 nz = localDir.z * invD;
             }
-            // 1. Физическая задержка распространения звука со скоростью 343 м/с
+
             const double baseDelaySamples = (totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate);
 
-            // 2. Межушная задержка времени (ITD) по сферической модели головы Вударта-Куна
+            // Быстрая формула ITD (sin(theta) + theta ≈ 2 * sin(theta) + 0.25 * sin^3(theta)) без вызова std::asin
             const double sinAzimuth = std::clamp(nx, -1.0, 1.0);
-            const double azimuth = std::asin(sinAzimuth);
-            const double itdSamples = (AcousticConfig::cHeadRadiusMeters / AcousticConfig::cSpeedOfSound) * (sinAzimuth + azimuth) * static_cast<double>(cAudioSampleRate);
+            const double approxAnglePlusSin = sinAzimuth * (2.0 + 0.25 * sinAzimuth * sinAzimuth);
+            const double itdSamples = (AcousticConfig::cHeadRadiusMeters / AcousticConfig::cSpeedOfSound) *
+                approxAnglePlusSin * static_cast<double>(cAudioSampleRate);
 
             const double targetDelayL = baseDelaySamples + std::max(0.0,  itdSamples);
             const double targetDelayR = baseDelaySamples + std::max(0.0, -itdSamples);
 
-            // 3. Межушная разница уровней (ILD — акустическая тень головы)
             const float pan = static_cast<float>(sinAzimuth);
             const float gainL = baseGain * std::sqrt(0.5f * (1.0f - pan * 0.85f));
             const float gainR = baseGain * std::sqrt(0.5f * (1.0f + pan * 0.85f));
 
-            // 4. Фильтрация перед/зад (nz > 0 — сзади) и поглощение ВЧ воздухом на дистанции
             const float rearFactor = std::clamp(static_cast<float>(nz), 0.0f, 1.0f);
             const float distHfDrop = std::clamp(static_cast<float>(totalPathMeters / 400.0), 0.0f, 0.7f);
             const float alphaRear = std::clamp(0.85f - rearFactor * 0.45f - distHfDrop * 0.35f, 0.15f, 0.95f);
@@ -144,18 +181,18 @@ namespace MaxDoF::Game::World::Engine::Audio
             state.prevGainR = gainR;
         }
     }
-
-    AudioEngine::AudioEngine()
+    AudioEngine::AudioEngine(RayCastFunc rayCastFunc)
+        : mRayCastFunc(std::move(rayCastFunc))
     {
         mMonoMem.resize(cAudioFrameSize, 0.0f);
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(64);
+        mVoices.reserve(32);
         CreateVoice(Sounds::cEngine);
-        for (int i = 0; i < 24; ++i) CreateVoice(Sounds::cExplosion);
-        for (int i = 0; i < 16; ++i) CreateVoice(Sounds::cLaunch);
-        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cBarrel);
+        for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
+        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cLaunch);
+        for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
     }
 
     AudioEngine::~AudioEngine()
@@ -163,6 +200,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         Stop();
         mVoices.clear();
     }
+
     void AudioEngine::CreateVoice(Sounds type)
     {
         std::unique_ptr<dsp> dspInstance;
@@ -182,6 +220,142 @@ namespace MaxDoF::Game::World::Engine::Audio
         mVoices.push_back(std::move(v));
     }
 
+    void AudioEngine::TraceAcousticPaths(
+        const AudioVec3& sourcePos,
+        const AudioVec3& listenerPos,
+        bool& outDirectVisible,
+        std::array<AcousticBounce, cMaxAcousticBounces>& outBounces,
+        size_t& outNumBounces) const
+    {
+        outNumBounces = 0;
+        outDirectVisible = true;
+
+        if (!mRayCastFunc)
+            return;
+
+        // 1. Проверка прямой видимости между источником и слушателем
+        const AudioVec3 toListener{
+            listenerPos.x - sourcePos.x,
+            listenerPos.y - sourcePos.y,
+            listenerPos.z - sourcePos.z
+        };
+        const double directDist = std::sqrt(toListener.x * toListener.x + toListener.y * toListener.y + toListener.z * toListener.z);
+        if (directDist > 0.25)
+        {
+            const double invD = 1.0 / directDist;
+            const RayHitResult directHit = mRayCastFunc(
+                sourcePos,
+                {toListener.x * invD, toListener.y * invD, toListener.z * invD},
+                directDist
+            );
+            if (directHit.hit && (directHit.fraction * directDist < directDist - AcousticConfig::cOcclusionMargin))
+                outDirectVisible = false;
+        }
+
+        // 2. Выпускаем 12 лучей из источника с зеркальными отскоками и отбираем топ-24 по полной длине пути
+        std::array<std::pair<double, AcousticBounce>, 128> candidates{};
+        size_t candidateCount = 0;
+
+        for (const AudioVec3& initDir : GetIcosahedronDirs())
+        {
+            AudioVec3 rayOrigin = sourcePos;
+            AudioVec3 rayDir = initDir;
+            double accumulatedPath = 0.0;
+
+            for (int order = 0; order < AcousticConfig::cMaxBounceOrder; ++order)
+            {
+                const RayHitResult hit = mRayCastFunc(rayOrigin, rayDir, AcousticConfig::cMaxRayDist);
+                if (!hit.hit)
+                    break;
+
+                const double segmentLen = hit.fraction * AcousticConfig::cMaxRayDist;
+                accumulatedPath += segmentLen;
+
+                const AudioVec3 safeHitPos{
+                    hit.hitPos.x + hit.hitNormal.x * AcousticConfig::cWallOffset,
+                    hit.hitPos.y + hit.hitNormal.y * AcousticConfig::cWallOffset,
+                    hit.hitPos.z + hit.hitNormal.z * AcousticConfig::cWallOffset
+                };
+
+                const AudioVec3 hitToListener{
+                    listenerPos.x - safeHitPos.x,
+                    listenerPos.y - safeHitPos.y,
+                    listenerPos.z - safeHitPos.z
+                };
+                const double distToListener = std::sqrt(
+                    hitToListener.x * hitToListener.x + hitToListener.y * hitToListener.y + hitToListener.z * hitToListener.z
+                );
+
+                bool bounceVisible = true;
+                if (distToListener > 0.25)
+                {
+                    const double invL = 1.0 / distToListener;
+                    const RayHitResult visHit = mRayCastFunc(
+                        safeHitPos,
+                        {hitToListener.x * invL, hitToListener.y * invL, hitToListener.z * invL},
+                        distToListener
+                    );
+                    if (visHit.hit && (visHit.fraction * distToListener < distToListener - AcousticConfig::cOcclusionMargin))
+                        bounceVisible = false;
+                }
+
+                const double totalPath = accumulatedPath + distToListener;
+                if (bounceVisible && totalPath < AcousticConfig::cMaxTotalPath && candidateCount < candidates.size())
+                {
+                    candidates[candidateCount++] = {
+                        totalPath,
+                        AcousticBounce{safeHitPos, accumulatedPath}
+                    };
+                }
+
+                // Зеркальное отражение луча: R = D - 2*(D·N)*N
+                const double dotDN = rayDir.x * hit.hitNormal.x + rayDir.y * hit.hitNormal.y + rayDir.z * hit.hitNormal.z;
+                rayDir = AudioVec3{
+                    rayDir.x - 2.0 * dotDN * hit.hitNormal.x,
+                    rayDir.y - 2.0 * dotDN * hit.hitNormal.y,
+                    rayDir.z - 2.0 * dotDN * hit.hitNormal.z
+                };
+                const double rLen = std::sqrt(rayDir.x * rayDir.x + rayDir.y * rayDir.y + rayDir.z * rayDir.z);
+                if (rLen > 1e-6)
+                {
+                    rayDir.x /= rLen;
+                    rayDir.y /= rLen;
+                    rayDir.z /= rLen;
+                }
+                rayOrigin = safeHitPos;
+            }
+        }
+
+        if (candidateCount > cMaxAcousticBounces)
+        {
+            std::sort(
+                candidates.begin(),
+                candidates.begin() + candidateCount,
+                [](const auto& a, const auto& b) { return a.first < b.first; }
+            );
+
+            constexpr size_t cNearCount = 12;
+            constexpr size_t cFarCount  = cMaxAcousticBounces - cNearCount;
+
+            outNumBounces = cMaxAcousticBounces;
+            for (size_t i = 0; i < cNearCount; ++i)
+                outBounces[i] = candidates[i].second;
+
+            const size_t remaining = candidateCount - cNearCount;
+            for (size_t i = 0; i < cFarCount; ++i)
+            {
+                const size_t srcIdx = cNearCount + (i * remaining) / cFarCount;
+                outBounces[cNearCount + i] = candidates[srcIdx].second;
+            }
+        }
+        else
+        {
+            outNumBounces = candidateCount;
+            for (size_t i = 0; i < candidateCount; ++i)
+                outBounces[i] = candidates[i].second;
+        }
+
+    }
     void AudioEngine::ResetWorldState()
     {
         std::lock_guard<std::mutex> lock(mStateMutex);
@@ -195,8 +369,13 @@ namespace MaxDoF::Game::World::Engine::Audio
         {
             mVoices[0].faust.SetParam("engage", 0.0f);
             mVoices[0].numBounces = 0;
+            mVoices[0].numPrevBounces = 0;
+            mVoices[0].bounceCrossfade = 1.0f;
             mEngineActive = false;
         }
+
+        mNumCachedEngineBounces = 0;
+        mEngineTraceTimer = 0.0f;
     }
 
     void AudioEngine::InitPlayerEngine()
@@ -204,6 +383,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::lock_guard<std::mutex> lock(mStateMutex);
         if (mVoices.empty())
             return;
+
         mVoices[0].faust.SetParam("gain", AcousticConfig::cEngineGain);
         mVoices[0].faust.SetParam("thrust", 1.0f);
         mVoices[0].faust.SetParam("engage", 0.0f);
@@ -213,26 +393,74 @@ namespace MaxDoF::Game::World::Engine::Audio
         mVoices[0].minDistance = AcousticConfig::cEngineMinDist;
     }
 
-    void AudioEngine::SetPlayerEngineState(
-        const AudioVec3& localThrustDir,
-        float thrustPower,
-        bool active,
-        const std::vector<AcousticBounce>& bounces)
+    void AudioEngine::SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active)
     {
+        AudioVec3 listenerPos{};
+        AudioQuat listenerRot{};
+        bool shouldTrace = false;
+
+        {
+            std::lock_guard<std::mutex> lock(mStateMutex);
+            mEngineOffset = active ? localThrustDir : AudioVec3{0.0, 0.0, 0.0};
+            mEngineThrust = thrustPower;
+            mEngineActive = active;
+            listenerPos = mListenerWorldPos;
+            listenerRot = mListenerRot;
+
+            if (active && mEngineTraceTimer >= AcousticConfig::cEngineTracePeriod)
+            {
+                mEngineTraceTimer = 0.0f;
+                shouldTrace = true;
+            }
+            else if (!active)
+            {
+                mNumCachedEngineBounces = 0;
+            }
+        }
+
+        std::array<AcousticBounce, cMaxAcousticBounces> tracedBounces{};
+        size_t tracedCount = 0;
+        if (shouldTrace)
+        {
+            const AudioVec3 worldOffset = ListenerLocalToWorld(localThrustDir, listenerRot);
+            const AudioVec3 worldEnginePos{
+                listenerPos.x + worldOffset.x,
+                listenerPos.y + worldOffset.y,
+                listenerPos.z + worldOffset.z
+            };
+            bool dummyVisible = true;
+            TraceAcousticPaths(worldEnginePos, listenerPos, dummyVisible, tracedBounces, tracedCount);
+        }
+
         std::lock_guard<std::mutex> lock(mStateMutex);
-        mEngineOffset = active ? localThrustDir : AudioVec3{0.0, 0.0, 0.0};
-        mEngineThrust = thrustPower;
-        mEngineActive = active;
+        if (shouldTrace)
+        {
+            mCachedEngineBounces = tracedBounces;
+            mNumCachedEngineBounces = tracedCount;
+
+            if (!mVoices.empty())
+            {
+                mVoices[0].prevBounces = mVoices[0].bounces;
+                mVoices[0].numPrevBounces = mVoices[0].numBounces;
+
+                mVoices[0].numBounces = tracedCount;
+                for (size_t b = 0; b < tracedCount; ++b)
+                    mVoices[0].bounces[b] = tracedBounces[b];
+
+                ++mVoices[0].bounceGen;
+            }
+        }
+        // else if (!active && !mVoices.empty())
+        // {
+        //     mVoices[0].numBounces = 0;
+        //     mVoices[0].numPrevBounces = 0;
+        //     mVoices[0].bounceCrossfade = 1.0f;
+        // }
 
         if (!mVoices.empty())
         {
             mVoices[0].faust.SetParam("thrust", thrustPower);
             mVoices[0].faust.SetParam("engage", active ? 1.0f : 0.0f);
-
-            const size_t count = std::min(bounces.size(), cMaxAcousticBounces);
-            mVoices[0].numBounces = count;
-            for (size_t b = 0; b < count; ++b)
-                mVoices[0].bounces[b] = bounces[b];
         }
     }
 
@@ -241,6 +469,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::lock_guard<std::mutex> lock(mStateMutex);
         mListenerWorldPos = listenerWorldPos;
         mListenerRot = listenerRot;
+        mEngineTraceTimer += dt;
 
         for (size_t i = 1; i < mVoices.size(); ++i)
         {
@@ -252,23 +481,29 @@ namespace MaxDoF::Game::World::Engine::Audio
             }
         }
     }
-    void AudioEngine::PlayWorldEvent(
-        Sounds sound,
-        const AudioVec3& worldPos,
-        bool directVisible,
-        const std::vector<AcousticBounce>& bounces)
+    void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
     {
-        std::lock_guard<std::mutex> lock(mStateMutex);
+        AudioVec3 listenerPos{};
+        {
+            std::lock_guard<std::mutex> lock(mStateMutex);
+            listenerPos = mListenerWorldPos;
+        }
 
         const bool isLaunch = (sound == Sounds::cLaunch);
-        const double dx = worldPos.x - mListenerWorldPos.x;
-        const double dy = worldPos.y - mListenerWorldPos.y;
-        const double dz = worldPos.z - mListenerWorldPos.z;
+        const double dx = worldPos.x - listenerPos.x;
+        const double dy = worldPos.y - listenerPos.y;
+        const double dz = worldPos.z - listenerPos.z;
         const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
 
         if (!isLaunch && dist > 1000.0)
             return;
 
+        bool directVisible = true;
+        std::array<AcousticBounce, cMaxAcousticBounces> tracedBounces{};
+        size_t tracedCount = 0;
+        TraceAcousticPaths(worldPos, listenerPos, directVisible, tracedBounces, tracedCount);
+
+        std::lock_guard<std::mutex> lock(mStateMutex);
         Voice* chosen = nullptr;
         float minTime = 1e9f;
         for (size_t i = 1; i < mVoices.size(); ++i)
@@ -293,19 +528,17 @@ namespace MaxDoF::Game::World::Engine::Audio
         chosen->worldPos = worldPos;
         chosen->shipAttached = isLaunch;
         chosen->directVisible = isLaunch ? true : directVisible;
-
-        const size_t count = std::min(bounces.size(), cMaxAcousticBounces);
-        chosen->numBounces = count;
-        for (size_t b = 0; b < count; ++b)
-            chosen->bounces[b] = bounces[b];
+        chosen->numBounces = tracedCount;
+        for (size_t b = 0; b < tracedCount; ++b)
+            chosen->bounces[b] = tracedBounces[b];
 
         double maxPath = dist;
-        for (size_t b = 0; b < count; ++b)
+        for (size_t b = 0; b < tracedCount; ++b)
         {
-            const double bx = bounces[b].hitWorldPos.x - mListenerWorldPos.x;
-            const double by = bounces[b].hitWorldPos.y - mListenerWorldPos.y;
-            const double bz = bounces[b].hitWorldPos.z - mListenerWorldPos.z;
-            const double totalB = bounces[b].pathBeforeHit + std::sqrt(bx * bx + by * by + bz * bz);
+            const double bx = tracedBounces[b].hitWorldPos.x - listenerPos.x;
+            const double by = tracedBounces[b].hitWorldPos.y - listenerPos.y;
+            const double bz = tracedBounces[b].hitWorldPos.z - listenerPos.z;
+            const double totalB = tracedBounces[b].pathBeforeHit + std::sqrt(bx * bx + by * by + bz * bz);
             maxPath = std::max(maxPath, totalB);
         }
 
@@ -367,6 +600,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             mDeviceId = 0;
         }
     }
+
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
         std::fill(mMasterL.begin(), mMasterL.end(), 0.0f);
@@ -384,9 +618,13 @@ namespace MaxDoF::Game::World::Engine::Audio
             float minDistance = 1.0f;
             std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
             size_t numBounces = 0;
+            std::array<AcousticBounce, cMaxAcousticBounces> prevBounces{};
+            size_t numPrevBounces = 0;
+            uint32_t bounceGen = 0;
+
         };
 
-        std::array<VoiceSnapshot, 64> snapshots{};
+        std::array<VoiceSnapshot, 32> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
 
         AudioVec3 listenerPos{};
@@ -404,7 +642,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                 const Voice& v = mVoices[i];
                 if (v.timeLeft <= 0.0f)
                     continue;
-
                 snapshots[i].active = true;
                 snapshots[i].generation = v.generation;
                 v.faust.FillRenderParams(snapshots[i].params, snapshots[i].numParams);
@@ -415,6 +652,10 @@ namespace MaxDoF::Game::World::Engine::Audio
                 snapshots[i].numBounces = v.numBounces;
                 for (size_t b = 0; b < v.numBounces; ++b)
                     snapshots[i].bounces[b] = v.bounces[b];
+                snapshots[i].bounceGen = v.bounceGen;
+                snapshots[i].numPrevBounces = v.numPrevBounces;
+                for (size_t b = 0; b < v.numPrevBounces; ++b)
+                    snapshots[i].prevBounces[b] = v.prevBounces[b];
             }
         }
 
@@ -432,7 +673,21 @@ namespace MaxDoF::Game::World::Engine::Audio
                 v.directFilter.Reset();
                 for (auto& bf : v.bounceFilters)
                     bf.Reset();
+                for (auto& pbf : v.prevBounceFilters)
+                    pbf.Reset();
+                v.bounceCrossfade = 1.0f;
+                v.lastAudioBounceGen = snapshots[i].bounceGen;
                 v.lastAudioGen = snapshots[i].generation;
+            }
+
+            // Если для двигателя пришёл новый набор отскоков — переносим фильтры в prevBounceFilters и запускаем кроссфейд
+            if (snapshots[i].bounceGen != v.lastAudioBounceGen)
+            {
+                v.prevBounceFilters = v.bounceFilters;
+                for (auto& bf : v.bounceFilters)
+                    bf.Reset();
+                v.bounceCrossfade = 0.0f;
+                v.lastAudioBounceGen = snapshots[i].bounceGen;
             }
 
             v.faust.RenderBlock(
@@ -489,15 +744,56 @@ namespace MaxDoF::Game::World::Engine::Audio
                     directDist,
                     snapshots[i].minDistance,
                     1.0f,
+                    false,
                     v.directFilter,
                     mMasterL.data(),
                     mMasterR.data()
                 );
             }
+            const bool isCrossfading = (v.bounceCrossfade < 1.0f) && (snapshots[i].numPrevBounces > 0);
+            const float newFade = isCrossfading ? std::sqrt(v.bounceCrossfade) : 1.0f;
+            const float oldFade = isCrossfading ? std::sqrt(1.0f - v.bounceCrossfade) : 0.0f;
 
-            if (snapshots[i].numBounces > 0)
+            // 4а. Доигрываем затухающий старый набор отскоков (если идёт кроссфейд двигателя)
+            if (isCrossfading && oldFade > 0.001f)
             {
-                const float rayWeight = AcousticConfig::cReflectionBoost /
+                const float oldRayWeight = (AcousticConfig::cReflectionBoost * oldFade) /
+                    std::pow(static_cast<float>(snapshots[i].numPrevBounces), AcousticConfig::cBounceNormPower);
+
+                for (size_t b = 0; b < snapshots[i].numPrevBounces; ++b)
+                {
+                    const auto& bounce = snapshots[i].prevBounces[b];
+                    const AudioVec3 hitDelta{
+                        bounce.hitWorldPos.x - listenerPos.x,
+                        bounce.hitWorldPos.y - listenerPos.y,
+                        bounce.hitWorldPos.z - listenerPos.z
+                    };
+                    const double distHitToListener = std::sqrt(
+                        hitDelta.x * hitDelta.x + hitDelta.y * hitDelta.y + hitDelta.z * hitDelta.z
+                    );
+                    const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
+                    const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
+
+                    Render3DPath(
+                        v.ringBuffer.data(),
+                        writeBasePos,
+                        totalPathMeters,
+                        localHitDir,
+                        distHitToListener,
+                        snapshots[i].minDistance,
+                        oldRayWeight,
+                        true,
+                        v.prevBounceFilters[b],
+                        mMasterL.data(),
+                        mMasterR.data()
+                    );
+                }
+            }
+
+            // 4б. Рендерим актуальный набор отскоков от стен
+            if (snapshots[i].numBounces > 0 && newFade > 0.001f)
+            {
+                const float rayWeight = (AcousticConfig::cReflectionBoost * newFade) /
                     std::pow(static_cast<float>(snapshots[i].numBounces), AcousticConfig::cBounceNormPower);
 
                 for (size_t b = 0; b < snapshots[i].numBounces; ++b)
@@ -522,18 +818,39 @@ namespace MaxDoF::Game::World::Engine::Audio
                         distHitToListener,
                         snapshots[i].minDistance,
                         rayWeight,
+                        true,
                         v.bounceFilters[b],
                         mMasterL.data(),
                         mMasterR.data()
                     );
                 }
             }
+
+            if (v.bounceCrossfade < 1.0f)
+            {
+                v.bounceCrossfade = std::min(1.0f, v.bounceCrossfade + 0.5f); // Быстрый переход за 2 блока (~21 мс)
+            }
+
         }
+
+        constexpr float cAttackCoeff  = 0.02f;
+        constexpr float cReleaseCoeff = 0.0005f;
+        constexpr float cThreshold    = 0.95f;
 
         for (int s = 0; s < cAudioFrameSize; ++s)
         {
-            interleavedOut[s * 2 + 0] = std::tanh(mMasterL[s]);
-            interleavedOut[s * 2 + 1] = std::tanh(mMasterR[s]);
+            const float peak = std::max(std::abs(mMasterL[s]), std::abs(mMasterR[s]));
+            if (peak > mLimiterEnvelope)
+                mLimiterEnvelope += cAttackCoeff * (peak - mLimiterEnvelope);
+            else
+                mLimiterEnvelope += cReleaseCoeff * (peak - mLimiterEnvelope);
+
+            const float compGain = (mLimiterEnvelope > cThreshold)
+                ? (cThreshold / mLimiterEnvelope)
+                : 1.0f;
+
+            interleavedOut[s * 2 + 0] = std::tanh(mMasterL[s] * compGain);
+            interleavedOut[s * 2 + 1] = std::tanh(mMasterR[s] * compGain);
         }
     }
 

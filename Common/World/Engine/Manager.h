@@ -5,8 +5,6 @@
 
 #pragma once
 
-#include <vector>
-
 #include "Common/World/Engine/Entities.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -29,14 +27,6 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Engine::Graphics mGraphics;
         Game::World::Engine::Audio::AudioSystem mAudioSystem;
-        float mEngineTraceTimer = 0.0f;
-        std::vector<Game::World::Engine::Audio::AcousticBounce> mCachedEngineBounces;
-
-        void TraceAcousticPaths(
-            const JPH::RVec3& sourcePos,
-            bool& outDirectVisible,
-            std::vector<Game::World::Engine::Audio::AcousticBounce>& outBounces
-        ) const;
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
 

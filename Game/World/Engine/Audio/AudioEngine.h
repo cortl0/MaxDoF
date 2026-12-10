@@ -23,7 +23,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     class MAXDOF_AUDIO_API AudioEngine
     {
     public:
-        AudioEngine();
+        explicit AudioEngine(RayCastFunc rayCastFunc = nullptr);
         ~AudioEngine();
 
         AudioEngine(const AudioEngine&) = delete;
@@ -35,21 +35,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         void ResetWorldState();
 
         void InitPlayerEngine();
-        void SetPlayerEngineState(
-            const AudioVec3& localThrustDir,
-            float thrustPower,
-            bool active,
-            const std::vector<AcousticBounce>& bounces
-        );
-
+        void SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
-
-        void PlayWorldEvent(
-            Sounds sound,
-            const AudioVec3& worldPos,
-            bool directVisible,
-            const std::vector<AcousticBounce>& bounces
-        );
+        void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
 
     private:
         struct Voice
@@ -57,16 +45,13 @@ namespace MaxDoF::Game::World::Engine::Audio
             Sounds type = Sounds::cUndefined;
             FaustVoice faust;
 
-            // Кольцевой буфер истории моно-сигнала этого голоса (принадлежит аудиопотоку)
             std::vector<float> ringBuffer;
             size_t writePos = 0;
             uint32_t lastAudioGen = 0;
 
-            // Состояния фильтров прямого луча и каждого из 32 возможных отскоков
             BinauralPathState directFilter{};
             std::array<BinauralPathState, cMaxAcousticBounces> bounceFilters{};
 
-            // Параметры симуляции (обновляются из главного потока под mStateMutex)
             float timeLeft = 0.0f;
             uint32_t generation = 0;
             AudioVec3 worldPos{};
@@ -76,11 +61,30 @@ namespace MaxDoF::Game::World::Engine::Audio
 
             std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
             size_t numBounces = 0;
+
+            // Для плавного кроссфейда при обновлении трассировки непрерывного звука (двигателя)
+            std::array<AcousticBounce, cMaxAcousticBounces> prevBounces{};
+            std::array<BinauralPathState, cMaxAcousticBounces> prevBounceFilters{};
+            size_t numPrevBounces = 0;
+            uint32_t bounceGen = 0;
+            uint32_t lastAudioBounceGen = 0;
+            float bounceCrossfade = 1.0f;
+
         };
 
         void CreateVoice(Sounds type);
+        void TraceAcousticPaths(
+            const AudioVec3& sourcePos,
+            const AudioVec3& listenerPos,
+            bool& outDirectVisible,
+            std::array<AcousticBounce, cMaxAcousticBounces>& outBounces,
+            size_t& outNumBounces
+        ) const;
+
         void RenderAudio(float* interleavedOut);
         static void SDLCALL SdlCallback(void* userdata, Uint8* stream, int len);
+
+        RayCastFunc mRayCastFunc;
 
         std::vector<Voice> mVoices;
         std::vector<float> mMonoMem;
@@ -94,7 +98,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         float mEngineThrust = 1.0f;
         bool mEngineActive = false;
 
+        float mEngineTraceTimer = 0.0f;
+        std::array<AcousticBounce, cMaxAcousticBounces> mCachedEngineBounces{};
+        size_t mNumCachedEngineBounces = 0;
+
         SDL_AudioDeviceID mDeviceId = 0;
         std::atomic<bool> mRunning{false};
+        float mLimiterEnvelope = 0.0f;
     };
 }
