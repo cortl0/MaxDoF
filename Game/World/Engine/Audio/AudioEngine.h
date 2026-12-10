@@ -5,133 +5,96 @@
 
 #pragma once
 
-#include <condition_variable>
-#include <memory>
-#include <mutex>
-#include <unordered_map>
-
-#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
+#include <array>
 #include <atomic>
-#include <thread>
-#endif
+#include <cstdint>
+#include <mutex>
+#include <vector>
 
 #include <SDL.h>
 
-#include "Common/Tools/SpscRingBuffer.h"
-#include "AudioSystem.h"
-#include "AcousticWorld.h"
 #include "AudioExport.h"
+#include "AudioTypes.h"
+#include "FaustVoice.h"
 #include "Sounds.h"
-#include "SoundSource.h"
-#include "VoicePool.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
     class MAXDOF_AUDIO_API AudioEngine
     {
-        IPLAmbisonicsRotationEffect mAmbisonicsRotation = nullptr;
-        std::vector<float> ambisonicsRotatedMem;
-        float* ambisonicsRotatedPtrs[cAmbisonicsChannels]{};
-        IPLAudioBuffer ambisonicsRotatedBuf{};
-        TripleBuffer<IPLCoordinateSpace3> mListenerBuffer;
-
-        VoicePool mVoicePool;
-
-        struct WorldFrameState
-        {
-            AudioVec3 listenerWorldPos{};
-            IPLVector3 listenerAhead{0.0f, 0.0f, -1.0f};
-            IPLVector3 listenerUp{0.0f, 1.0f, 0.0f};
-            IPLVector3 engineOffsetPos{0.0f, 0.0f, 0.0f};
-            float engineThrust = 1.0f;
-            bool engineActive = false;
-        };
-
-        struct WorldEvent
-        {
-            Sounds sound = Sounds::cUndefined;
-            AudioVec3 worldPos{};
-        };
-
-        TripleBuffer<WorldFrameState> mWorldFrameBuffer;
-        WorldFrameState mLatestFrameForMain{};
-        Common::Tools::SpscRingBuffer<WorldEvent, 128> mEventQueue;
-
     public:
         AudioEngine();
-        explicit AudioEngine(const std::filesystem::path& sofaPath = "Data/SofaFiles/HRIR_L2702.sofa");
         ~AudioEngine();
 
         AudioEngine(const AudioEngine&) = delete;
         AudioEngine& operator=(const AudioEngine&) = delete;
 
-        void InitPlayerEngine();
-        void SetPlayerEngineState(IPLVector3 offsetPos, float thrustPower, bool active);
-        void AddWorldMesh(const AcousticWorld::Vertices& verts, const AcousticWorld::Triangles& tris);
-        void ResetWorldState();
-        void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, IPLVector3 ahead, IPLVector3 up);
-        void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
-
-        AcousticWorld& GetAcousticWorld() { return mAcousticWorld; }
-        std::mutex& GetSimulatorMutex() noexcept { return mSimulatorMutex; }
-        void PrewarmPools();
-        void SetSourceParam(SourceId id, const std::string& name, float value);
-        SourceId SpawnSound(Engine::Audio::Sounds sound, IPLVector3 pos, bool autoStart = true);
         bool Start();
         void Stop();
 
+        void ResetWorldState();
+
+        void InitPlayerEngine();
+        void SetPlayerEngineState(
+            const AudioVec3& localThrustDir,
+            float thrustPower,
+            bool active,
+            const std::vector<AcousticBounce>& bounces
+        );
+
+        void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
+
+        void PlayWorldEvent(
+            Sounds sound,
+            const AudioVec3& worldPos,
+            bool directVisible,
+            const std::vector<AcousticBounce>& bounces
+        );
+
     private:
-        SourceId SpawnSource(std::unique_ptr<dsp> faustDsp, IPLVector3 pos, bool autoStart = true);
-
-        static constexpr size_t cFifoCapacity = 8192;
-        using Sources = std::unordered_map<SourceId, std::unique_ptr<SoundSource>>;
-
-        void ProcessWorldFrame(float dt, const WorldFrameState& frame);
-        void RenderAudio(float* interleavedOut);
-        static void SdlCallback(void* userdata, Uint8* stream, int len);
-        void SetSourceActiveUnlocked(SourceId id, bool active);
-
-        struct FifoBuffer
+        struct Voice
         {
-            using Buffer = std::array<float, cFifoCapacity>;
-            Buffer buffer{};
-            size_t read = 0;
-            size_t write = 0;
-            size_t count = 0;
-        } mFifoBuffer;
+            Sounds type = Sounds::cUndefined;
+            FaustVoice faust;
 
+            // Кольцевой буфер истории моно-сигнала этого голоса (принадлежит аудиопотоку)
+            std::vector<float> ringBuffer;
+            size_t writePos = 0;
+            uint32_t lastAudioGen = 0;
+
+            // Состояния фильтров прямого луча и каждого из 32 возможных отскоков
+            BinauralPathState directFilter{};
+            std::array<BinauralPathState, cMaxAcousticBounces> bounceFilters{};
+
+            // Параметры симуляции (обновляются из главного потока под mStateMutex)
+            float timeLeft = 0.0f;
+            uint32_t generation = 0;
+            AudioVec3 worldPos{};
+            bool shipAttached = false;
+            bool directVisible = true;
+            float minDistance = 1.0f;
+
+            std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
+            size_t numBounces = 0;
+        };
+
+        void CreateVoice(Sounds type);
+        void RenderAudio(float* interleavedOut);
+        static void SDLCALL SdlCallback(void* userdata, Uint8* stream, int len);
+
+        std::vector<Voice> mVoices;
+        std::vector<float> mMonoMem;
+        std::vector<float> mMasterL;
+        std::vector<float> mMasterR;
+
+        std::mutex mStateMutex;
         AudioVec3 mListenerWorldPos{};
-        std::vector<int> mWorldMeshIds;
-        SourceId mPlayerEngineId = cInvalidSourceId;
+        AudioQuat mListenerRot{0.0f, 0.0f, 0.0f, 1.0f};
+        AudioVec3 mEngineOffset{0.0, 0.0, 0.45};
+        float mEngineThrust = 1.0f;
+        bool mEngineActive = false;
 
-        AcousticWorld mAcousticWorld;
-        Sources mSources;
-
-        SDL_AudioDeviceID mSDL_AudioDeviceID = 0;
-        SourceId mSourceId = 1;
-
-        std::vector<float> masterMixMem;
-        float* masterMixPtrs[2]{nullptr, nullptr};
-        IPLAudioBuffer masterMixBuf{};
-
-        IPLAmbisonicsBinauralEffect mAmbisonicsBinaural = nullptr;
-
-        std::vector<float> ambisonicsMixMem;
-        float* ambisonicsMixPtrs[cAmbisonicsChannels]{};
-        IPLAudioBuffer ambisonicsMixBuf{};
-
-        std::vector<float> ambisonicsStereoMem;
-        float* ambisonicsStereoPtrs[2]{nullptr, nullptr};
-        IPLAudioBuffer ambisonicsStereoBuf{};
-        bool mSimulatorDirty{false};
-
-        std::mutex mSimulatorMutex;
-
-#ifdef MAXDOF_AUDIO_ASYNC_SIMULATION
-        void SimulationWorker();
-        std::thread mSimThread;
-        std::atomic<bool> mSimThreadRunning{false};
-        std::condition_variable mSimCv;
-#endif
+        SDL_AudioDeviceID mDeviceId = 0;
+        std::atomic<bool> mRunning{false};
     };
 }

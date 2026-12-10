@@ -69,6 +69,25 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (generation != mLastRenderedGen)
         {
             mDsp->instanceClear();
+            for (int i = 0; i < numParams; ++i)
+            {
+                if (mParamNames[i].size() >= 4 &&
+                    mParamNames[i].compare(mParamNames[i].size() - 4, 4, "gate") == 0)
+                {
+                    mMapUI.setParamValue(mParamNames[i], 0.0f);
+                }
+            }
+            float dummy = 0.0f;
+            float* dummyPtr = &dummy;
+            mDsp->compute(1, nullptr, &dummyPtr);
+
+            // Восстанавливаем актуальные значения параметров (включая gate = 1.0f)
+            for (int i = 0; i < numParams; ++i)
+            {
+                const auto& p = params[i];
+                if (p.paramIndex >= 0 && p.paramIndex < mNumParams)
+                    mMapUI.setParamValue(mParamNames[p.paramIndex], p.value);
+            }
             mLastRenderedGen = generation;
         }
 

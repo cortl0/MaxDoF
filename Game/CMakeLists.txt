@@ -35,18 +35,10 @@ configure_file(
     COPYONLY
 )
 
-configure_file(
-    "${MAXDOF_PATH_DEPENDENCIES}/sofa-files/HRIR_L2702.sofa"
-    "${EXECUTABLE_OUTPUT_PATH}/Data/SofaFiles/HRIR_L2702.sofa"
-    COPYONLY
-)
-
 file(MAKE_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}/Data/Textures")
 file(COPY "${OGRE_SOURCE}/Samples/Media/Hlms" DESTINATION "${CMAKE_SOURCE_DIR}/bin/Data")
 file(COPY "${OGRE_SOURCE}/Samples/Media/2.0" DESTINATION "${CMAKE_SOURCE_DIR}/bin/Data")
 file(COPY "${OGRE_SOURCE}/Samples/Media/packs/DebugPack.zip" DESTINATION "${CMAKE_SOURCE_DIR}/bin/Data")
-
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(WIN32)
     set(OGRE_PLUGIN_DIR ".")

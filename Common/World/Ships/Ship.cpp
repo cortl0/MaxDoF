@@ -89,9 +89,7 @@ namespace MaxDoF::Common::World::Ships
             if (localForward.LengthSq() > 1e-6f)
             {
                 localForward = localForward.Normalized();
-                JPH::Quat shipRot = mWorldManager.getBodyInterface()->GetRotation(mEntity.physId);
-                JPH::Vec3 globalForwardDirection = shipRot * localForward;
-                mWorldManager.CreateSound(-JPH::RVec3(globalForwardDirection) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
+                mWorldManager.CreateSound(-JPH::RVec3(localForward) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
             }
             else
             {

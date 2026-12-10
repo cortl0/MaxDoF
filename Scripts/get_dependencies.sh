@@ -84,19 +84,3 @@ if [ ! -d "${MAXDOF_PATH_STBI}" ]; then
     tar -xzf /tmp/stbi.tar.gz -C "${MAXDOF_PATH_STBI}" --strip-components=1 || exit $?
     rm /tmp/stbi.tar.gz
 fi
-
-if [ ! -d "${MAXDOF_PATH_STEAM_AUDIO}" ]; then
-    echo "Downloading https://github.com/valvesoftware/steam-audio"
-    mkdir -p "${MAXDOF_PATH_STEAM_AUDIO}"
-    wget -qO /tmp/steam-audio.zip https://github.com/ValveSoftware/steam-audio/releases/download/v4.8.1/steamaudio_4.8.1.zip || exit $?
-    unzip /tmp/steam-audio.zip -d ${MAXDOF_PATH_STEAM_AUDIO}
-    mv ${MAXDOF_PATH_STEAM_AUDIO}/steamaudio/* ${MAXDOF_PATH_STEAM_AUDIO}
-    rm -r ${MAXDOF_PATH_STEAM_AUDIO}/steamaudio
-    rm /tmp/steam-audio.zip
-fi
-
-if [ ! -d "${MAXDOF_PATH_SOFA_FILES}" ]; then
-    echo "Downloading https://zenodo.org/records/3928297/files/HRIR_L2702.sofa?download=1"
-    mkdir -p "${MAXDOF_PATH_SOFA_FILES}"
-    wget -qO ${MAXDOF_PATH_SOFA_FILES}/HRIR_L2702.sofa https://zenodo.org/records/3928297/files/HRIR_L2702.sofa?download=1 || exit $?
-fi

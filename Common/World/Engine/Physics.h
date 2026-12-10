@@ -47,7 +47,7 @@ namespace MaxDoF::Common::World::Engine
         JPH::BodyID createSphere(Types::Entity::Type userData, const Types::PhysPose& pose, float radius, float mass, bool onCCD);
         void destroyBody(JPH::BodyID);
         JPH::BodyInterface* getBodyInterface() noexcept { return mBodyInterface; }
-        JPH::PhysicsSystem* getPhysicsSystem() noexcept { return mPhysicsSystem; }
+        JPH::PhysicsSystem* getPhysicsSystem() const noexcept { return mPhysicsSystem; }
         void initialize(unsigned int maxBodies);
         void setBodyInterface(JPH::BodyInterface* bodyInterface) { mBodyInterface = bodyInterface; }
         JPH::BodyID setBodySettings(Types::Entity::Type userData, const JPH::ShapeSettings::ShapeResult& ShapeResult, const Types::PhysPose& pose, float mass, bool dynamic, bool onCCD);

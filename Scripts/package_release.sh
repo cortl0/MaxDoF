@@ -47,7 +47,6 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
     # Копирование оригинальных лицензий из директории зависимостей
     cp "${MAXDOF_PATH_DEPENDENCIES}/ogre-next/COPYING" "${PKG_DIR}/Licenses/OGRE-Next-LICENSE" || exit $?
     cp "${MAXDOF_PATH_DEPENDENCIES}/jolt-physics/LICENSE" "${PKG_DIR}/Licenses/JoltPhysics-LICENSE.txt" || exit $?
-    wget -qO "${PKG_DIR}/Licenses/SteamAudio-Apache-2.0.md" https://raw.githubusercontent.com/ValveSoftware/steam-audio/refs/heads/master/LICENSE.md || exit $?
     cp "${MAXDOF_PATH_DEPENDENCIES}/stbi/LICENSE" "${PKG_DIR}/Licenses/stb-LICENSE.txt" || exit $?
     cp "${MAXDOF_PATH_DEPENDENCIES}/ogre-next-deps/src/imgui/LICENSE.txt" "${PKG_DIR}/Licenses/DearImGui-LICENSE.txt" || exit $?
 
@@ -65,8 +64,6 @@ for PLATFORM in "linux-x86_64" "windows-x86_64"; do
     cp -r "${BIN_SRC}/Data/Localization" "${PKG_DIR}/Data/" || exit $?
     cp -r "${MAXDOF_PATH_DEPENDENCIES}/ogre-next/Samples/Media/models" "${PKG_DIR}/Data/Media/" || exit $?
     mkdir -p "${PKG_DIR}/Data/Textures"
-    mkdir -p "${PKG_DIR}/Data/SofaFiles"
-    cp "${MAXDOF_PATH_DEPENDENCIES}/sofa-files/"* "${PKG_DIR}/Data/SofaFiles" || exit $?
 
     cat << 'EOF' > "${PKG_DIR}/bin/resources2.cfg"
 [Esseal]
@@ -115,7 +112,6 @@ EOF
         cp -a "${BIN_SRC}/libMaxDoFAudio.so"* "${PKG_DIR}/bin/" || exit $?
         cp -a "${JOLT_BIN}/libJolt.so"* "${PKG_DIR}/bin/" || exit $?
         cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/bin/" || exit $?
-        cp -a "${MAXDOF_PATH_DEPENDENCIES}/steam-audio/lib/linux-x64/libphonon.so"* "${PKG_DIR}/bin/" || exit $?
 
         strip --strip-unneeded "${PKG_DIR}/bin/MaxDoFGame" "${PKG_DIR}/bin/MaxDoFServer" "${PKG_DIR}/bin/libMaxDoFAudio.so"* 2>/dev/null || true
 

@@ -7,8 +7,8 @@
 
 SCRIPT_DIR=$(dirname "$0")
 cd "${SCRIPT_DIR}" || exit $?
-
-for PLATFORM in "linux-x86_64" "windows-x86_64"; do
+#  "windows-x86_64"
+for PLATFORM in "linux-x86_64"; do
     for CONFIG in "Debug" "Release"; do
         ./build.sh "${PLATFORM}" "${CONFIG}" || exit $?
     done

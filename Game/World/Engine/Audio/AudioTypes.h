@@ -5,82 +5,98 @@
 
 #pragma once
 
-#include <phonon.h>
-#include <array>
-#include <atomic>
+#include <cstddef>
 #include <cstdint>
-#include <mutex>
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
+    // =========================================================================
+    // ЦЕНТРАЛЬНЫЕ НАСТРОЙКИ 3D-АКУСТИКИ И ЭХА
+    // =========================================================================
+    struct AcousticConfig
+    {
+        // --- Физика среды ---
+        static constexpr double cSpeedOfSound       = 343.0;  // Скорость звука (м/с)
+        static constexpr double cHeadRadiusMeters   = 0.0875; // Радиус головы слушателя (м) для расчёта ITD
+
+        // --- Трассировка лучей (Jolt Raycast) ---
+        static constexpr int    cNumRays            = 12;     // Число лучей из источника (вершины икосаэдра)
+        static constexpr int    cMaxBounceOrder     = 5;      // Глубина отскоков на каждый луч (12 * 3 = 36 отскоков)
+        static constexpr double cMaxRayDist         = 350.0;  // Максимальная длина одного сегмента луча (м)
+        static constexpr double cMaxTotalPath       = 900.0;  // Максимальный суммарный путь эха (м)
+        static constexpr float  cWallOffset         = 0.05f;  // Отступ точки отскока от нормали стены (м)
+        static constexpr double cOcclusionMargin    = 0.55;   // Запас на радиус сферы корабля при проверке перекрытий (м)
+        static constexpr float  cEngineTracePeriod  = 0.05f;  // Период обновления трассировки двигателя (сек, 0.05 = 20 Гц)
+
+        // --- Баланс громкости и затухания ---
+        static constexpr float  cReflectionBoost    = 5.5f;   // Общее усиление отражённого звука (эха)
+        static constexpr float  cBounceNormPower    = 0.15f;  // Степень нормировки по числу отскоков (1 / N^power)
+        static constexpr float  cExplosionMinDist   = 1.5f;   // Радиус полной громкости взрыва (м)
+        static constexpr float  cExplosionGain      = 1.2f;   // Усиление синтезатора взрыва
+        static constexpr float  cBarrelMinDist      = 1.5f;   // Радиус полной громкости столкновения (м)
+        static constexpr float  cBarrelGain         = 1.0f;   // Усиление синтезатора столкновения
+        static constexpr float  cLaunchMinDist      = 0.7f;   // Радиус полной громкости выстрела (м)
+        static constexpr float  cLaunchGain         = 0.30f;  // Усиление синтезатора выстрела
+        static constexpr float  cEngineMinDist      = 0.5f;   // Радиус полной громкости двигателя (м)
+        static constexpr float  cEngineGain         = 0.12f;  // Усиление синтезатора двигателя
+    };
+
+    // Системные константы аудиопотока
     constexpr int cAudioSampleRate = 48000;
-    constexpr int cAudioFrameSize = 512;
+    constexpr int cAudioFrameSize  = 512;
 
-    using SourceId = uint32_t;
-    constexpr SourceId cInvalidSourceId = 0;
+    constexpr double cMaxDelaySeconds   = 3.0;
+    constexpr size_t cRingBufferSize    = 1u << 18; // 262144 сэмплов (~5.46 сек при 48 кГц)
+    constexpr size_t cRingBufferMask    = cRingBufferSize - 1;
+    constexpr size_t cMaxAcousticBounces = static_cast<size_t>(AcousticConfig::cNumRays * AcousticConfig::cMaxBounceOrder);
+    constexpr int    cMaxSourceParams   = 16;
 
-    namespace AcousticMaterials
-    {   //                                      Поглощение                    Рассеивание в разные        Пропускание
-        //                                      {   low,    mid,   high},     стороны при отражении       {   low,    mid,   high}
-        constexpr IPLMaterial cIdealDiffuse     { {0.000f, 0.000f, 0.000f},     1.000f,                     {0.000f, 0.000f, 0.000f} };
-        constexpr IPLMaterial cIdealMiror       { {0.000f, 0.000f, 0.000f},     0.000f,                     {0.000f, 0.000f, 0.000f} };
-        constexpr IPLMaterial cIdealMiddle      { {0.500f, 0.500f, 0.500f},     0.500f,                     {0.500f, 0.500f, 0.500f} };
-        constexpr IPLMaterial cIdealTransparent { {0.000f, 0.000f, 0.000f},     0.000f,                     {1.000f, 1.000f, 1.000f} };
-        constexpr IPLMaterial cIdealSoundproof  { {1.000f, 1.000f, 1.000f},     1.000f,                     {0.000f, 0.000f, 0.000f} };
-        constexpr IPLMaterial cBrick            { {0.030f, 0.040f, 0.070f},     0.050f,                     {0.025f, 0.005f, 0.002f} };
-        constexpr IPLMaterial cConcrete         { {0.050f, 0.070f, 0.080f},     0.015f,                     {0.015f, 0.002f, 0.001f} };
-        constexpr IPLMaterial cGlass            { {0.180f, 0.060f, 0.040f},     0.010f,                     {0.400f, 0.250f, 0.150f} };
-        constexpr IPLMaterial cSoundproof       { {0.500f, 0.500f, 0.500f},     0.010f,                     {0.000f, 0.000f, 0.000f} };
-        constexpr IPLMaterial cWood             { {0.110f, 0.080f, 0.060f},     0.050f,                     {0.200f, 0.080f, 0.030f} };
-        constexpr IPLMaterial cWorldWall        { {0.150f, 0.220f, 0.300f},     0.120f,                     {0.180f, 0.040f, 0.005f} };
-        constexpr IPLMaterial cWorldWallMiror   { {0.050f, 0.070f, 0.100f},     0.050f,                     {0.000f, 0.000f, 0.000f} };
-    }
+    struct AudioVec3
+    {
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+    };
 
-    constexpr int cAmbisonicsOrder = 1;
-    constexpr int cAmbisonicsChannels = (cAmbisonicsOrder + 1) * (cAmbisonicsOrder + 1);
-    constexpr float cMaxReflectionDuration = 0.85f;
-    constexpr int cReflectionIRSize = static_cast<int>(cAudioSampleRate * cMaxReflectionDuration);
+    struct AudioQuat
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        float w = 1.0f;
+    };
+
+    struct AcousticBounce
+    {
+        AudioVec3 hitWorldPos{};    // Точка на стене, откуда звук идёт в уши слушателя
+        double pathBeforeHit = 0.0; // Суммарное расстояние от источника до этой точки стены (м)
+    };
+
+    struct BinauralPathState
+    {
+        double prevDelaySamples = -1.0;
+        float prevGainL = 0.0f;
+        float prevGainR = 0.0f;
+        float lpStateL = 0.0f;
+        float lpStateR = 0.0f;
+        float rearStateL = 0.0f;
+        float rearStateR = 0.0f;
+
+        void Reset() noexcept
+        {
+            prevDelaySamples = -1.0;
+            prevGainL = 0.0f;
+            prevGainR = 0.0f;
+            lpStateL = 0.0f;
+            lpStateR = 0.0f;
+            rearStateL = 0.0f;
+            rearStateR = 0.0f;
+        }
+    };
 
     struct DspParamEntry
     {
         int paramIndex = -1;
         float value = 0.0f;
-    };
-
-    constexpr int cMaxSourceParams = 16;
-
-    struct SourceRenderState
-    {
-        uint32_t generation = 0;
-        IPLDirectEffectParams directParams{};
-        IPLReflectionEffectParams reflectionParams{};
-        IPLVector3 direction{0.0f, 0.0f, -1.0f};
-        float spatialBlend = 1.0f;
-        std::array<DspParamEntry, cMaxSourceParams> params{};
-        int numParams = 0;
-        bool active = false;
-        bool emitting = false;
-        bool tailActive = false;
-    };
-
-    template <typename T>
-    class TripleBuffer
-    {
-    public:
-        T ReadCopy() const
-        {
-            std::lock_guard<std::mutex> lock(mMutex);
-            return mLatest;
-        }
-
-        void Write(const T& data)
-        {
-            std::lock_guard<std::mutex> lock(mMutex);
-            mLatest = data;
-        }
-
-    private:
-        T mLatest{};
-        mutable std::mutex mMutex;
     };
 }

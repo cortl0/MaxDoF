@@ -4,6 +4,7 @@
 // See LICENSE file in the project root for full license information
 
 #include <exception>
+#include <filesystem>
 #include <iostream>
 
 #include <SDL_filesystem.h>

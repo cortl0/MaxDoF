@@ -25,6 +25,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         FaustVoice(const FaustVoice&) = delete;
         FaustVoice& operator=(const FaustVoice&) = delete;
+        FaustVoice(FaustVoice&&) noexcept = default;
+        FaustVoice& operator=(FaustVoice&&) noexcept = default;
 
         void Init(std::unique_ptr<dsp> faustDsp, int sampleRate);
         bool IsValid() const noexcept { return mDsp != nullptr; }
