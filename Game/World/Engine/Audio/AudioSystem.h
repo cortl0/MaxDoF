@@ -9,6 +9,7 @@
 
 #include "AudioExport.h"
 #include "AudioTypes.h"
+#include "Hrtf/Profile.h"
 #include "Sounds.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
@@ -30,7 +31,9 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         void Update(float dt, const AudioVec3& listenerPos, const AudioQuat& listenerRot);
         void PlayEvent(Sounds sound, const AudioVec3& worldPos);
+        void SetFullReflectionHrtf(bool enabled);
         void SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
+        void SetHrtfProfile(const Hrtf::Profile& profile);
 
     private:
         std::unique_ptr<AudioEngine> mEngine;

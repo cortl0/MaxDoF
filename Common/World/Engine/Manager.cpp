@@ -220,6 +220,12 @@ namespace MaxDoF::Common::World::Engine
                 .hitNormal = {normal.GetX(), normal.GetY(), normal.GetZ()}
             };
         });
+
+        const std::string dataDir = Game::Core::Graphics::PlatformPaths::getDataPath();
+        Hrtf::Profile hrtfProfile;
+        hrtfProfile.LoadFromFile(dataDir + "HrtfProfile.cfg");
+        hrtfProfile.LoadFromFile(dataDir + "UserHrtfProfile.cfg");
+        mAudioSystem.SetHrtfProfile(hrtfProfile);
     }
 #endif
 

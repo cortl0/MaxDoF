@@ -2,8 +2,7 @@
 Maximum Degrees of Freedom. The Game with Six Degrees of Freedom and First-Person Perspective, featuring Realistic Physics.
 ## Dependencies
 [Jolt Physics](https://github.com/jrouwe/JoltPhysics) (A multi core friendly rigid body physics and collision detection library)  
-[OGRE-Next 3D](https://github.com/OGRECave/ogre-next) (Object-Oriented Graphics Rendering Engine Next Generation)  
-[Steam Audio](https://github.com/valvesoftware/steam-audio) (Immersive Audio Solutions For games and VR)
+[OGRE-Next 3D](https://github.com/OGRECave/ogre-next) (Object-Oriented Graphics Rendering Engine Next Generation)
 ## Build
 [./Scripts/install_dependencies.sh](Scripts/install_dependencies.sh)  
 [./Scripts/get_dependencies.sh](Scripts/get_dependencies.sh)  

@@ -49,6 +49,9 @@ namespace MaxDoF::Game
         );
 
         mWorldManager.initialize( mMaxBodiesLimit );
+        const std::string reflHrtfStr = mSettingsManager.getString( "audio_full_reflection_hrtf", "true" );
+        const bool fullReflHrtf = ( reflHrtfStr == "true" || reflHrtfStr == "1" );
+        mWorldManager.setFullReflectionHrtf( fullReflHrtf );
 
 #ifdef MAXDOF_CLIENT_BUILD
         mTextOverleyManager.createCrosshair();

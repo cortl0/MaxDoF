@@ -39,7 +39,10 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr float  cLaunchMinDist      = 0.7f;   // Радиус полной громкости выстрела (м)
         static constexpr float  cLaunchGain         = 0.30f;  // Усиление синтезатора выстрела
         static constexpr float  cEngineMinDist      = 1.0f;   // Радиус полной громкости двигателя (м)
-        static constexpr float  cEngineGain         = 0.35f;  // Усиление синтезатора двигателя
+        static constexpr float  cEngineGain         = 0.25f;  // Усиление синтезатора двигателя
+
+        // --- Качество звука ---
+        bool fullHrtfForReflections = false; // true: полный каскад ушной раковины на каждый отскок; false: упрощённый режим для слабых CPU
     };
 
     // Системные константы аудиопотока
@@ -81,28 +84,6 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         AudioVec3 hitWorldPos{};    // Точка на стене, откуда звук идёт в уши слушателя
         double pathBeforeHit = 0.0; // Суммарное расстояние от источника до этой точки стены (м)
-    };
-
-    struct BinauralPathState
-    {
-        double prevDelaySamples = -1.0;
-        float prevGainL = 0.0f;
-        float prevGainR = 0.0f;
-        float lpStateL = 0.0f;
-        float lpStateR = 0.0f;
-        float rearStateL = 0.0f;
-        float rearStateR = 0.0f;
-
-        void Reset() noexcept
-        {
-            prevDelaySamples = -1.0;
-            prevGainL = 0.0f;
-            prevGainR = 0.0f;
-            lpStateL = 0.0f;
-            lpStateR = 0.0f;
-            rearStateL = 0.0f;
-            rearStateR = 0.0f;
-        }
     };
 
     struct DspParamEntry

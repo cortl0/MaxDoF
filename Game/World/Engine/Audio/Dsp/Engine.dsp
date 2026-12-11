@@ -15,7 +15,7 @@ gain   = hslider("gain", 0.7, 0.0, 2.0, 0.01) : si.smoo;
 valveState = gate : en.asr(0.002, 1.0, 0.012);
 
 // 2. Механический щелчок соленоида и удар первой порции газа (длительность ~5 мс)
-// Дает Steam Audio четкий транзиент для расчета расстояния и первых отражений
+// Дает четкий транзиент для расчета расстояния и первых отражений
 clickEnv   = gate : en.ar(0.0003, 0.005);
 valveClick = (no.noise : fi.bandpass(2, 1500.0, 5000.0)) * clickEnv * 1.4;
 
@@ -34,7 +34,7 @@ lowFlow     = no.pink_noise : fi.lowpass(3, 250.0 + power * 450.0) * 1.5;
 whistleFreq = 1200.0 + power * 1800.0;
 airWhistle  = no.noise : fi.resonbp(whistleFreq, 6.0, 0.25);
 
-// 6. Яркое шипение газовой струи (поднята верхняя граница ВЧ, чтобы Steam Audio мог честно резать их с расстоянием)
+// 6. Яркое шипение газовой струи (поднята верхняя граница ВЧ, чтобы мог честно резать их с расстоянием)
 hissLow     = 2000.0 + power * 1000.0;
 hissHigh    = 8000.0 + power * 6000.0; // Было 6500 + 4500
 jetHiss     = no.noise : fi.bandpass(2, hissLow, hissHigh) * (0.5 + power * 0.8);

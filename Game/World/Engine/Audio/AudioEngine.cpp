@@ -87,100 +87,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             const size_t pos1 = (pos0 - 1) & cRingBufferMask;
             return ring[pos0] + (ring[pos1] - ring[pos0]) * frac;
         }
-
-        void Render3DPath(
-            const float* ringBuffer,
-            size_t writeBasePos,
-            double totalPathMeters,
-            const AudioVec3& localDir,
-            double distToListener,
-            float minDistance,
-            float pathEnergy,
-            bool isReflection,
-            BinauralPathState& state,
-            float* outL,
-            float* outR) noexcept
-        {
-            const double safeMin = static_cast<double>(minDistance);
-            const double safeTotalDist = std::max(safeMin, totalPathMeters);
-            const float distAtten = isReflection
-                ? static_cast<float>(std::sqrt(safeMin / safeTotalDist))
-                : static_cast<float>(safeMin / safeTotalDist);
-            const float baseGain = distAtten * pathEnergy;
-
-            if (baseGain < 0.0005f && state.prevGainL < 0.0005f && state.prevGainR < 0.0005f)
-                return;
-
-            double nx = 0.0, nz = -1.0;
-            if (distToListener > 1e-6)
-            {
-                const double invD = 1.0 / distToListener;
-                nx = localDir.x * invD;
-                nz = localDir.z * invD;
-            }
-
-            const double baseDelaySamples = (totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate);
-
-            // Быстрая формула ITD (sin(theta) + theta ≈ 2 * sin(theta) + 0.25 * sin^3(theta)) без вызова std::asin
-            const double sinAzimuth = std::clamp(nx, -1.0, 1.0);
-            const double approxAnglePlusSin = sinAzimuth * (2.0 + 0.25 * sinAzimuth * sinAzimuth);
-            const double itdSamples = (AcousticConfig::cHeadRadiusMeters / AcousticConfig::cSpeedOfSound) *
-                approxAnglePlusSin * static_cast<double>(cAudioSampleRate);
-
-            const double targetDelayL = baseDelaySamples + std::max(0.0,  itdSamples);
-            const double targetDelayR = baseDelaySamples + std::max(0.0, -itdSamples);
-
-            const float pan = static_cast<float>(sinAzimuth);
-            const float gainL = baseGain * std::sqrt(0.5f * (1.0f - pan * 0.85f));
-            const float gainR = baseGain * std::sqrt(0.5f * (1.0f + pan * 0.85f));
-
-            const float rearFactor = std::clamp(static_cast<float>(nz), 0.0f, 1.0f);
-            const float distHfDrop = std::clamp(static_cast<float>(totalPathMeters / 400.0), 0.0f, 0.7f);
-            const float alphaRear = std::clamp(0.85f - rearFactor * 0.45f - distHfDrop * 0.35f, 0.15f, 0.95f);
-
-            const float shadowL = std::clamp(0.95f - std::max(0.0f,  pan) * 0.55f, 0.30f, 0.98f);
-            const float shadowR = std::clamp(0.95f - std::max(0.0f, -pan) * 0.55f, 0.30f, 0.98f);
-
-            const double startDelay = (state.prevDelaySamples < 0.0) ? baseDelaySamples : state.prevDelaySamples;
-            const double delayStep = (baseDelaySamples - startDelay) / static_cast<double>(cAudioFrameSize);
-
-            const float invBlock = 1.0f / static_cast<float>(cAudioFrameSize);
-            const float stepGainL = (gainL - state.prevGainL) * invBlock;
-            const float stepGainR = (gainR - state.prevGainR) * invBlock;
-
-            float curGainL = state.prevGainL;
-            float curGainR = state.prevGainR;
-            double curBaseDelay = startDelay;
-
-            const double deltaL = targetDelayL - baseDelaySamples;
-            const double deltaR = targetDelayR - baseDelaySamples;
-
-            for (int s = 0; s < cAudioFrameSize; ++s)
-            {
-                const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
-
-                const float rawL = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaL);
-                const float rawR = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaR);
-
-                state.rearStateL += alphaRear * (rawL - state.rearStateL);
-                state.rearStateR += alphaRear * (rawR - state.rearStateR);
-
-                state.lpStateL += shadowL * (state.rearStateL - state.lpStateL);
-                state.lpStateR += shadowR * (state.rearStateR - state.lpStateR);
-
-                outL[s] += state.lpStateL * curGainL;
-                outR[s] += state.lpStateR * curGainR;
-
-                curGainL += stepGainL;
-                curGainR += stepGainR;
-                curBaseDelay += delayStep;
-            }
-
-            state.prevDelaySamples = baseDelaySamples;
-            state.prevGainL = gainL;
-            state.prevGainR = gainR;
-        }
     }
+
     AudioEngine::AudioEngine(RayCastFunc rayCastFunc)
         : mRayCastFunc(std::move(rayCastFunc))
     {
@@ -391,6 +299,18 @@ namespace MaxDoF::Game::World::Engine::Audio
         mVoices[0].shipAttached = true;
         mVoices[0].directVisible = true;
         mVoices[0].minDistance = AcousticConfig::cEngineMinDist;
+    }
+
+    void AudioEngine::SetFullReflectionHrtf(bool enabled)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        mHrtf.SetFullReflectionHrtf(enabled);
+    }
+
+    void AudioEngine::SetHrtfProfile(const Hrtf::Profile& profile)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        mHrtf.SetProfile(profile);
     }
 
     void AudioEngine::SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active)
@@ -630,12 +550,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         AudioVec3 listenerPos{};
         AudioQuat listenerRot{};
         AudioVec3 engineOffset{};
+        Hrtf::Binaural hrtf{};
 
         {
             std::lock_guard<std::mutex> lock(mStateMutex);
             listenerPos = mListenerWorldPos;
             listenerRot = mListenerRot;
             engineOffset = mEngineOffset;
+            hrtf = mHrtf;
 
             for (size_t i = 0; i < voiceCount; ++i)
             {
@@ -736,7 +658,8 @@ namespace MaxDoF::Game::World::Engine::Audio
                     directDist = std::sqrt(worldDelta.x * worldDelta.x + worldDelta.y * worldDelta.y + worldDelta.z * worldDelta.z);
                 }
 
-                Render3DPath(
+                hrtf.ProcessPath
+                (
                     v.ringBuffer.data(),
                     writeBasePos,
                     directDist,
@@ -774,7 +697,8 @@ namespace MaxDoF::Game::World::Engine::Audio
                     const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
                     const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
 
-                    Render3DPath(
+                    hrtf.ProcessPath
+                    (
                         v.ringBuffer.data(),
                         writeBasePos,
                         totalPathMeters,
@@ -810,7 +734,8 @@ namespace MaxDoF::Game::World::Engine::Audio
                     const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
                     const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
 
-                    Render3DPath(
+                    hrtf.ProcessPath
+                    (
                         v.ringBuffer.data(),
                         writeBasePos,
                         totalPathMeters,

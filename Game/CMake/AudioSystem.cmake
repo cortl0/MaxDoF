@@ -19,7 +19,7 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
     set(FAUST_ISOLATED_INCLUDE "${CMAKE_BINARY_DIR}/generated/include")
     file(COPY "${FAUST_INCLUDE_DIR}/faust" DESTINATION "${FAUST_ISOLATED_INCLUDE}")
 
-    file(GLOB AUDIO_SOURCES "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio/*.cpp")
+    file(GLOB_RECURSE AUDIO_SOURCES "${CMAKE_SOURCE_DIR}/Game/World/Engine/Audio/*.cpp")
     add_library(${AUDIO_TARGET} SHARED ${AUDIO_SOURCES})
 
     if(NOT MSVC)
@@ -53,6 +53,13 @@ function(create_audio_library AUDIO_TARGET MAXDOF_PATH_DEPENDENCIES)
     target_link_libraries(${AUDIO_TARGET}
         PUBLIC
             SDL2::SDL2
+    )
+
+    add_custom_command(TARGET ${AUDIO_TARGET} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/Game/CMake/Templates/HrtfProfile.cfg"
+            "${EXECUTABLE_OUTPUT_PATH}/Data/HrtfProfile.cfg"
+        COMMENT "Copying default HrtfProfile.cfg"
     )
 endfunction()
 

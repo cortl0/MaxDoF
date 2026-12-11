@@ -15,6 +15,7 @@
 
 #include "AudioExport.h"
 #include "AudioTypes.h"
+#include "Hrtf/Binaural.h"
 #include "FaustVoice.h"
 #include "Sounds.h"
 
@@ -35,10 +36,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         void ResetWorldState();
 
         void InitPlayerEngine();
+        void SetFullReflectionHrtf(bool enabled);
+        void SetHrtfProfile(const Hrtf::Profile& profile);
         void SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
         void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
-
     private:
         struct Voice
         {
@@ -49,8 +51,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             size_t writePos = 0;
             uint32_t lastAudioGen = 0;
 
-            BinauralPathState directFilter{};
-            std::array<BinauralPathState, cMaxAcousticBounces> bounceFilters{};
+            Hrtf::BinauralPathState directFilter{};
+            std::array<Hrtf::BinauralPathState, cMaxAcousticBounces> bounceFilters{};
 
             float timeLeft = 0.0f;
             uint32_t generation = 0;
@@ -64,7 +66,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
             // Для плавного кроссфейда при обновлении трассировки непрерывного звука (двигателя)
             std::array<AcousticBounce, cMaxAcousticBounces> prevBounces{};
-            std::array<BinauralPathState, cMaxAcousticBounces> prevBounceFilters{};
+            std::array<Hrtf::BinauralPathState, cMaxAcousticBounces> prevBounceFilters{};
             size_t numPrevBounces = 0;
             uint32_t bounceGen = 0;
             uint32_t lastAudioBounceGen = 0;
@@ -85,6 +87,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         static void SDLCALL SdlCallback(void* userdata, Uint8* stream, int len);
 
         RayCastFunc mRayCastFunc;
+        Hrtf::Binaural mHrtf;
 
         std::vector<Voice> mVoices;
         std::vector<float> mMonoMem;

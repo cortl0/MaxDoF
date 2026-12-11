@@ -63,5 +63,9 @@ namespace MaxDoF::Common::World::Engine
             Types::Entity::Type userData,
             const Types::PhysPose&, float radius, float mass, bool onCCD = false
         );
+
+#ifdef MAXDOF_CLIENT_BUILD
+        void setFullReflectionHrtf(bool enabled) { mAudioSystem.SetFullReflectionHrtf(enabled); }
+#endif
     };
 }

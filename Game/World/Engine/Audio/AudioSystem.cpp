@@ -6,6 +6,7 @@
 #include "AudioSystem.h"
 
 #include <utility>
+
 #include "AudioEngine.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
@@ -58,11 +59,25 @@ namespace MaxDoF::Game::World::Engine::Audio
         mEngine->PlayWorldEvent(sound, worldPos);
     }
 
+    void AudioSystem::SetFullReflectionHrtf(bool enabled)
+    {
+        if (mEngine)
+            mEngine->SetFullReflectionHrtf(enabled);
+    }
+
     void AudioSystem::SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active)
     {
         if (!mEngine)
             return;
 
         mEngine->SetPlayerEngineState(localThrustDir, thrustPower, active);
+    }
+
+    void AudioSystem::SetHrtfProfile(const Hrtf::Profile& profile)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->SetHrtfProfile(profile);
     }
 }
