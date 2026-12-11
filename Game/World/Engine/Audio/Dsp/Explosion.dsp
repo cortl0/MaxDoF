@@ -5,6 +5,8 @@
 
 import("stdfaust.lib");
 
+declare duration "1.55";
+
 gate = button("gate");
 gain = hslider("gain", 0.8, 0.0, 2.0, 0.01);
 

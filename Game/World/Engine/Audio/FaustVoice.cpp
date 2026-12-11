@@ -7,9 +7,33 @@
 
 #include <algorithm>
 #include <faust/dsp/dsp.h>
+#include <faust/gui/meta.h>
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
+    namespace
+    {
+        struct DurationMeta final : public Meta
+        {
+            float duration = 0.0f;
+
+            void declare(const char* key, const char* value) override
+            {
+                if (key && value && std::string(key) == "duration")
+                {
+                    try
+                    {
+                        duration = std::max(0.0f, std::stof(value));
+                    }
+                    catch (...)
+                    {
+                        duration = 0.0f;
+                    }
+                }
+            }
+        };
+    }
+
     FaustVoice::~FaustVoice() = default;
 
     void FaustVoice::Init(std::unique_ptr<dsp> faustDsp, int sampleRate)
@@ -17,6 +41,10 @@ namespace MaxDoF::Game::World::Engine::Audio
         mDsp = std::move(faustDsp);
         if (!mDsp)
             return;
+
+        DurationMeta meta;
+        mDsp->metadata(&meta);
+        mDurationSeconds = meta.duration;
 
         mDsp->init(sampleRate);
         mDsp->buildUserInterface(&mMapUI);
@@ -81,7 +109,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             float* dummyPtr = &dummy;
             mDsp->compute(1, nullptr, &dummyPtr);
 
-            // Восстанавливаем актуальные значения параметров (включая gate = 1.0f)
             for (int i = 0; i < numParams; ++i)
             {
                 const auto& p = params[i];

@@ -5,6 +5,8 @@
 
 import("stdfaust.lib");
 
+declare duration "0.60";
+
 gate     = button("gate");
 gain = hslider("gain", 0.8, 0.0, 2.0, 0.01);
 size     = hslider("size", 1.0, 0.4, 2.0, 0.01) : si.smoo;

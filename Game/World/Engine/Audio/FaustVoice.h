@@ -30,6 +30,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         void Init(std::unique_ptr<dsp> faustDsp, int sampleRate);
         bool IsValid() const noexcept { return mDsp != nullptr; }
+        float GetDurationSeconds() const noexcept { return mDurationSeconds; }
 
         void SetParam(const std::string& path, float value);
         void FillRenderParams(std::array<DspParamEntry, cMaxSourceParams>& outParams, int& outNumParams) const;
@@ -49,5 +50,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::array<std::string, cMaxSourceParams> mParamNames{};
         int mNumParams = 0;
         uint32_t mLastRenderedGen = 0;
+        float mDurationSeconds = 0.0f;
     };
 }

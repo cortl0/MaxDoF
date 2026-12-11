@@ -115,7 +115,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::unique_ptr<dsp> dspInstance;
         switch (type)
         {
-            case Sounds::cEngine:    dspInstance = std::make_unique<ShipEngine>(); break;
+            case Sounds::cEngine:
             case Sounds::cEmitter:
                 dspInstance = std::make_unique<ShipEngine>();
                 break;
@@ -128,7 +128,21 @@ namespace MaxDoF::Game::World::Engine::Audio
         Voice v;
         v.type = type;
         v.faust.Init(std::move(dspInstance), cAudioSampleRate);
-        v.ringBuffer.resize(cRingBufferSize, 0.0f);
+
+        const float duration = v.faust.GetDurationSeconds();
+        if (duration > 0.0f)
+        {
+            v.bufferMode = VoiceBufferMode::OneShotLinear;
+            const size_t rawSamples = static_cast<size_t>(std::ceil(duration * static_cast<float>(cAudioSampleRate)));
+            const size_t alignedSamples = ((rawSamples + cAudioFrameSize - 1) / cAudioFrameSize) * cAudioFrameSize;
+            v.buffer.resize(std::max<size_t>(cAudioFrameSize, alignedSamples), 0.0f);
+        }
+        else
+        {
+            v.bufferMode = VoiceBufferMode::ContinuousRing;
+            v.buffer.resize(cRingBufferSize, 0.0f);
+        }
+
         mVoices.push_back(std::move(v));
     }
 
@@ -405,6 +419,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             }
         }
     }
+
     void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
     {
         AudioVec3 listenerPos{};
@@ -418,9 +433,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         const double dy = worldPos.y - listenerPos.y;
         const double dz = worldPos.z - listenerPos.z;
         const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-
-        if (!isLaunch && dist > 1000.0)
-            return;
 
         bool directVisible = true;
         std::array<AcousticBounce, cMaxAcousticBounces> tracedBounces{};
@@ -466,18 +478,19 @@ namespace MaxDoF::Game::World::Engine::Audio
             maxPath = std::max(maxPath, totalB);
         }
 
-        const float travelExtraTime = static_cast<float>(std::min(cMaxDelaySeconds, maxPath / AcousticConfig::cSpeedOfSound));
+        const float travelTime = static_cast<float>(maxPath / AcousticConfig::cSpeedOfSound);
+        const float dspDuration = chosen->faust.GetDurationSeconds();
 
         if (sound == Sounds::cExplosion)
         {
-            chosen->timeLeft = 2.5f + travelExtraTime;
+            chosen->timeLeft = dspDuration + travelTime;
             chosen->minDistance = AcousticConfig::cExplosionMinDist;
             chosen->faust.SetParam("gain", AcousticConfig::cExplosionGain);
             chosen->faust.SetParam("gate", 1.0f);
         }
         else if (sound == Sounds::cBarrel)
         {
-            chosen->timeLeft = 1.2f + travelExtraTime;
+            chosen->timeLeft = dspDuration + travelTime;
             chosen->minDistance = AcousticConfig::cBarrelMinDist;
             chosen->faust.SetParam("gain", AcousticConfig::cBarrelGain);
             chosen->faust.SetParam("gate", 1.0f);
@@ -492,7 +505,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
         else if (sound == Sounds::cLaunch)
         {
-            chosen->timeLeft = 0.25f + travelExtraTime;
+            chosen->timeLeft = dspDuration + travelTime;
             chosen->minDistance = AcousticConfig::cLaunchMinDist;
             chosen->faust.SetParam("pitch", 3860.0f);
             chosen->faust.SetParam("gain", AcousticConfig::cLaunchGain);
@@ -532,7 +545,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             mDeviceId = 0;
         }
     }
-
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
         float reflectionBoost = AcousticConfig::cReflectionBoost;
@@ -554,7 +566,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             std::array<AcousticBounce, cMaxAcousticBounces> prevBounces{};
             size_t numPrevBounces = 0;
             uint32_t bounceGen = 0;
-
         };
 
         std::array<VoiceSnapshot, 40> snapshots{};
@@ -604,7 +615,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
             if (snapshots[i].generation != v.lastAudioGen)
             {
-                std::fill(v.ringBuffer.begin(), v.ringBuffer.end(), 0.0f);
+                std::fill(v.buffer.begin(), v.buffer.end(), 0.0f);
+                v.samplesGenerated = 0;
                 v.writePos = 0;
                 v.directFilter.Reset();
                 for (auto& bf : v.bounceFilters)
@@ -616,7 +628,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                 v.lastAudioGen = snapshots[i].generation;
             }
 
-            // Если для двигателя пришёл новый набор отскоков — переносим фильтры в prevBounceFilters и запускаем кроссфейд
             if (snapshots[i].bounceGen != v.lastAudioBounceGen)
             {
                 v.prevBounceFilters = v.bounceFilters;
@@ -626,20 +637,40 @@ namespace MaxDoF::Game::World::Engine::Audio
                 v.lastAudioBounceGen = snapshots[i].bounceGen;
             }
 
-            v.faust.RenderBlock(
-                snapshots[i].params,
-                snapshots[i].numParams,
-                snapshots[i].generation,
-                cAudioFrameSize,
-                mMonoMem.data()
-            );
+            size_t writeBasePos = v.writePos;
+            size_t validSamples = v.buffer.size();
 
-            const size_t writeBasePos = v.writePos;
-            for (int s = 0; s < cAudioFrameSize; ++s)
+            if (v.bufferMode == VoiceBufferMode::OneShotLinear)
             {
-                v.ringBuffer[(writeBasePos + static_cast<size_t>(s)) & cRingBufferMask] = mMonoMem[s];
+                if (v.samplesGenerated < v.buffer.size())
+                {
+                    v.faust.RenderBlock(
+                        snapshots[i].params,
+                        snapshots[i].numParams,
+                        snapshots[i].generation,
+                        cAudioFrameSize,
+                        v.buffer.data() + v.samplesGenerated
+                    );
+                    v.samplesGenerated += static_cast<size_t>(cAudioFrameSize);
+                }
+                validSamples = v.samplesGenerated;
             }
-            v.writePos = (writeBasePos + static_cast<size_t>(cAudioFrameSize)) & cRingBufferMask;
+            else
+            {
+                v.faust.RenderBlock(
+                    snapshots[i].params,
+                    snapshots[i].numParams,
+                    snapshots[i].generation,
+                    cAudioFrameSize,
+                    mMonoMem.data()
+                );
+
+                for (int s = 0; s < cAudioFrameSize; ++s)
+                {
+                    v.buffer[(writeBasePos + static_cast<size_t>(s)) & cRingBufferMask] = mMonoMem[s];
+                }
+                v.writePos = (writeBasePos + static_cast<size_t>(cAudioFrameSize)) & cRingBufferMask;
+            }
 
             if (snapshots[i].directVisible)
             {
@@ -672,9 +703,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                     directDist = std::sqrt(worldDelta.x * worldDelta.x + worldDelta.y * worldDelta.y + worldDelta.z * worldDelta.z);
                 }
 
-                hrtf.ProcessPath
-                (
-                    v.ringBuffer.data(),
+                hrtf.ProcessPath(
+                    v.bufferMode,
+                    v.buffer.data(),
+                    v.buffer.size(),
+                    validSamples,
                     writeBasePos,
                     directDist,
                     localDir,
@@ -687,11 +720,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                     mMasterR.data()
                 );
             }
+
             const bool isCrossfading = (v.bounceCrossfade < 1.0f) && (snapshots[i].numPrevBounces > 0);
             const float newFade = isCrossfading ? std::sqrt(v.bounceCrossfade) : 1.0f;
             const float oldFade = isCrossfading ? std::sqrt(1.0f - v.bounceCrossfade) : 0.0f;
 
-            // 4а. Доигрываем затухающий старый набор отскоков (если идёт кроссфейд двигателя)
             if (isCrossfading && oldFade > 0.001f)
             {
                 const float oldRayWeight = (reflectionBoost * oldFade) /
@@ -705,18 +738,17 @@ namespace MaxDoF::Game::World::Engine::Audio
                         bounce.hitWorldPos.y - listenerPos.y,
                         bounce.hitWorldPos.z - listenerPos.z
                     };
-                    const double distHitToListener = std::sqrt
-                    (
-                        hitDelta.x * hitDelta.x +
-                        hitDelta.y * hitDelta.y +
-                        hitDelta.z * hitDelta.z
+                    const double distHitToListener = std::sqrt(
+                        hitDelta.x * hitDelta.x + hitDelta.y * hitDelta.y + hitDelta.z * hitDelta.z
                     );
                     const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
                     const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
 
-                    hrtf.ProcessPath
-                    (
-                        v.ringBuffer.data(),
+                    hrtf.ProcessPath(
+                        v.bufferMode,
+                        v.buffer.data(),
+                        v.buffer.size(),
+                        validSamples,
                         writeBasePos,
                         totalPathMeters,
                         localHitDir,
@@ -731,7 +763,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                 }
             }
 
-            // 4б. Рендерим актуальный набор отскоков от стен
             if (snapshots[i].numBounces > 0 && newFade > 0.001f)
             {
                 const float rayWeight = (reflectionBoost * newFade) /
@@ -751,9 +782,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                     const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
                     const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
 
-                    hrtf.ProcessPath
-                    (
-                        v.ringBuffer.data(),
+                    hrtf.ProcessPath(
+                        v.bufferMode,
+                        v.buffer.data(),
+                        v.buffer.size(),
+                        validSamples,
                         writeBasePos,
                         totalPathMeters,
                         localHitDir,
@@ -767,18 +800,14 @@ namespace MaxDoF::Game::World::Engine::Audio
                     );
                 }
             }
-
             if (v.bounceCrossfade < 1.0f)
             {
-                v.bounceCrossfade = std::min(1.0f, v.bounceCrossfade + 0.5f); // Быстрый переход за 2 блока (~21 мс)
+                v.bounceCrossfade = std::min(1.0f, v.bounceCrossfade + 0.5f);
             }
-
         }
-
         constexpr float cAttackCoeff  = 0.02f;
         constexpr float cReleaseCoeff = 0.0005f;
         constexpr float cThreshold    = 0.95f;
-
         for (int s = 0; s < cAudioFrameSize; ++s)
         {
             const float peak = std::max(std::abs(mMasterL[s]), std::abs(mMasterR[s]));
@@ -786,11 +815,9 @@ namespace MaxDoF::Game::World::Engine::Audio
                 mLimiterEnvelope += cAttackCoeff * (peak - mLimiterEnvelope);
             else
                 mLimiterEnvelope += cReleaseCoeff * (peak - mLimiterEnvelope);
-
             const float compGain = (mLimiterEnvelope > cThreshold)
                 ? (cThreshold / mLimiterEnvelope)
                 : 1.0f;
-
             interleavedOut[s * 2 + 0] = std::tanh(mMasterL[s] * compGain);
             interleavedOut[s * 2 + 1] = std::tanh(mMasterR[s] * compGain);
         }

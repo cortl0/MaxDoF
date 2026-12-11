@@ -23,24 +23,22 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
     struct BinauralPathState
     {
         double prevDelaySamples = -1.0;
+        double readCursor = 0.0; // Для OneShotLinear: позиция чтения в линейном буфере (отрицательная до прилёта волны)
         float prevGainL = 0.0f;
         float prevGainR = 0.0f;
 
-        // Каскад биквадов для левого и правого уха:
-        // 1) Pinna Notch (провал ушной раковины по высоте ny)
-        // 2) Elevation/Front-Back Shelf (тембр верх/низ и перед/зад)
         BiquadState notchL{};
         BiquadState notchR{};
         BiquadState shelfL{};
         BiquadState shelfR{};
 
-        // Фильтр акустической тени головы на дальнем ухе
         float shadowL = 0.0f;
         float shadowR = 0.0f;
 
         void Reset() noexcept
         {
             prevDelaySamples = -1.0;
+            readCursor = 0.0;
             prevGainL = 0.0f;
             prevGainR = 0.0f;
             notchL.Reset();
@@ -60,7 +58,10 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
         const Profile& GetProfile() const noexcept { return mProfile; }
 
         void ProcessPath(
-            const float* ringBuffer,
+            VoiceBufferMode bufferMode,
+            const float* sampleBuffer,
+            size_t bufferSize,
+            size_t validSamples,
             size_t writeBasePos,
             double totalPathMeters,
             const AudioVec3& localDir,
@@ -75,6 +76,6 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
     private:
         Profile mProfile{};
-        bool mFullReflectionHrtf = true;
+        bool mFullReflectionHrtf = false;
     };
 }

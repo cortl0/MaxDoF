@@ -47,9 +47,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         struct Voice
         {
             Sounds type = Sounds::cUndefined;
+            VoiceBufferMode bufferMode = VoiceBufferMode::OneShotLinear;
             FaustVoice faust;
 
-            std::vector<float> ringBuffer;
+            std::vector<float> buffer;
+            size_t samplesGenerated = 0;
             size_t writePos = 0;
             uint32_t lastAudioGen = 0;
 

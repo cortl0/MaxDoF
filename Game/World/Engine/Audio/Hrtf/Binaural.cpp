@@ -20,7 +20,6 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             float a1 = 0.0f, a2 = 0.0f;
         };
 
-        // Расчёт коэффициентов Peaking EQ (для провала ушной раковины Pinna Notch и резонанса спереди)
         inline BiquadCoeffs MakePeakingEQ(float freqHz, float q, float gainDb, float sampleRate) noexcept
         {
             const float A = std::pow(10.0f, gainDb / 40.0f);
@@ -41,14 +40,13 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             };
         }
 
-        // Расчёт коэффициентов High-Shelf фильтра (для баланса высоких частот верх/низ и перед/зад)
         inline BiquadCoeffs MakeHighShelf(float freqHz, float gainDb, float sampleRate) noexcept
         {
             const float A = std::pow(10.0f, gainDb / 40.0f);
             const float w0 = 2.0f * static_cast<float>(cPi) * std::clamp(freqHz, 200.0f, sampleRate * 0.45f) / sampleRate;
             const float cosW0 = std::cos(w0);
             const float sinW0 = std::sin(w0);
-            const float alpha = sinW0 * 0.70710678f; // Q = 0.707 (Баттерворт)
+            const float alpha = sinW0 * 0.70710678f;
             const float twoSqrtAAlpha = 2.0f * std::sqrt(A) * alpha;
 
             const float a0 = (A + 1.0f) - (A - 1.0f) * cosW0 + twoSqrtAAlpha;
@@ -73,7 +71,8 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
         inline float ReadRingInterpolated(const float* ring, size_t writePos, double delaySamples) noexcept
         {
-            const double clampedDelay = std::clamp(delaySamples, 0.0, static_cast<double>(cRingBufferSize - 3));
+            constexpr double cMaxSafeDelay = static_cast<double>(cRingBufferSize - cAudioFrameSize - 4);
+            const double clampedDelay = std::clamp(delaySamples, 0.0, cMaxSafeDelay);
             const size_t idx0 = static_cast<size_t>(clampedDelay);
             const float frac = static_cast<float>(clampedDelay - static_cast<double>(idx0));
 
@@ -81,10 +80,28 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             const size_t pos1 = (pos0 - 1) & cRingBufferMask;
             return ring[pos0] + (ring[pos1] - ring[pos0]) * frac;
         }
+
+        inline float ReadLinearInterpolated(const float* buf, size_t validSamples, double pos) noexcept
+        {
+            if (pos < 0.0 || validSamples == 0)
+                return 0.0f;
+
+            const size_t idx0 = static_cast<size_t>(pos);
+            if (idx0 >= validSamples)
+                return 0.0f;
+
+            const float frac = static_cast<float>(pos - static_cast<double>(idx0));
+            const float s0 = buf[idx0];
+            const float s1 = (idx0 + 1 < validSamples) ? buf[idx0 + 1] : 0.0f;
+            return s0 + (s1 - s0) * frac;
+        }
     }
 
     void Binaural::ProcessPath(
-        const float* ringBuffer,
+        VoiceBufferMode bufferMode,
+        const float* sampleBuffer,
+        size_t bufferSize,
+        size_t validSamples,
         size_t writeBasePos,
         double totalPathMeters,
         const AudioVec3& localDir,
@@ -96,6 +113,42 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
         float* outL,
         float* outR) const noexcept
     {
+        const double baseDelaySamples = (totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate);
+
+        // Инициализация задержки при первом обращении к пути
+        const bool isFirstBlock = (state.prevDelaySamples < 0.0);
+        if (isFirstBlock)
+        {
+            state.prevDelaySamples = baseDelaySamples;
+            if (bufferMode == VoiceBufferMode::OneShotLinear)
+                state.readCursor = -baseDelaySamples;
+        }
+
+        const double startDelay = state.prevDelaySamples;
+        const double delayDelta = baseDelaySamples - startDelay; // Изменение задержки за блок (эффект Доплера)
+
+        if (bufferMode == VoiceBufferMode::OneShotLinear)
+        {
+            // Если импульс уже полностью отыграл по этому пути — выходим сразу
+            if (state.readCursor >= static_cast<double>(bufferSize))
+                return;
+
+            // Если волна ещё не долетит в течение этого блока — просто сдвигаем курсор и не тратим CPU на фильтры
+            const double endCursorEstimate = state.readCursor + static_cast<double>(cAudioFrameSize) - delayDelta;
+            if (endCursorEstimate < -16.0)
+            {
+                state.readCursor = endCursorEstimate;
+                state.prevDelaySamples = baseDelaySamples;
+                return;
+            }
+        }
+        else
+        {
+            // Для кольцевого буфера отсекаем задержки, превышающие длину кольца
+            if (baseDelaySamples >= static_cast<double>(cRingBufferSize - cAudioFrameSize - 4))
+                return;
+        }
+
         const double safeMin = static_cast<double>(minDistance);
         const double safeTotalDist = std::max(safeMin, totalPathMeters);
         const float distAtten = isReflection
@@ -104,9 +157,13 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
         const float baseGain = distAtten * pathEnergy;
 
         if (baseGain < 0.0005f && state.prevGainL < 0.0005f && state.prevGainR < 0.0005f)
+        {
+            if (bufferMode == VoiceBufferMode::OneShotLinear)
+                state.readCursor += static_cast<double>(cAudioFrameSize) - delayDelta;
+            state.prevDelaySamples = baseDelaySamples;
             return;
+        }
 
-        // Нормализованный 3D-вектор на источник в системе координат головы (+X право, +Y верх, -Z вперёд)
         double nx = 0.0, ny = 0.0, nz = -1.0;
         if (distToListener > 1e-6)
         {
@@ -118,75 +175,37 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
         const float sr = static_cast<float>(cAudioSampleRate);
 
-        // 1. Задержка распространения звука со скоростью 343 м/с
-        const double baseDelaySamples = (totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate);
-
-        // 2. Межушная задержка (ITD) по радиусу головы из HrtfProfile
         const double sinAzimuth = std::clamp(nx, -1.0, 1.0);
         const double approxAnglePlusSin = sinAzimuth * (2.0 + 0.25 * sinAzimuth * sinAzimuth);
         const double itdSamples = (static_cast<double>(mProfile.headRadiusMeters) / AcousticConfig::cSpeedOfSound) *
             approxAnglePlusSin * static_cast<double>(cAudioSampleRate);
 
-        const double targetDelayL = baseDelaySamples + std::max(0.0,  itdSamples);
-        const double targetDelayR = baseDelaySamples + std::max(0.0, -itdSamples);
+        // Положительный сдвиг itdSamples означает, что волна приходит в это ухо позже
+        const double earLagL = std::max(0.0,  itdSamples);
+        const double earLagR = std::max(0.0, -itdSamples);
 
-        // 3. Межушная разница уровней (ILD)
         const float pan = static_cast<float>(sinAzimuth);
         const float gainL = baseGain * std::sqrt(0.5f * (1.0f - pan * mProfile.ildStrength));
         const float gainR = baseGain * std::sqrt(0.5f * (1.0f + pan * mProfile.ildStrength));
 
-        // 4. Высота (Elevation ny: -1 снизу -> 0 горизонт -> +1 сверху)
-        // Частота провала ушной раковины (Pinna Notch) плавно смещается по вертикали
-        const float elev = std::clamp(static_cast<float>(ny), -1.0f, 1.0f);
-        const float notchFreq = (elev >= 0.0f)
-            ? (mProfile.pinnaNotchHorizonHz + elev * (mProfile.pinnaNotchUpHz - mProfile.pinnaNotchHorizonHz))
-            : (mProfile.pinnaNotchHorizonHz + elev * (mProfile.pinnaNotchHorizonHz - mProfile.pinnaNotchDownHz));
-
-        // Глубина провала максимальна снизу и на горизонте, и ослабевает строго в зените
-        const float notchGainDb = mProfile.pinnaNotchDepthDb * (1.0f - 0.55f * std::max(0.0f, elev));
-        const BiquadCoeffs notchCoeffs = MakePeakingEQ(notchFreq, mProfile.pinnaNotchQ, notchGainDb, sr);
-
-        // 5. Тембральный баланс: верх/низ (ny) + перед/зад (nz) + поглощение воздуха на дистанции
-        const float frontBack = std::clamp(static_cast<float>(-nz), -1.0f, 1.0f); // +1 спереди, -1 сзади
-        const float elevShelfDb = (elev >= 0.0f)
-            ? (elev * mProfile.topShelfGainDb)
-            : (-elev * mProfile.bottomShelfGainDb);
-
-        const float fbShelfDb = (frontBack >= 0.0f)
-            ? (frontBack * mProfile.frontPresenceGainDb)
-            : (frontBack * 6.5f); // Затенение завитка уха сзади
-
-        const float distDropDb = -std::clamp(static_cast<float>(totalPathMeters / 80.0), 0.0f, 6.0f);
-        const float totalShelfDb = std::clamp(elevShelfDb + fbShelfDb + distDropDb, -18.0f, 9.0f);
-
-        // Частота перегиба полки ниже при звуке сзади/снизу и выше при звуке сверху
-        const float shelfFreq = std::clamp(
-            mProfile.rearLowpassHz + frontBack * 800.0f + elev * 1200.0f,
-            1800.0f,
-            7500.0f
-        );
-        const BiquadCoeffs shelfCoeffs = MakeHighShelf(shelfFreq, totalShelfDb, sr);
-
-        // 6. Акустическая тень головы для дальнего уха (1-pole lowpass)
         const float shadowFreq = mProfile.headShadowCutoffHz;
         const float baseAlpha = std::clamp((2.0f * static_cast<float>(cPi) * shadowFreq) / (sr + 2.0f * static_cast<float>(cPi) * shadowFreq), 0.1f, 0.98f);
         const float alphaShadowL = (pan > 0.0f) ? (1.0f - pan * (1.0f - baseAlpha)) : 0.98f;
         const float alphaShadowR = (pan < 0.0f) ? (1.0f + pan * (1.0f - baseAlpha)) : 0.98f;
 
-        // Плавная интерполяция задержки и громкости внутри блока
-        const double startDelay = (state.prevDelaySamples < 0.0) ? baseDelaySamples : state.prevDelaySamples;
-        const double delayStep = (baseDelaySamples - startDelay) / static_cast<double>(cAudioFrameSize);
-
         const float invBlock = 1.0f / static_cast<float>(cAudioFrameSize);
         const float stepGainL = (gainL - state.prevGainL) * invBlock;
         const float stepGainR = (gainR - state.prevGainR) * invBlock;
-
         float curGainL = state.prevGainL;
         float curGainR = state.prevGainR;
-        double curBaseDelay = startDelay;
 
-        const double deltaL = targetDelayL - baseDelaySamples;
-        const double deltaR = targetDelayR - baseDelaySamples;
+        // Шаг чтения для OneShotLinear (1.0 при неподвижности, >1.0 при сближении — честный эффект Доплера)
+        const double cursorStep = 1.0 - (delayDelta / static_cast<double>(cAudioFrameSize));
+        double curCursor = state.readCursor;
+
+        // Шаг задержки для ContinuousRing
+        const double delayStep = delayDelta / static_cast<double>(cAudioFrameSize);
+        double curBaseDelay = startDelay;
 
         if (isReflection && !mFullReflectionHrtf)
         {
@@ -196,9 +215,22 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
             for (int s = 0; s < cAudioFrameSize; ++s)
             {
-                const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
-                const float rawL = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaL);
-                const float rawR = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaR);
+                float rawL = 0.0f;
+                float rawR = 0.0f;
+
+                if (bufferMode == VoiceBufferMode::OneShotLinear)
+                {
+                    rawL = ReadLinearInterpolated(sampleBuffer, validSamples, curCursor - earLagL);
+                    rawR = ReadLinearInterpolated(sampleBuffer, validSamples, curCursor - earLagR);
+                    curCursor += cursorStep;
+                }
+                else
+                {
+                    const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
+                    rawL = ReadRingInterpolated(sampleBuffer, wPos, curBaseDelay + earLagL);
+                    rawR = ReadRingInterpolated(sampleBuffer, wPos, curBaseDelay + earLagR);
+                    curBaseDelay += delayStep;
+                }
 
                 state.shadowL += reflAlphaL * (rawL - state.shadowL);
                 state.shadowR += reflAlphaR * (rawR - state.shadowR);
@@ -208,40 +240,79 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
                 curGainL += stepGainL;
                 curGainR += stepGainR;
-                curBaseDelay += delayStep;
             }
 
+            state.readCursor = curCursor;
             state.prevDelaySamples = baseDelaySamples;
             state.prevGainL = gainL;
             state.prevGainR = gainR;
             return;
         }
 
+        // Полный 3D-каскад ушной раковины (Pinna Notch + Elevation/Front-Back Shelf)
+        const float elev = std::clamp(static_cast<float>(ny), -1.0f, 1.0f);
+        const float notchFreq = (elev >= 0.0f)
+            ? (mProfile.pinnaNotchHorizonHz + elev * (mProfile.pinnaNotchUpHz - mProfile.pinnaNotchHorizonHz))
+            : (mProfile.pinnaNotchHorizonHz + elev * (mProfile.pinnaNotchHorizonHz - mProfile.pinnaNotchDownHz));
+
+        const float notchGainDb = mProfile.pinnaNotchDepthDb * (1.0f - 0.55f * std::max(0.0f, elev));
+        const BiquadCoeffs notchCoeffs = MakePeakingEQ(notchFreq, mProfile.pinnaNotchQ, notchGainDb, sr);
+
+        const float frontBack = std::clamp(static_cast<float>(-nz), -1.0f, 1.0f);
+        const float elevShelfDb = (elev >= 0.0f)
+            ? (elev * mProfile.topShelfGainDb)
+            : (-elev * mProfile.bottomShelfGainDb);
+
+        const float fbShelfDb = (frontBack >= 0.0f)
+            ? (frontBack * mProfile.frontPresenceGainDb)
+            : (frontBack * 6.5f);
+
+        const float distDropDb = -std::clamp(static_cast<float>(totalPathMeters / 80.0), 0.0f, 6.0f);
+        const float totalShelfDb = std::clamp(elevShelfDb + fbShelfDb + distDropDb, -18.0f, 9.0f);
+
+        const float shelfFreq = std::clamp(
+            mProfile.rearLowpassHz + frontBack * 800.0f + elev * 1200.0f,
+            1800.0f,
+            7500.0f
+        );
+        const BiquadCoeffs shelfCoeffs = MakeHighShelf(shelfFreq, totalShelfDb, sr);
+
         for (int s = 0; s < cAudioFrameSize; ++s)
         {
-            const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
+            float rawL = 0.0f;
+            float rawR = 0.0f;
 
-            const float rawL = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaL);
-            const float rawR = ReadRingInterpolated(ringBuffer, wPos, curBaseDelay + deltaR);
+            if (bufferMode == VoiceBufferMode::OneShotLinear)
+            {
+                rawL = ReadLinearInterpolated(sampleBuffer, validSamples, curCursor - earLagL);
+                rawR = ReadLinearInterpolated(sampleBuffer, validSamples, curCursor - earLagR);
+                curCursor += cursorStep;
+            }
+            else
+            {
+                const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
+                rawL = ReadRingInterpolated(sampleBuffer, wPos, curBaseDelay + earLagL);
+                rawR = ReadRingInterpolated(sampleBuffer, wPos, curBaseDelay + earLagR);
+                curBaseDelay += delayStep;
+            }
 
-            // Каскад ушной раковины (Notch по высоте + HighShelf по высоте/перед-зад)
             float procL = ProcessBiquad(rawL, notchCoeffs, state.notchL);
             float procR = ProcessBiquad(rawR, notchCoeffs, state.notchR);
 
             procL = ProcessBiquad(procL, shelfCoeffs, state.shelfL);
             procR = ProcessBiquad(procR, shelfCoeffs, state.shelfR);
 
-            // Акустическая тень головы
             state.shadowL += alphaShadowL * (procL - state.shadowL);
             state.shadowR += alphaShadowR * (procR - state.shadowR);
 
             outL[s] += state.shadowL * curGainL;
             outR[s] += state.shadowR * curGainR;
+
             curGainL += stepGainL;
             curGainR += stepGainR;
-            curBaseDelay += delayStep;
         }
 
+        state.readCursor = curCursor;
         state.prevDelaySamples = baseDelaySamples;
         state.prevGainL = gainL;
         state.prevGainR = gainR;

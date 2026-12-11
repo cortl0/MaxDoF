@@ -49,9 +49,9 @@ namespace MaxDoF::Common::World::Maps::Generators
             Utils::CalculatePoseFromVertices(graph, triangleVertexKeysEnd),
             {
                 .pipeDiameter      = cPipeDiameter,
-                .maxTurnDeg        = 30.0f,
-                .maxTwistPerSegDeg = 30.0f,
-                .minBendRadius     = cPipeDiameter * 3.0
+                .maxTurnDeg        = 15.0f,
+                .maxTwistPerSegDeg = 15.0f,
+                .minBendRadius     = cPipeDiameter * 4.0
             }
         );
 
@@ -250,7 +250,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             graph.vertices[vertexBegin + 1],
             graph.vertices[vertexBegin + 2]
         });
-        triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 2.5f);
+        triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 2.0f);
         triangle.FillGraphVertices(graph);
         pipe.FillGraph
         (

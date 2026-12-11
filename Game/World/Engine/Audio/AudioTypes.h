@@ -11,9 +11,6 @@
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
-    // =========================================================================
-    // ЦЕНТРАЛЬНЫЕ НАСТРОЙКИ 3D-АКУСТИКИ И ЭХА
-    // =========================================================================
     struct AcousticConfig
     {
         // --- Физика среды ---
@@ -27,7 +24,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr double cMaxTotalPath       = 500.0;  // Максимальный суммарный путь эха (м)
         static constexpr float  cWallOffset         = 0.05f;  // Отступ точки отскока от нормали стены (м)
         static constexpr double cOcclusionMargin    = 0.55;   // Запас на радиус сферы корабля при проверке перекрытий (м)
-        static constexpr float  cEngineTracePeriod  = 0.10f;  // Период обновления трассировки двигателя (сек, 0.05 = 20 Гц)
+        static constexpr float  cEngineTracePeriod  = 0.10f;  // Период обновления трассировки двигателя (сек)
 
         // --- Баланс громкости и затухания ---
         static constexpr float  cReflectionBoost    = 1.0f;   // Общее усиление отражённого звука (эха)
@@ -42,17 +39,21 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr float  cEngineGain         = 0.25f;  // Усиление синтезатора двигателя
 
         // --- Качество звука ---
-        bool fullHrtfForReflections = false; // true: полный каскад ушной раковины на каждый отскок; false: упрощённый режим для слабых CPU
+        bool fullHrtfForReflections = false;
     };
 
-    // Системные константы аудиопотока
+    enum class VoiceBufferMode : uint8_t
+    {
+        ContinuousRing, // Непрерывный звук (двигатель, эмитер)
+        OneShotLinear   // Конечный импульсный звук (выстрел, взрыв, удар) — точный буфер по declare duration
+    };
+
     constexpr int cAudioSampleRate = 48000;
     constexpr int cAudioFrameSize  = 512;
 
-    constexpr double cMaxDelaySeconds    = 2.65;      // 2.65 сек = ~909 метров пути при 343 м/с
-    constexpr size_t cRingBufferSize     = 1u << 17;  // 131072 сэмплов (~2.73 сек при 48 кГц)
+    constexpr size_t cRingBufferSize     = 1u << 16;  // 65536 сэмплов (~1.36 сек для кольцевых звуков)
     constexpr size_t cRingBufferMask     = cRingBufferSize - 1;
-    constexpr size_t cMaxAcousticBounces = 24;        // Топ-24 самых энергетически сильных 3D-отскока на голос
+    constexpr size_t cMaxAcousticBounces = 24;
     constexpr int    cMaxSourceParams    = 16;
 
     struct AudioVec3
