@@ -22,8 +22,11 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
     struct BinauralPathState
     {
-        double prevDelaySamples = -1.0;
-        double readCursor = 0.0; // Для OneShotLinear: позиция чтения в линейном буфере (отрицательная до прилёта волны)
+        double smoothedDelay = -1.0;
+        double delayVelocity = 0.0;
+        double prevEarLagL = -1.0;
+        double prevEarLagR = -1.0;
+        double readCursor = 0.0;
         float prevGainL = 0.0f;
         float prevGainR = 0.0f;
 
@@ -37,7 +40,10 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
         void Reset() noexcept
         {
-            prevDelaySamples = -1.0;
+            smoothedDelay = -1.0;
+            delayVelocity = 0.0;
+            prevEarLagL = -1.0;
+            prevEarLagR = -1.0;
             readCursor = 0.0;
             prevGainL = 0.0f;
             prevGainR = 0.0f;

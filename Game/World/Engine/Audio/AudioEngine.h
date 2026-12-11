@@ -67,14 +67,6 @@ namespace MaxDoF::Game::World::Engine::Audio
 
             std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
             size_t numBounces = 0;
-
-            // Для плавного кроссфейда при обновлении трассировки непрерывного звука (двигателя)
-            std::array<AcousticBounce, cMaxAcousticBounces> prevBounces{};
-            std::array<Hrtf::BinauralPathState, cMaxAcousticBounces> prevBounceFilters{};
-            size_t numPrevBounces = 0;
-            uint32_t bounceGen = 0;
-            uint32_t lastAudioBounceGen = 0;
-            float bounceCrossfade = 1.0f;
         };
 
         void CreateVoice(Sounds type);
@@ -99,6 +91,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         std::mutex mStateMutex;
         AudioVec3 mListenerWorldPos{};
+        AudioVec3 mListenerVelocity{};
+        float mTimeSinceWorldFrame = 0.0f;
         AudioQuat mListenerRot{0.0f, 0.0f, 0.0f, 1.0f};
         AudioVec3 mEngineOffset{0.0, 0.0, 0.45};
         float mEngineThrust = 1.0f;
