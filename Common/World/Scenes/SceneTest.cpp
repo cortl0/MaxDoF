@@ -28,6 +28,12 @@ namespace MaxDoF::Common::World::Scenes
 
     SceneTest::~SceneTest()
     {
+#ifdef MAXDOF_CLIENT_BUILD
+        for (Ogre::SceneNode* node : mAudioTestSpheres)
+            mWorldManager.getGraphics().destroyNodeRecursively(node);
+        mAudioTestSpheres.clear();
+        mAudioTestSpherePositions.clear();
+#endif
     }
 
     void SceneTest::createMapBoundaries()
@@ -120,6 +126,37 @@ namespace MaxDoF::Common::World::Scenes
     }
 
 #ifdef MAXDOF_CLIENT_BUILD
+    void SceneTest::createAudioHelixSpheres()
+    {
+        constexpr int cNumSpheres = 8;
+        constexpr double cHelixRadius = 6.0;
+        constexpr double cStepZ = 50.0;
+        constexpr double cOffsetZ = -300.0;
+        constexpr float cSphereVisualRadius = 0.5f;
+        constexpr double cPi = 3.14159265358979323846;
+
+        for (int i = 0; i < cNumSpheres; ++i)
+        {
+            const double angle = static_cast<double>(i) * (cPi / 4.0); // 0°, 45°, 90°... справа через верх по кругу
+            const double x = cHelixRadius * std::cos(angle);
+            const double y = cHelixRadius * std::sin(angle);
+            const double z = cOffsetZ - cStepZ * static_cast<double>(i + 1);
+
+            const JPH::RVec3 worldPos(x, y, z);
+            mAudioTestSpherePositions.push_back(worldPos);
+
+            Types::GraphPose pose{
+                .position = Ogre::Vector3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)),
+                .orientation = Ogre::Quaternion::IDENTITY
+            };
+
+            Ogre::SceneNode* sphereNode = mWorldManager.getGraphics().createSphere(pose, cSphereVisualRadius);
+            mAudioTestSpheres.push_back(sphereNode);
+
+            mWorldManager.CreateSound(worldPos, Game::World::Engine::Audio::Sounds::cEmitter);
+        }
+    }
+
     void SceneTest::createStaticLights()
     {
         constexpr double mapLightHalfSize{mapHalfSize * 0.9f};
@@ -147,9 +184,9 @@ namespace MaxDoF::Common::World::Scenes
 
         // createMapBoundaries();
 #ifdef MAXDOF_CLIENT_BUILD
+        // createAudioHelixSpheres();
         // createStaticLights();
 #endif
-        createBoxes({0.0, 0.0, -50.0});
 
         if(!mWorldManager.PhysicsHavePlace())
             return;
@@ -169,6 +206,7 @@ namespace MaxDoF::Common::World::Scenes
         JPH::RVec3 deathmatchSpaceOffset{places[2] * 100.0};
         JPH::RVec3 deathmatchAsteroidOffset{places[3] * 100.0};
 
+        createBoxes({0.0, 0.0, -50.0});
         createBoxes(tetrahedronOffset);
         createBoxes(deathmatchOffset);
         createBoxes(deathmatchSpaceOffset);
@@ -202,5 +240,18 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mWorldManager.createMesh(meshData);
+    }
+
+    void SceneTest::Update()
+    {
+        Scene::Update();
+#ifdef MAXDOF_CLIENT_BUILD
+        const JPH::RVec3 shipPos = mWorldManager.getBodyInterface()->GetPosition(mWorldManager.getShipBodyId());
+        for (size_t i = 0; i < mAudioTestSpheres.size(); ++i)
+        {
+            const JPH::Vec3 rel = JPH::Vec3(mAudioTestSpherePositions[i] - shipPos);
+            mAudioTestSpheres[i]->setPosition(rel.GetX(), rel.GetY(), rel.GetZ());
+        }
+#endif
     }
 }

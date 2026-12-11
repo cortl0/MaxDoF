@@ -42,6 +42,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetReflectionBoost(float boost);
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
         void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
+
     private:
         struct Voice
         {
@@ -72,7 +73,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             uint32_t bounceGen = 0;
             uint32_t lastAudioBounceGen = 0;
             float bounceCrossfade = 1.0f;
-
         };
 
         void CreateVoice(Sounds type);

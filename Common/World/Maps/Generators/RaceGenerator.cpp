@@ -250,7 +250,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             graph.vertices[vertexBegin + 1],
             graph.vertices[vertexBegin + 2]
         });
-        triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 1.5f);
+        triangle.ScaleAroundPivot(triangle.CalculateMiddle(triangle.GetVertices()), 2.5f);
         triangle.FillGraphVertices(graph);
         pipe.FillGraph
         (

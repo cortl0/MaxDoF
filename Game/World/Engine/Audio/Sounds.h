@@ -11,6 +11,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         cUndefined,
         cBarrel,
+        cEmitter,
         cEngine,
         cExplosion,
         cLaunch

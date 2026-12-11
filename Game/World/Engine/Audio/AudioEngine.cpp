@@ -96,8 +96,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(32);
+        mVoices.reserve(40);
         CreateVoice(Sounds::cEngine);
+        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cEmitter);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
         for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cLaunch);
         for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
@@ -115,6 +116,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         switch (type)
         {
             case Sounds::cEngine:    dspInstance = std::make_unique<ShipEngine>(); break;
+            case Sounds::cEmitter:
+                dspInstance = std::make_unique<ShipEngine>();
+                break;
             case Sounds::cExplosion: dspInstance = std::make_unique<Explosion>(); break;
             case Sounds::cLaunch:    dspInstance = std::make_unique<Launch>(); break;
             case Sounds::cBarrel:    dspInstance = std::make_unique<Barrel>(); break;
@@ -478,6 +482,14 @@ namespace MaxDoF::Game::World::Engine::Audio
             chosen->faust.SetParam("gain", AcousticConfig::cBarrelGain);
             chosen->faust.SetParam("gate", 1.0f);
         }
+        else if (sound == Sounds::cEmitter)
+        {
+            chosen->timeLeft = 1e8f;
+            chosen->minDistance = AcousticConfig::cEngineMinDist;
+            chosen->faust.SetParam("gain", 1.0f);
+            chosen->faust.SetParam("thrust", 1.0f);
+            chosen->faust.SetParam("engage", 1.0f);
+        }
         else if (sound == Sounds::cLaunch)
         {
             chosen->timeLeft = 0.25f + travelExtraTime;
@@ -545,7 +557,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         };
 
-        std::array<VoiceSnapshot, 32> snapshots{};
+        std::array<VoiceSnapshot, 40> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
 
         AudioVec3 listenerPos{};

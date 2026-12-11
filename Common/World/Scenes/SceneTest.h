@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "Common/World/Scenes/Scene.h"
 
 namespace MaxDoF::Common::World::Scenes
@@ -14,6 +16,9 @@ namespace MaxDoF::Common::World::Scenes
         static constexpr double mapHalfSize{75.0f};
 
 #ifdef MAXDOF_CLIENT_BUILD
+        std::vector<Ogre::SceneNode*> mAudioTestSpheres;
+        std::vector<JPH::RVec3> mAudioTestSpherePositions;
+        void createAudioHelixSpheres();
         void createStaticLights();
 #endif
 
@@ -23,5 +28,6 @@ namespace MaxDoF::Common::World::Scenes
         SceneTest(World::Engine::Manager&);
         ~SceneTest() override;
         void CreateScene() override;
+        void Update() override;
     };
 }
