@@ -370,18 +370,18 @@ namespace MaxDoF::Game::World::Engine::Audio
                 ++mVoices[0].bounceGen;
             }
         }
-        // else if (!active && !mVoices.empty())
-        // {
-        //     mVoices[0].numBounces = 0;
-        //     mVoices[0].numPrevBounces = 0;
-        //     mVoices[0].bounceCrossfade = 1.0f;
-        // }
 
         if (!mVoices.empty())
         {
             mVoices[0].faust.SetParam("thrust", thrustPower);
             mVoices[0].faust.SetParam("engage", active ? 1.0f : 0.0f);
         }
+    }
+
+    void AudioEngine::SetReflectionBoost(float boost)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        mReflectionBoost = std::clamp(boost, 0.0f, 5.0f);
     }
 
     void AudioEngine::UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot)
@@ -523,6 +523,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
+        float reflectionBoost = AcousticConfig::cReflectionBoost;
         std::fill(mMasterL.begin(), mMasterL.end(), 0.0f);
         std::fill(mMasterR.begin(), mMasterR.end(), 0.0f);
 
@@ -554,6 +555,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         {
             std::lock_guard<std::mutex> lock(mStateMutex);
+            reflectionBoost = mReflectionBoost;
             listenerPos = mListenerWorldPos;
             listenerRot = mListenerRot;
             engineOffset = mEngineOffset;
@@ -680,7 +682,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             // 4а. Доигрываем затухающий старый набор отскоков (если идёт кроссфейд двигателя)
             if (isCrossfading && oldFade > 0.001f)
             {
-                const float oldRayWeight = (AcousticConfig::cReflectionBoost * oldFade) /
+                const float oldRayWeight = (reflectionBoost * oldFade) /
                     std::pow(static_cast<float>(snapshots[i].numPrevBounces), AcousticConfig::cBounceNormPower);
 
                 for (size_t b = 0; b < snapshots[i].numPrevBounces; ++b)
@@ -691,8 +693,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                         bounce.hitWorldPos.y - listenerPos.y,
                         bounce.hitWorldPos.z - listenerPos.z
                     };
-                    const double distHitToListener = std::sqrt(
-                        hitDelta.x * hitDelta.x + hitDelta.y * hitDelta.y + hitDelta.z * hitDelta.z
+                    const double distHitToListener = std::sqrt
+                    (
+                        hitDelta.x * hitDelta.x +
+                        hitDelta.y * hitDelta.y +
+                        hitDelta.z * hitDelta.z
                     );
                     const double totalPathMeters = bounce.pathBeforeHit + distHitToListener;
                     const AudioVec3 localHitDir = WorldToListenerLocal(hitDelta, listenerRot);
@@ -717,7 +722,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             // 4б. Рендерим актуальный набор отскоков от стен
             if (snapshots[i].numBounces > 0 && newFade > 0.001f)
             {
-                const float rayWeight = (AcousticConfig::cReflectionBoost * newFade) /
+                const float rayWeight = (reflectionBoost * newFade) /
                     std::pow(static_cast<float>(snapshots[i].numBounces), AcousticConfig::cBounceNormPower);
 
                 for (size_t b = 0; b < snapshots[i].numBounces; ++b)

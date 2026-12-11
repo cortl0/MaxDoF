@@ -49,9 +49,9 @@ namespace MaxDoF::Common::World::Maps::Generators
             Utils::CalculatePoseFromVertices(graph, triangleVertexKeysEnd),
             {
                 .pipeDiameter      = cPipeDiameter,
-                .maxTurnDeg        = 15.0f,
-                .maxTwistPerSegDeg = 15.0f,
-                .minBendRadius     = cPipeDiameter * 4.0
+                .maxTurnDeg        = 30.0f,
+                .maxTwistPerSegDeg = 30.0f,
+                .minBendRadius     = cPipeDiameter * 3.0
             }
         );
 

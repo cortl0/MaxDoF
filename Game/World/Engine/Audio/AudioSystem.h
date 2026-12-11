@@ -34,6 +34,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetFullReflectionHrtf(bool enabled);
         void SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
         void SetHrtfProfile(const Hrtf::Profile& profile);
+        void SetReflectionBoost(float boost);
 
     private:
         std::unique_ptr<AudioEngine> mEngine;

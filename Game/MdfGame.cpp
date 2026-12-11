@@ -49,9 +49,20 @@ namespace MaxDoF::Game
         );
 
         mWorldManager.initialize( mMaxBodiesLimit );
-        const std::string reflHrtfStr = mSettingsManager.getString( "audio_full_reflection_hrtf", "true" );
+        const std::string reflHrtfStr = mSettingsManager.getString( "audio_full_reflection_hrtf", "false" );
         const bool fullReflHrtf = ( reflHrtfStr == "true" || reflHrtfStr == "1" );
         mWorldManager.setFullReflectionHrtf( fullReflHrtf );
+
+        float reflBoost = 2.0f;
+        try
+        {
+            reflBoost = std::stof( mSettingsManager.getString( "audio_reflection_boost", "2.0" ) );
+        }
+        catch( ... )
+        {
+            reflBoost = 2.0f;
+        }
+        mWorldManager.setReflectionBoost( reflBoost );
 
 #ifdef MAXDOF_CLIENT_BUILD
         mTextOverleyManager.createCrosshair();
@@ -68,7 +79,8 @@ namespace MaxDoF::Game
         );
 #endif
 
-        mMenuManager = std::make_unique<UI::Menu::MenuManager>(
+        mMenuManager = std::make_unique<UI::Menu::MenuManager>
+        (
             mMenuRenderer,
             mLocalizationManager,
             mSettingsManager,
@@ -80,6 +92,11 @@ namespace MaxDoF::Game
                 .onExitApplication = [this]()
                 {
                     mQuitRequested = true;
+                },
+                .onAudioSettingsChanged = [this]( float reflectionBoost, bool fullReflectionHrtf )
+                {
+                    mWorldManager.setReflectionBoost( reflectionBoost );
+                    mWorldManager.setFullReflectionHrtf( fullReflectionHrtf );
                 }
             }
         );

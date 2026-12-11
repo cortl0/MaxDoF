@@ -66,6 +66,7 @@ namespace MaxDoF::Common::World::Engine
 
 #ifdef MAXDOF_CLIENT_BUILD
         void setFullReflectionHrtf(bool enabled) { mAudioSystem.SetFullReflectionHrtf(enabled); }
+        void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
 #endif
     };
 }

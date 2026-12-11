@@ -18,6 +18,8 @@
 #include <OgreHlmsUnlit.h>
 #include <OgreHlmsUnlitDatablock.h>
 
+#include "version.h"
+
 namespace MaxDoF::Game::UI
 {
     TextOverleyManager::TextOverleyManager( const Ogre::String &helpDescription ) :
@@ -72,9 +74,13 @@ namespace MaxDoF::Game::UI
     )
     {
         Ogre::String finalText;
+        finalText += "MaxDoF Version: ";
+        finalText += MaxDoF_VERSION_STRING;
+        finalText += "\n\n";
+
         if( mDisplayHelpMode == 0 )
         {
-            finalText = mHelpDescription;
+            finalText += mHelpDescription;
             finalText += "\n\nPress F1 to toggle help";
             finalText +=
                 "\n\nProtip: Ctrl+F1 will reload PBS shaders (for real time template editing).\n"
@@ -103,12 +109,12 @@ namespace MaxDoF::Game::UI
                 frameStats->getRollingAverage() * 1000.0,
                 frameStats->getRollingAverageFps()
             );
-            finalText = buffer;
+            finalText += buffer;
         }
 
-        finalText += "\n\n\n\n";
+        finalText += "\n\n\n";
         finalText += inputData;
-        finalText += "\n\n\n\n";
+        finalText += "\n\n\n";
 
 #if(true)
         char telemetryBuffer[512];

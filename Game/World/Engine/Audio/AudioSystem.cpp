@@ -80,4 +80,10 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         mEngine->SetHrtfProfile(profile);
     }
+
+    void AudioSystem::SetReflectionBoost(float boost)
+    {
+        if (mEngine)
+            mEngine->SetReflectionBoost(boost);
+    }
 }

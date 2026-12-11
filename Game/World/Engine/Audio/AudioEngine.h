@@ -39,6 +39,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetFullReflectionHrtf(bool enabled);
         void SetHrtfProfile(const Hrtf::Profile& profile);
         void SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
+        void SetReflectionBoost(float boost);
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
         void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
     private:
@@ -108,5 +109,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         SDL_AudioDeviceID mDeviceId = 0;
         std::atomic<bool> mRunning{false};
         float mLimiterEnvelope = 0.0f;
+        float mReflectionBoost = AcousticConfig::cReflectionBoost;
     };
 }

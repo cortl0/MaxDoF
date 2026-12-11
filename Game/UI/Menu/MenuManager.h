@@ -24,13 +24,15 @@ namespace MaxDoF::Game::UI::Menu
         enum class Screen
         {
             Main,
-            Settings
+            Settings,
+            AudioSettings
         };
 
         struct Callbacks
         {
             std::function<void( SceneSelection )> onStartScene;
             std::function<void()> onExitApplication;
+            std::function<void( float reflectionBoost, bool fullReflectionHrtf )> onAudioSettingsChanged;
         };
 
     private:
@@ -40,8 +42,12 @@ namespace MaxDoF::Game::UI::Menu
         Callbacks mCallbacks;
         Screen mCurrentScreen{ Screen::Main };
 
+        float mReflectionBoost{ 2.0f };
+        bool mFullReflectionHrtf{ false };
+
         void renderMainScreen();
         void renderSettingsScreen();
+        void renderAudioSettingsScreen();
 
     public:
         MenuManager(

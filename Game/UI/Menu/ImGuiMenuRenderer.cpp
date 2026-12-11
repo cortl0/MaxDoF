@@ -123,4 +123,18 @@ namespace MaxDoF::Game::UI::Menu
         const float actualWidth = ( width < 0.0f ) ? ImGui::GetContentRegionAvail().x : ( width * mUiScale );
         return ImGui::Button( label.c_str(), ImVec2( actualWidth, height * mUiScale ) );
     }
+
+    bool ImGuiMenuRenderer::checkbox( const std::string &label, bool &value )
+    {
+        return ImGui::Checkbox( label.c_str(), &value );
+    }
+
+    bool ImGuiMenuRenderer::sliderFloat( const std::string &label, float &value, float minVal, float maxVal )
+    {
+        ImGui::TextUnformatted( label.c_str() );
+        ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x );
+        const std::string hiddenLabel = "##" + label;
+        return ImGui::SliderFloat( hiddenLabel.c_str(), &value, minVal, maxVal, "%.2f" );
+    }
+
 }
