@@ -22,7 +22,7 @@ namespace MaxDoF::Game::UI::Menu
     {
         try
         {
-            mReflectionBoost = std::clamp( std::stof( mSettings.getString( "audio_reflection_boost", "2.0" ) ), 0.0f, 5.0f );
+            mReflectionBoost = std::clamp( std::stof( mSettings.getString( "audio_reflection_boost", "5.0" ) ), 0.0f, 10.0f );
         }
         catch( ... )
         {
@@ -152,7 +152,7 @@ namespace MaxDoF::Game::UI::Menu
 
             bool changed = false;
 
-            if( mRenderer.sliderFloat( mLocalization.get( "audio.reflection_boost" ), mReflectionBoost, 0.0f, 5.0f ) )
+            if( mRenderer.sliderFloat( mLocalization.get( "audio.reflection_boost" ), mReflectionBoost, 0.0f, 10.0f ) )
             {
                 char buf[32];
                 std::snprintf( buf, sizeof( buf ), "%.2f", mReflectionBoost );

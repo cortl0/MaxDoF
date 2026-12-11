@@ -151,9 +151,7 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
         const double safeMin = static_cast<double>(minDistance);
         const double safeTotalDist = std::max(safeMin, totalPathMeters);
-        const float distAtten = isReflection
-            ? static_cast<float>(std::sqrt(safeMin / safeTotalDist))
-            : static_cast<float>(safeMin / safeTotalDist);
+        const float distAtten = static_cast<float>(safeMin / safeTotalDist);
         const float baseGain = distAtten * pathEnergy;
 
         if (baseGain < 0.0005f && state.prevGainL < 0.0005f && state.prevGainR < 0.0005f)

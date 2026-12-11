@@ -399,7 +399,7 @@ namespace MaxDoF::Game::World::Engine::Audio
     void AudioEngine::SetReflectionBoost(float boost)
     {
         std::lock_guard<std::mutex> lock(mStateMutex);
-        mReflectionBoost = std::clamp(boost, 0.0f, 5.0f);
+        mReflectionBoost = std::clamp(boost, 0.0f, 10.0f);
     }
 
     void AudioEngine::UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot)

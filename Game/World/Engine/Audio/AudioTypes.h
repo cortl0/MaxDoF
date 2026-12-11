@@ -20,14 +20,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         // --- Трассировка лучей ---
         static constexpr int    cNumRays            = 12;     // Число лучей из источника (вершины икосаэдра)
         static constexpr int    cMaxBounceOrder     = 3;      // Глубина отскоков на каждый луч
-        static constexpr double cMaxRayDist         = 350.0;  // Максимальная длина одного сегмента луча (м)
-        static constexpr double cMaxTotalPath       = 500.0;  // Максимальный суммарный путь эха (м)
+        static constexpr double cMaxRayDist         = 1000.0;  // Максимальная длина одного сегмента луча (м)
+        static constexpr double cMaxTotalPath       = 1000.0;  // Максимальный суммарный путь эха (м)
         static constexpr float  cWallOffset         = 0.05f;  // Отступ точки отскока от нормали стены (м)
         static constexpr double cOcclusionMargin    = 0.55;   // Запас на радиус сферы корабля при проверке перекрытий (м)
         static constexpr float  cEngineTracePeriod  = 0.10f;  // Период обновления трассировки двигателя (сек)
 
         // --- Баланс громкости и затухания ---
-        static constexpr float  cReflectionBoost    = 1.0f;   // Общее усиление отражённого звука (эха)
+        static constexpr float  cReflectionBoost    = 5.0f;   // Общее усиление отражённого звука (эха)
         static constexpr float  cBounceNormPower    = 0.50f;  // Степень нормировки по числу отскоков (1 / N^power)
         static constexpr float  cExplosionMinDist   = 1.5f;   // Радиус полной громкости взрыва (м)
         static constexpr float  cExplosionGain      = 1.2f;   // Усиление синтезатора взрыва
