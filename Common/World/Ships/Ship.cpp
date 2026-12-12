@@ -83,18 +83,15 @@ namespace MaxDoF::Common::World::Ships
     {
         mDashboard.update(telemetry);
 
-        if (mWorldManager.PhysicsHavePlace())
+        JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
+        if (localForward.LengthSq() > 1e-6f)
         {
-            JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
-            if (localForward.LengthSq() > 1e-6f)
-            {
-                localForward = localForward.Normalized();
-                mWorldManager.CreateSound(-JPH::RVec3(localForward) * 0.5f, Game::World::Engine::Audio::Sounds::cEngine);
-            }
-            else
-            {
-                mWorldManager.CreateSound(JPH::RVec3::sZero(), Game::World::Engine::Audio::Sounds::cEngine);
-            }
+            localForward = localForward.Normalized();
+            mWorldManager.CreateSound(-JPH::RVec3(localForward) * 0.5f, Game::World::Engine::Audio::Sounds::cShipEngine);
+        }
+        else
+        {
+            mWorldManager.CreateSound(JPH::RVec3::sZero(), Game::World::Engine::Audio::Sounds::cShipEngine);
         }
     }
 #endif

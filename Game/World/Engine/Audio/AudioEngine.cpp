@@ -17,6 +17,7 @@
 #include "Barrel.h"
 #include "Explosion.h"
 #include "Launch.h"
+#include "Music.h"
 #include "ShipEngine.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
@@ -86,11 +87,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
         mVoices.reserve(40);
-        CreateVoice(Sounds::cEngine);
-        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cEmitter);
+        CreateVoice(Sounds::cShipEngine);
+        for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
         for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cLaunch);
-        for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
+        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cMusic);
     }
 
     AudioEngine::~AudioEngine()
@@ -104,13 +105,11 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::unique_ptr<dsp> dspInstance;
         switch (type)
         {
-            case Sounds::cEngine:
-            case Sounds::cEmitter:
-                dspInstance = std::make_unique<ShipEngine>();
-                break;
-            case Sounds::cExplosion: dspInstance = std::make_unique<Explosion>(); break;
-            case Sounds::cLaunch:    dspInstance = std::make_unique<Launch>(); break;
-            case Sounds::cBarrel:    dspInstance = std::make_unique<Barrel>(); break;
+            case Sounds::cBarrel:       dspInstance = std::make_unique<Barrel>(); break;
+            case Sounds::cExplosion:    dspInstance = std::make_unique<Explosion>(); break;
+            case Sounds::cLaunch:       dspInstance = std::make_unique<Launch>(); break;
+            case Sounds::cMusic:        dspInstance = std::make_unique<Music>(); break;
+            case Sounds::cShipEngine:   dspInstance = std::make_unique<ShipEngine>(); break;
             default: return;
         }
 
@@ -386,33 +385,87 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void AudioEngine::UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot)
     {
-        std::lock_guard<std::mutex> lock(mStateMutex);
-        if (dt > 1e-5f)
+        struct MusicToTrace
         {
-            const double invDt = 1.0 / static_cast<double>(dt);
-            mListenerVelocity = AudioVec3{
-                (listenerWorldPos.x - mListenerWorldPos.x) * invDt,
-                (listenerWorldPos.y - mListenerWorldPos.y) * invDt,
-                (listenerWorldPos.z - mListenerWorldPos.z) * invDt
-            };
-        }
-        else
-        {
-            mListenerVelocity = AudioVec3{0.0, 0.0, 0.0};
-        }
+            size_t voiceIndex = 0;
+            uint32_t generation = 0;
+            AudioVec3 worldPos{};
+        };
 
-        mListenerWorldPos = listenerWorldPos;
-        mListenerRot = listenerRot;
-        mTimeSinceWorldFrame = 0.0f;
-        mEngineTraceTimer += dt;
+        std::array<MusicToTrace, 16> musicToTrace{};
+        size_t numMusicToTrace = 0;
 
-        for (size_t i = 1; i < mVoices.size(); ++i)
         {
-            if (mVoices[i].timeLeft > 0.0f)
+            std::lock_guard<std::mutex> lock(mStateMutex);
+            if (dt > 1e-5f)
             {
-                mVoices[i].timeLeft -= dt;
-                if (mVoices[i].timeLeft < 0.0f)
-                    mVoices[i].timeLeft = 0.0f;
+                const double invDt = 1.0 / static_cast<double>(dt);
+                mListenerVelocity = AudioVec3{
+                    (listenerWorldPos.x - mListenerWorldPos.x) * invDt,
+                    (listenerWorldPos.y - mListenerWorldPos.y) * invDt,
+                    (listenerWorldPos.z - mListenerWorldPos.z) * invDt
+                };
+            }
+            else
+            {
+                mListenerVelocity = AudioVec3{0.0, 0.0, 0.0};
+            }
+
+            mListenerWorldPos = listenerWorldPos;
+            mListenerRot = listenerRot;
+            mTimeSinceWorldFrame = 0.0f;
+            mEngineTraceTimer += dt;
+            mMusicTraceTimer += dt;
+
+            const bool shouldTraceMusic = (mMusicTraceTimer >= AcousticConfig::cEngineTracePeriod);
+            if (shouldTraceMusic)
+                mMusicTraceTimer = 0.0f;
+
+            for (size_t i = 1; i < mVoices.size(); ++i)
+            {
+                if (mVoices[i].timeLeft > 0.0f)
+                {
+                    mVoices[i].timeLeft -= dt;
+                    if (mVoices[i].timeLeft < 0.0f)
+                        mVoices[i].timeLeft = 0.0f;
+
+                    if (shouldTraceMusic &&
+                        mVoices[i].timeLeft > 0.0f &&
+                        mVoices[i].type == Sounds::cMusic &&
+                        numMusicToTrace < musicToTrace.size())
+                    {
+                        musicToTrace[numMusicToTrace++] = MusicToTrace{
+                            i,
+                            mVoices[i].generation,
+                            mVoices[i].worldPos
+                        };
+                    }
+                }
+            }
+        }
+
+        for (size_t m = 0; m < numMusicToTrace; ++m)
+        {
+            bool directVis = true;
+            std::array<AcousticBounce, cMaxAcousticBounces> tracedBounces{};
+            size_t tracedCount = 0;
+
+            TraceAcousticPaths(
+                musicToTrace[m].worldPos,
+                listenerWorldPos,
+                directVis,
+                tracedBounces,
+                tracedCount
+            );
+
+            std::lock_guard<std::mutex> lock(mStateMutex);
+            Voice& v = mVoices[musicToTrace[m].voiceIndex];
+            if (v.timeLeft > 0.0f && v.generation == musicToTrace[m].generation)
+            {
+                v.directVisible = directVis;
+                v.numBounces = tracedCount;
+                for (size_t b = 0; b < tracedCount; ++b)
+                    v.bounces[b] = tracedBounces[b];
             }
         }
     }
@@ -492,7 +545,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             chosen->faust.SetParam("gain", AcousticConfig::cBarrelGain);
             chosen->faust.SetParam("gate", 1.0f);
         }
-        else if (sound == Sounds::cEmitter)
+        else if (sound == Sounds::cMusic)
         {
             chosen->timeLeft = 1e8f;
             chosen->minDistance = AcousticConfig::cEngineMinDist;

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Common/Types/LevelGraph.h"
+#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
@@ -17,6 +18,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         static void GenerateGraph
         (
             Types::Graph&,
+            Engine::Manager&,
             const Types::Graph::VertexKeys&,
             bool flip = false
         );
@@ -24,8 +26,14 @@ namespace MaxDoF::Common::World::Maps::Generators
         static void GenerateGraph
         (
             Types::Graph&,
+            Engine::Manager&,
             const JPH::RVec3 offset
         );
-        static void GenerateGraphPipe(Types::Graph& graph, const JPH::RVec3 offset);
+        static void GenerateGraphPipe
+        (
+            Types::Graph& graph,
+            Engine::Manager&,
+            const JPH::RVec3 offset
+        );
     };
 }

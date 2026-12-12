@@ -17,6 +17,7 @@ namespace MaxDoF::Common::World::Maps::Generators
     void RaceGenerator::GenerateGraph
     (
         Types::Graph& graph,
+        Engine::Manager& manager,
         const Types::Graph::VertexKeys& vertexKeys,
         bool flip
     )
@@ -58,10 +59,21 @@ namespace MaxDoF::Common::World::Maps::Generators
         Meshes::Triangle triangle;
         Meshes::Pipe pipe;
         const Meshes::Pipe::Config config{};
+        const JPH::Vec3 cPoseCubeHalfSize(0.5f, 0.5f, 0.5f);
         if(flip)
             std::swap(triangleVertexKeysBegin[1], triangleVertexKeysBegin[2]);
         for (std::size_t i = 1; i < plan.poses.size(); ++i)
         {
+            if(!(i % 3) && (manager.PhysicsHavePlace()))
+            {
+                manager.createCube(
+                    Types::Entity::Type::cOtherObject,
+                    plan.poses[i],
+                    cPoseCubeHalfSize,
+                    1000.0f,
+                    true
+                );
+            }
 
             if(flip)
                 triangle.SetVertices
@@ -101,7 +113,12 @@ namespace MaxDoF::Common::World::Maps::Generators
         }
     }
 
-    void RaceGenerator::GenerateGraph(Types::Graph& graph, const JPH::RVec3 offset)
+    void RaceGenerator::GenerateGraph
+    (
+        Types::Graph& graph,
+        Engine::Manager& manager,
+        const JPH::RVec3 offset
+    )
     {
         const float cArenaRadius = 50.0f;
         const auto& tetrahedronIndex = graph.nodes.size();
@@ -152,6 +169,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         GenerateGraph
         (
             graph,
+            manager,
             {
                 vertexBegin,
                 vertexBegin + 1,
@@ -166,6 +184,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         GenerateGraph
         (
             graph,
+            manager,
             {
                 vertexBegin,
                 vertexBegin + 1,
@@ -211,7 +230,12 @@ namespace MaxDoF::Common::World::Maps::Generators
 */
     }
 
-    void RaceGenerator::GenerateGraphPipe(Types::Graph& graph, const JPH::RVec3 offset)
+    void RaceGenerator::GenerateGraphPipe
+    (
+        Types::Graph& graph,
+        Engine::Manager& manager,
+        const JPH::RVec3 offset
+    )
     {
         const float cArenaRadius = 5.0f;
         Meshes::Triangle triangle;
@@ -232,6 +256,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         GenerateGraph
         (
             graph,
+            manager,
             {
                 vertexBegin,
                 vertexBegin + 1,
@@ -279,6 +304,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         GenerateGraph
         (
             graph,
+            manager,
             {
                 vertexBegin,
                 vertexBegin + 2,

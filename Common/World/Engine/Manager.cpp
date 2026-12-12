@@ -170,7 +170,7 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
     void Manager::CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds soundId)
     {
-        if (soundId == Game::World::Engine::Audio::Sounds::cEngine)
+        if (soundId == Game::World::Engine::Audio::Sounds::cShipEngine)
         {
             const bool active = (position.LengthSq() > 1e-6);
             mAudioSystem.SetEngineState({position.GetX(), position.GetY(), position.GetZ()}, 1.0f, active);

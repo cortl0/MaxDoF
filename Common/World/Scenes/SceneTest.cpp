@@ -128,11 +128,11 @@ namespace MaxDoF::Common::World::Scenes
 #ifdef MAXDOF_CLIENT_BUILD
     void SceneTest::createAudioHelixSpheres()
     {
-        constexpr int cNumSpheres = 8;
+        constexpr int cNumSpheres = 1;
         constexpr double cHelixRadius = 6.0;
         constexpr double cStepZ = 50.0;
-        constexpr double cOffsetZ = -300.0;
-        constexpr float cSphereVisualRadius = 0.5f;
+        constexpr double cOffsetZ = 100.0;
+        constexpr float cSphereVisualRadius = 1.0f;
         constexpr double cPi = 3.14159265358979323846;
 
         for (int i = 0; i < cNumSpheres; ++i)
@@ -140,7 +140,7 @@ namespace MaxDoF::Common::World::Scenes
             const double angle = static_cast<double>(i) * (cPi / 4.0); // 0°, 45°, 90°... справа через верх по кругу
             const double x = cHelixRadius * std::cos(angle);
             const double y = cHelixRadius * std::sin(angle);
-            const double z = cOffsetZ - cStepZ * static_cast<double>(i + 1);
+            const double z = cOffsetZ - cStepZ * static_cast<double>(i);
 
             const JPH::RVec3 worldPos(x, y, z);
             mAudioTestSpherePositions.push_back(worldPos);
@@ -153,7 +153,7 @@ namespace MaxDoF::Common::World::Scenes
             Ogre::SceneNode* sphereNode = mWorldManager.getGraphics().createSphere(pose, cSphereVisualRadius);
             mAudioTestSpheres.push_back(sphereNode);
 
-            mWorldManager.CreateSound(worldPos, Game::World::Engine::Audio::Sounds::cEmitter);
+            mWorldManager.CreateSound(worldPos, Game::World::Engine::Audio::Sounds::cMusic);
         }
     }
 
@@ -183,10 +183,6 @@ namespace MaxDoF::Common::World::Scenes
         mShip = std::make_unique<Ships::Ship>(mWorldManager);
 
         // createMapBoundaries();
-#ifdef MAXDOF_CLIENT_BUILD
-        // createAudioHelixSpheres();
-        // createStaticLights();
-#endif
 
         if(!mWorldManager.PhysicsHavePlace())
             return;
@@ -207,7 +203,7 @@ namespace MaxDoF::Common::World::Scenes
         JPH::RVec3 deathmatchAsteroidOffset{places[3] * 100.0};
 
         createBoxes({0.0, 0.0, -50.0});
-        createBoxes(tetrahedronOffset);
+        // createBoxes(tetrahedronOffset);
         createBoxes(deathmatchOffset);
         createBoxes(deathmatchSpaceOffset);
         createBoxes(deathmatchAsteroidOffset);
@@ -222,7 +218,7 @@ namespace MaxDoF::Common::World::Scenes
         Maps::Generators::DeathmatchAsteroidGraphGenerator::GenerateGraph(graph, deathmatchAsteroidOffset);
         Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
         Maps::Generators::DeathmatchAsteroidRotGraphGenerator::GenerateGraph1(graph, {0.0, 0.0, -400.0});
-        Maps::Generators::RaceGenerator::GenerateGraphPipe(graph, {50.0, 50.0, -50.0});
+        Maps::Generators::RaceGenerator::GenerateGraphPipe(graph, mWorldManager, {50.0, 50.0, -50.0});
 
         Types::MeshData meshData;
         World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
@@ -240,6 +236,10 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mWorldManager.createMesh(meshData);
+#ifdef MAXDOF_CLIENT_BUILD
+        createAudioHelixSpheres();
+        // createStaticLights();
+#endif
     }
 
     void SceneTest::Update()

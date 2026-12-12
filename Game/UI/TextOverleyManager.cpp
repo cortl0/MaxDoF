@@ -73,7 +73,8 @@ namespace MaxDoF::Game::UI
         const Ogre::String& inputData
     )
     {
-        Ogre::String finalText("                                                            Doppler effect and 3D sound test\n");
+        Ogre::String finalText;
+        // finalText += "                                                            Doppler effect and 3D sound test\n";
         finalText += "MaxDoF Version: ";
         finalText += MaxDoF_VERSION_STRING;
         finalText += "\n\n";

@@ -99,6 +99,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         bool mEngineActive = false;
 
         float mEngineTraceTimer = 0.0f;
+        float mMusicTraceTimer = 0.0f;
         std::array<AcousticBounce, cMaxAcousticBounces> mCachedEngineBounces{};
         size_t mNumCachedEngineBounces = 0;
 
