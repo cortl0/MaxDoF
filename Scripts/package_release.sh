@@ -113,7 +113,13 @@ EOF
         cp -a "${JOLT_BIN}/libJolt.so"* "${PKG_DIR}/bin/" || exit $?
         cp -a "${OGRE_BIN}/lib/"*.so* "${PKG_DIR}/bin/" || exit $?
 
-        strip --strip-unneeded "${PKG_DIR}/bin/MaxDoFGame" "${PKG_DIR}/bin/MaxDoFServer" "${PKG_DIR}/bin/libMaxDoFAudio.so"* 2>/dev/null || true
+        strip --strip-unneeded \
+            "${PKG_DIR}/bin/MaxDoFGame" \
+            "${PKG_DIR}/bin/MaxDoFServer" \
+            "${PKG_DIR}/bin/libMaxDoFAudio.so"* \
+            "${PKG_DIR}/bin/libJolt.so"* \
+            "${PKG_DIR}/bin/libOgreNextMain.so"* \
+            2>/dev/null || true
 
         cat << 'EOF' > "${PKG_DIR}/bin/plugins.cfg"
 # Defines plugins to load

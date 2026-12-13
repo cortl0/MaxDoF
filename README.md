@@ -12,6 +12,8 @@ This project is licensed under the GNU AGPLv3.0 - see the [LICENSE](LICENSE) fil
 ## Third-Party Notices
 Binary distributions and data packages include third-party libraries, fonts, and datasets. Full copyright notices and license texts are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 ## Videos
+v0.4.0  
+[![Смотреть видео](https://pic.rtbcdn.ru/video/2026-12-12/3b/05/3b0569d38801bab09950652ea705cdbf.jpg)](https://rutube.ru/video/3b1c1b41d3d6bd4bd7ee8fc4dc4eb78d/)  
 v0.3.0  
 [![Смотреть видео](https://pic.rtbcdn.ru/video/2026-11-20/ae/b2/aeb213fc51365915838b8ac632c526f1.jpg)](https://rutube.ru/video/d94eaeeb7fee8ff375ff7b04ae5d5fa0/)  
 v0.2.0  

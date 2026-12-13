@@ -224,9 +224,9 @@ namespace MaxDoF::Game
                 s += " d\n";
 
             if(d.moveDir.y < 0.0f)
-                s += " SHIFT\n";
+                s += " SHIFT\n\n\n";
             else
-                s += " shift\n";
+                s += " shift\n\n\n";
         }
 
         {

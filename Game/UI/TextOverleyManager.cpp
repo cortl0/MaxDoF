@@ -92,9 +92,6 @@ namespace MaxDoF::Game::UI
         }
         else
         {
-            std::ostringstream ss;
-            ss << std::fixed << std::setprecision(3) << (timeSinceLast * 1000.0f);
-            finalText += ss.str();
             Ogre::Root *root = mRoot ? mRoot : Ogre::Root::getSingletonPtr();
             const Ogre::FrameStats *frameStats = root->getFrameStats();
             char buffer[512];
@@ -105,17 +102,16 @@ namespace MaxDoF::Game::UI
                 "Frame FPS:\t%.3f\n"
                 "Avg time:\t%.3f ms\n"
                 "Avg FPS:\t%.3f\n",
-                timeSinceLast * 1000.0f,
-                (timeSinceLast > 0.0f) ? (1.0f / timeSinceLast) : 0.0f,
+                timeSinceLast * 1000.0f, (timeSinceLast > 0.0f) ? (1.0f / timeSinceLast) : 0.0f,
                 frameStats->getRollingAverage() * 1000.0,
                 frameStats->getRollingAverageFps()
             );
             finalText += buffer;
         }
 
-        finalText += "\n\n\n";
+        finalText += "\n\n";
         finalText += inputData;
-        finalText += "\n\n\n";
+        finalText += "\n\n";
 
 #if(true)
         char telemetryBuffer[512];
