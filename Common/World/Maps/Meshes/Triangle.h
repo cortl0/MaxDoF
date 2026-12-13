@@ -12,16 +12,16 @@
     class Triangle
     {
     private:
-        Types::Graph::Triangle::Vertices mVertices;
+        Types::Graph::TriangleVertices mVertices;
 
     public:
-        const Types::Graph::Triangle::Vertices& GetVertices() const noexcept { return mVertices; }
-        void SetVertices(const Types::Graph::Triangle::Vertices& vertices) noexcept { this->mVertices = vertices; }
-        void SetVertices(const Types::Graph&, const Types::Graph::Triangle&);
+        const Types::Graph::TriangleVertices& GetVertices() const noexcept { return mVertices; }
+        void SetVertices(const Types::Graph::TriangleVertices& vertices) noexcept { this->mVertices = vertices; }
+        void SetVertices(const Types::Graph&, const Types::Graph::TriangleVertexKeys&);
         JPH::RVec3 CalculateMiddle() const;
-        JPH::RVec3 CalculateMiddle(const Types::Graph::Triangle::Vertices&) const;
+        JPH::RVec3 CalculateMiddle(const Types::Graph::TriangleVertices&) const;
         JPH::RVec3 CalculateNormal() const;
-        JPH::RVec3 CalculateNormal(const Types::Graph::Triangle::Vertices&) const;
+        JPH::RVec3 CalculateNormal(const Types::Graph::TriangleVertices&) const;
         JPH::Quat CalculateRotationQuat(JPH::RVec3 axis, float degrees);
         void FillGraph(Types::Graph&) const;
         void FillGraphVertices(Types::Graph&) const;

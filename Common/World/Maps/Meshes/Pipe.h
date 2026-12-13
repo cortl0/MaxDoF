@@ -15,8 +15,8 @@
     public:
         struct Config
         {
-            Types::Graph::Triangle::VertexKeys begin;
-            Types::Graph::Triangle::VertexKeys end;
+            Types::Graph::TriangleVertexKeys begin;
+            Types::Graph::TriangleVertexKeys end;
         };
 
         void FillGraph(Types::Graph&, const Config&) const;

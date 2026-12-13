@@ -31,7 +31,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices
             (
-                Types::Graph::Triangle::Vertices
+                Types::Graph::TriangleVertices
                 {
                     graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
                     graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
@@ -68,7 +68,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& pipeNode = graph.nodes[nodeBaseIndex + 2 + i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex + 1];
 
-            const auto& beginVertexKeys = Types::Graph::Triangle::VertexKeys
+            const auto& beginVertexKeys = Types::Graph::TriangleVertexKeys
             {
                 pipeNode.vertexKeys[3] ,pipeNode.vertexKeys[4], pipeNode.vertexKeys[5]
             };
@@ -108,7 +108,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices
             (
-                Types::Graph::Triangle::Vertices
+                Types::Graph::TriangleVertices
                 {
                     graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
                     graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
@@ -146,7 +146,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& pipeNode = graph.nodes[nodeBaseIndex + 2 + i];
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex + 1];
 
-            const auto& beginVertexKeys = Types::Graph::Triangle::VertexKeys
+            const auto& beginVertexKeys = Types::Graph::TriangleVertexKeys
             {
                 pipeNode.vertexKeys[3] ,pipeNode.vertexKeys[4], pipeNode.vertexKeys[5]
             };

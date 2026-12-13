@@ -16,31 +16,18 @@ namespace MaxDoF::Common::Types
     struct Graph
     {
         using KeyType = std::size_t;
+
         using Vertex = JPH::RVec3;
         using VertexKey = KeyType;
         using VertexKeys = std::vector<VertexKey>;
 
-        struct Triangle
-        {
-            using Key = KeyType;
-            using VertexKeys = std::array<VertexKey, 3>;
-            using Vertices = std::array<Vertex, 3>;
-
-            Triangle
-            (
-                Triangle::VertexKeys& vertexKeys
-            ) :
-                vertexKeys(vertexKeys)
-            {
-            }
-
-            VertexKeys vertexKeys;
-        };
+        using TriangleKey = KeyType;
+        using TriangleVertices = std::array<Vertex, 3>;
+        using TriangleVertexKeys = std::array<VertexKey, 3>;
 
         struct Node
         {
             using Key = KeyType;
-            using TriangleKeys = std::vector<Triangle::Key>;
 
             enum class Type
             {
@@ -52,7 +39,7 @@ namespace MaxDoF::Common::Types
             Node
             (
                 Type type,
-                TriangleKeys& vertexKeys
+                VertexKeys& vertexKeys
             ) :
                 type(type),
                 vertexKeys(vertexKeys)
@@ -64,7 +51,7 @@ namespace MaxDoF::Common::Types
         };
 
         using Nodes = std::vector<Node>;
-        using Triangles = std::vector<Triangle>;
+        using Triangles = std::vector<TriangleVertexKeys>;
         using Vertices = std::vector<Vertex>;
 
     // private:
@@ -82,7 +69,7 @@ namespace MaxDoF::Common::Types
 
         inline void AddTriangle
         (
-            Triangle::VertexKeys&& vertexKeys
+            TriangleVertexKeys&& vertexKeys
         )
         {
             triangles.emplace_back
@@ -109,12 +96,12 @@ namespace MaxDoF::Common::Types
             return vertices[vertexKey];
         }
 
-        inline const Triangle::VertexKeys& GetTriangleVertexKeys
+        inline const TriangleVertexKeys& GetTriangleVertexKeys
         (
-            const Triangle::Key triangleKey
+            const TriangleKey triangleKey
         ) const
         {
-            return triangles[triangleKey].vertexKeys;
+            return triangles[triangleKey];
         }
 
         inline const Node& GetNode(const Node::Key nodeKey) const
@@ -122,16 +109,16 @@ namespace MaxDoF::Common::Types
             return nodes[nodeKey];
         }
 
-        inline Triangle::Vertices GetTriangleVertices
+        inline TriangleVertices GetTriangleVertices
         (
-            const Triangle::Key triangleKey
+            const TriangleKey triangleKey
         ) const
         {
-            return Triangle::Vertices
+            return TriangleVertices
             {
-                vertices[triangles[triangleKey].vertexKeys[0]],
-                vertices[triangles[triangleKey].vertexKeys[1]],
-                vertices[triangles[triangleKey].vertexKeys[2]]
+                vertices[triangles[triangleKey][0]],
+                vertices[triangles[triangleKey][1]],
+                vertices[triangles[triangleKey][2]]
             };
         }
     };

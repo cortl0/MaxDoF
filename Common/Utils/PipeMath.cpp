@@ -7,7 +7,7 @@
 
 namespace MaxDoF::Common::Utils
 {
-    Types::PhysPose CalculatePoseFromVertices(const Types::Graph& graph, const Types::Graph::Triangle::VertexKeys& vertexKeys)
+    Types::PhysPose CalculatePoseFromVertices(const Types::Graph& graph, const Types::Graph::TriangleVertexKeys& vertexKeys)
     {
         // 1. Позиция — центр треугольника
         JPH::RVec3 center =

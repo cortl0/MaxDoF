@@ -9,10 +9,10 @@
 
 namespace MaxDoF::Common::World::Maps::Meshes
 {
-    void Triangle::SetVertices(const Types::Graph& graph, const Types::Graph::Triangle& triangle)
+    void Triangle::SetVertices(const Types::Graph& graph, const Types::Graph::TriangleVertexKeys& triangle)
     {
         for(std::size_t i = 0; i < 3; ++i)
-            mVertices[i] = graph.vertices[triangle.vertexKeys[i]];
+            mVertices[i] = graph.vertices[triangle[i]];
     }
 
     JPH::RVec3 Triangle::CalculateMiddle() const
@@ -20,7 +20,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return CalculateMiddle(mVertices);
     }
 
-    JPH::RVec3 Triangle::CalculateMiddle(const Types::Graph::Triangle::Vertices& v) const
+    JPH::RVec3 Triangle::CalculateMiddle(const Types::Graph::TriangleVertices& v) const
     {
         JPH::RVec3 result = v[0];
 
@@ -35,7 +35,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         return CalculateNormal(mVertices);
     }
 
-    JPH::RVec3 Triangle::CalculateNormal(const Types::Graph::Triangle::Vertices& v) const
+    JPH::RVec3 Triangle::CalculateNormal(const Types::Graph::TriangleVertices& v) const
     {
         return (v[1] - v[0]).Cross((v[2] - v[0])).Normalized();
     }
@@ -74,7 +74,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
     {
         graph.AddTriangle
         (
-            Types::Graph::Triangle::VertexKeys
+            Types::Graph::TriangleVertexKeys
             {
                 graph.vertices.size() - 3,
                 graph.vertices.size() - 2,

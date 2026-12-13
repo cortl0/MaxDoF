@@ -29,7 +29,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& tetrahedronNode = graph.nodes[nodeBaseIndex];
             triangle.SetVertices
             (
-                Types::Graph::Triangle::Vertices
+                Types::Graph::TriangleVertices
                 {
                     graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
                     graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],

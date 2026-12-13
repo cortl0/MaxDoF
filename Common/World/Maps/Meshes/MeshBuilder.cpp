@@ -122,7 +122,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
             // =========================================================================
             if(node.type == Types::Graph::Node::Type::cAntiprism)
             {
-                if(node.vertexKeys.size() < 2)
+                if(node.vertexKeys.size() != 6)
                     MaxDoF_LOG_AND_ABORT("bad data")
 
                 AddAntiprism(meshData, graph, node.vertexKeys);
@@ -134,9 +134,9 @@ namespace MaxDoF::Common::World::Maps::Meshes
         // =========================================================================
         for (const auto& triangle : graph.triangles)
         {
-            const auto& pos0 = graph.vertices[triangle.vertexKeys[0]];
-            const auto& pos1 = graph.vertices[triangle.vertexKeys[1]];
-            const auto& pos2 = graph.vertices[triangle.vertexKeys[2]];
+            const auto& pos0 = graph.vertices[triangle[0]];
+            const auto& pos1 = graph.vertices[triangle[1]];
+            const auto& pos2 = graph.vertices[triangle[2]];
 
             // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
             auto edge1 = pos1 - pos0;

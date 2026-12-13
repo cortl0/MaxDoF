@@ -14,7 +14,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
     {
     public:
         using Vertices = std::array<Types::Graph::Vertex, 4>;
-        using TrianglesVertexKeys = std::array<Types::Graph::Triangle::VertexKeys, 4>;
+        using TrianglesVertexKeys = std::array<Types::Graph::TriangleVertexKeys, 4>;
 
         struct Config
         {

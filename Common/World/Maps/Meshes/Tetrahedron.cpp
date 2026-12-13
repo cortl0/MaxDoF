@@ -45,7 +45,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         if(flip)
             graph.AddTriangle
             (
-                Types::Graph::Triangle::VertexKeys
+                Types::Graph::TriangleVertexKeys
                 {
                     mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
                     mTrianglesVertexKeys[numSide][2] + vertexBaseIndex,
@@ -55,7 +55,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         else
             graph.AddTriangle
             (
-                Types::Graph::Triangle::VertexKeys
+                Types::Graph::TriangleVertexKeys
                 {
                     mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
                     mTrianglesVertexKeys[numSide][1] + vertexBaseIndex,

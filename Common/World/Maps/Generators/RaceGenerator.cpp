@@ -31,14 +31,14 @@ namespace MaxDoF::Common::World::Maps::Generators
             cPipeDiameter = averageLength;
         }
 
-        auto triangleVertexKeysBegin = Types::Graph::Triangle::VertexKeys
+        auto triangleVertexKeysBegin = Types::Graph::TriangleVertexKeys
         {
             vertexKeys[0],
             vertexKeys[1],
             vertexKeys[2]
         };
 
-        auto triangleVertexKeysEnd = Types::Graph::Triangle::VertexKeys
+        auto triangleVertexKeysEnd = Types::Graph::TriangleVertexKeys
         {
             vertexKeys[3],
             vertexKeys[4],
@@ -136,7 +136,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             const auto& tetrahedronNode = graph.nodes[tetrahedronIndex];
             triangle.SetVertices
             (
-                Types::Graph::Triangle::Vertices
+                Types::Graph::TriangleVertices
                 {
                     graph.vertices[tetrahedronNode.vertexKeys[vk[0]]],
                     graph.vertices[tetrahedronNode.vertexKeys[vk[1]]],
