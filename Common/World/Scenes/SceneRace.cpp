@@ -42,7 +42,10 @@ namespace MaxDoF::Common::World::Scenes
         mWorldManager.getPhysicsSystem()->SetContactListener( &mBattleLogic.GetMyContactListener() );
 
         if(mWorldManager.PhysicsHavePlace())
+        {
             mShip = std::make_unique<Ships::Ship>(mWorldManager);
+            // mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {100,100,100}, JPH::EActivation::Activate);
+        }
         else
             return;
 // mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {50,50,50}, JPH::EActivation::Activate);

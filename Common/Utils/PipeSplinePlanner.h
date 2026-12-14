@@ -6,7 +6,7 @@
 #pragma once
 
 #include <vector>
-#include <Jolt/Jolt.h>
+#include "Common/Types/LevelGraph.h"
 #include "Common/Types/Poses.h"
 
 namespace MaxDoF::Common::Utils
@@ -14,28 +14,17 @@ namespace MaxDoF::Common::Utils
     class PipeSplinePlanner
     {
     public:
-        struct Params
-        {
-            float pipeDiameter      = 10.0f;  // Диаметр трубы (м)
-            float maxTurnDeg        = 15.0f; // Макс. угол изгиба между сегментами (градусы)
-            float maxTwistPerSegDeg = 15.0f; // Макс. закрутка крена на сегмент (градусы)
-            double minBendRadius{pipeDiameter * 5.0};
-        };
+            // [ 2.0 .. 180.0 ] = полный диапазон
+            // [ 15.0 .. 60.0 ] = типичный диапазон
+            // 2.0 = идеально гладкие туннели
+            // 180.0 = невероятно ломаные туннели последней стадии
+        static constexpr double cDefaultTurnAndTwistDeg{30.0};
 
-        struct Result
-        {
-            std::vector<Types::PhysPose> poses; // Равномерно расставленные позы сечений
-            double optimalSegmentLength = 0.0;  // Рассчитанная единая длина сегмента
-            double totalLength          = 0.0;  // Полная длина оси трубы
-        };
-
-        // Проектирует гладкую 3D-трассу (S-кривую, спираль или замкнутое кольцо)
-        // с единой оптимальной длиной сегмента и точной стыковкой крена
-        static Result Plan
+        static std::vector<Types::PhysPose> Plan
         (
-            const Types::PhysPose& startPose,
-            const Types::PhysPose& endPose,
-            const Params& params
+            const Types::Graph::TriangleVertices& startTri,
+            const Types::Graph::TriangleVertices& endTri,
+            double turnAndTwistDeg = cDefaultTurnAndTwistDeg
         );
     };
 }
