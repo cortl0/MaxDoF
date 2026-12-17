@@ -223,19 +223,19 @@ namespace MaxDoF::Common::World::Scenes
         Types::MeshData meshData;
         World::Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
 
-        if (meshData.vertices.empty() && meshData.vertexKeys.empty())
-            return;
+        if (!meshData.vertices.empty() || !meshData.vertexKeys.empty())
+        {
+            if (meshData.vertices.empty() || meshData.vertexKeys.empty())
+                MaxDoF_LOG_AND_ABORT("bad data")
 
-        if (meshData.vertices.empty() || meshData.vertexKeys.empty())
-            MaxDoF_LOG_AND_ABORT("bad data")
+            if (meshData.vertexKeys.size() % 3 != 0)
+                MaxDoF_LOG_AND_ABORT("bad data")
 
-        if (meshData.vertexKeys.size() % 3 != 0)
-            MaxDoF_LOG_AND_ABORT("bad data")
+            if (!mWorldManager.PhysicsHavePlace())
+                return;
 
-        if(!mWorldManager.PhysicsHavePlace())
-            return;
-
-        mWorldManager.createMesh(meshData);
+            mWorldManager.createMesh(meshData);
+        }
 #ifdef MAXDOF_CLIENT_BUILD
         createAudioHelixSpheres();
         // createStaticLights();

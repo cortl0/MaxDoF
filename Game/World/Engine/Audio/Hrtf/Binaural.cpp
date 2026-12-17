@@ -125,11 +125,19 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
     {
         const double rawTargetDelay = (totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate);
 
-        if (state.smoothedDelay < 0.0)
+        const bool isFirstInit = (state.smoothedDelay < 0.0);
+        const bool wasSilentRing = (bufferMode == VoiceBufferMode::ContinuousRing &&
+                                    state.prevGainL <= 1e-6f && state.prevGainR <= 1e-6f);
+        // Если для непрерывного звука (музыка/двигатель) путь скачком изменился более чем на 15 метров (~2100 сэмплов),
+        // например при перескоке луча эха на другой треугольник, сразу ставим актуальную задержку без "перемотки"
+        const bool bigJumpRing = (bufferMode == VoiceBufferMode::ContinuousRing &&
+                                  std::abs(rawTargetDelay - state.smoothedDelay) > 2100.0);
+
+        if (isFirstInit || wasSilentRing || bigJumpRing)
         {
             state.smoothedDelay = rawTargetDelay;
             state.delayVelocity = 0.0;
-            if (bufferMode == VoiceBufferMode::OneShotLinear)
+            if (isFirstInit && bufferMode == VoiceBufferMode::OneShotLinear)
                 state.readCursor = -rawTargetDelay;
         }
 

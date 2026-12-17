@@ -750,6 +750,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                     mMasterR.data()
                 );
             }
+            else
+            {
+                v.directFilter.prevGainL = 0.0f;
+                v.directFilter.prevGainR = 0.0f;
+            }
 
             if (snapshots[i].numBounces > 0)
             {
@@ -787,6 +792,11 @@ namespace MaxDoF::Game::World::Engine::Audio
                         mMasterR.data()
                     );
                 }
+            }
+            for (size_t b = snapshots[i].numBounces; b < cMaxAcousticBounces; ++b)
+            {
+                v.bounceFilters[b].prevGainL = 0.0f;
+                v.bounceFilters[b].prevGainR = 0.0f;
             }
         }
         constexpr float cAttackCoeff  = 0.02f;

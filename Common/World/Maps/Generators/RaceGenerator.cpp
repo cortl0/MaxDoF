@@ -31,12 +31,12 @@ namespace MaxDoF::Common::World::Maps::Generators
             tri.Translate(-tri.CalculateNormal() * cArenaRadius);
 
             auto outPort = hlGraph.RegisterCustomTriangle(tri.GetVertices(), false);
-            hlGraph.Connect(centerRoom.ports[i], outPort, false);
+            hlGraph.Connect(manager, centerRoom.ports[i], outPort, false);
             stubEnds[i] = outPort;
         }
 
-        hlGraph.Connect(stubEnds[0], stubEnds[1], true, 0, false, true);
-        hlGraph.Connect(stubEnds[2], stubEnds[3], true, 1, false, true);
+        hlGraph.Connect(manager, stubEnds[0], stubEnds[1], true, 0, false, true);
+        hlGraph.Connect(manager, stubEnds[2], stubEnds[3], true, 1, false, true);
 
     }
 
@@ -59,19 +59,19 @@ namespace MaxDoF::Common::World::Maps::Generators
         tri.Translate(JPH::RVec3(100.0, 100.0, -100.0));
         auto port1 = hlGraph.RegisterCustomTriangle(tri.GetVertices(), false);
 
-        // tri.ScaleAroundPivot(tri.CalculateMiddle(), 2.0f);
-        // auto port2 = hlGraph.RegisterCustomTriangle(tri.GetVertices(), false);
+        tri.ScaleAroundPivot(tri.CalculateMiddle(), 2.0f);
+        auto port2 = hlGraph.RegisterCustomTriangle(tri.GetVertices(), false);
 
-        // tri.Translate(JPH::RVec3(-100.0, -100.0, 100.0));
+        tri.Translate(JPH::RVec3(-100.0, -100.0, 100.0));
 
         // tri.ScaleAroundPivot(tri.CalculateMiddle(), 0.5f);
         // tri.Translate(tri.CalculateNormal() * cArenaRadius * 50.0f + JPH::RVec3(-50.0, -50.0, 0.0));
         // tri.RotateAroundPivot(tri.CalculateMiddle(), JPH::Quat(0.0f, 0.0f, -1.0f, 1.0f).Normalized());
         // auto port3 = hlGraph.RegisterCustomTriangle(tri.GetVertices(), false);
 
-        hlGraph.Connect(port0, port1, true, 0);
-        // hlGraph.Connect(port1, port2, false);
-        // hlGraph.Connect(port3, port2, true);
+        hlGraph.Connect(manager, port0, port1, true);
+        hlGraph.Connect(manager, port1, port2, false);
+        // hlGraph.Connect(manager, port2, port3, true);
         // hlGraph.Connect(port3, port0, false);
     }
 }

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <vector>
 #include "Common/Types/LevelGraph.h"
+#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Common::World::Maps
 {
@@ -50,6 +51,7 @@ namespace MaxDoF::Common::World::Maps
         // 3. Соединение двух портов прямой или сплайновой трубой
         PipeHandle Connect
         (
+            Engine::Manager& manager,
             PortId fromPort,
             PortId toPort,
             bool useSpline = true,
