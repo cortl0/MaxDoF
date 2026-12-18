@@ -53,36 +53,35 @@ namespace MaxDoF::Common::World::Maps::Generators
     {
         const float cArenaRadius = 5.0f;
         HighLevelGraph hlGraph(graph);
-        Meshes::Triangle tri;
 
-        tri.GenerateRegularTriangleVertices(cArenaRadius);
-        tri.Translate(offset);
-        auto port0 = hlGraph.RegisterCustomTriangle(tri.GetVertices());
+        // 1. Внутренние сечения
+        Meshes::Triangle innerStart;
+        innerStart.GenerateRegularTriangleVertices(cArenaRadius);
+        innerStart.Translate(offset);
 
-        auto t = tri;
-        t.Flip();
-        auto port_ = hlGraph.RegisterCustomTriangle(t.GetVertices());
+        Meshes::Triangle innerEnd = innerStart;
+        innerEnd.Translate(JPH::RVec3(100.0, 100.0, -100.0));
 
-        // tri.RotateAroundPivot(tri.CalculateMiddle(), JPH::Quat(0.0f, 0.0f, 1.0f, 1.0f).Normalized());
-        tri.Translate(JPH::RVec3(100.0, 100.0, -100.0));
-        auto port1 = hlGraph.RegisterCustomTriangle(tri.GetVertices());
-        hlGraph.Connect(port0, port1, true);
+        // 2. Внешние сечения (простое масштабирование без Flip!)
+        Meshes::Triangle outerStart = innerStart;
+        outerStart.ScaleAroundPivot(outerStart.CalculateMiddle(), 2.0f);
 
-        tri.ScaleAroundPivot(tri.CalculateMiddle(), 2.0f);
-        auto port2 = hlGraph.RegisterCustomTriangle(tri.GetVertices());
-        hlGraph.Connect(port1, port2, false);
+        Meshes::Triangle outerEnd = innerEnd;
+        outerEnd.ScaleAroundPivot(outerEnd.CalculateMiddle(), 2.0f);
 
-        tri.Flip();
-        port2 = hlGraph.RegisterCustomTriangle(tri.GetVertices());
-        tri.Translate(JPH::RVec3(-100.0, -100.0, 100.0));
+        auto inStartPort  = hlGraph.RegisterCustomTriangle(innerStart.GetVertices());
+        auto inEndPort    = hlGraph.RegisterCustomTriangle(innerEnd.GetVertices());
+        auto outStartPort = hlGraph.RegisterCustomTriangle(outerStart.GetVertices());
+        auto outEndPort   = hlGraph.RegisterCustomTriangle(outerEnd.GetVertices());
 
-        // tri.ScaleAroundPivot(tri.CalculateMiddle(), 0.5f);
-        // tri.Translate(tri.CalculateNormal() * cArenaRadius * 50.0f + JPH::RVec3(-50.0, -50.0, 0.0));
-        // tri.RotateAroundPivot(tri.CalculateMiddle(), JPH::Quat(0.0f, 0.0f, -1.0f, 1.0f).Normalized());
-        auto port3 = hlGraph.RegisterCustomTriangle(tri.GetVertices());
+        // 3. Внутренний туннель (flip = false -> нормали внутрь)
+        hlGraph.Connect(inStartPort, inEndPort, true, 0, false, false);
 
-        hlGraph.Connect(port2, port3, false);
+        // 4. Внешний кожух по той же траектории (flip = true -> нормали наружу)
+        hlGraph.Connect(outStartPort, outEndPort, true, 0, false, true);
 
-        hlGraph.Connect(port3, port_, false);
+        // 5. Торцевые фланцы на старте и финише (нормали наружу от толстой стенки)
+        hlGraph.Connect(outStartPort, inStartPort, false, 0, false, false);
+        hlGraph.Connect(inEndPort, outEndPort, false, 0, false, false);
     }
 }
