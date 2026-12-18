@@ -27,9 +27,9 @@ namespace MaxDoF::Common::World::Maps::Generators
             triangle.RotateAroundPivot(triangle.CalculateMiddle(), triangle.CalculateRotationQuat(-normal, -15.0f));
             triangle.Translate(-normal * cArenaRadius * 1.0);
 
-            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices(), false);
+            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices());
             hlGraph.Connect(innerArena.ports[i], midPort, false);
-            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, true);
+            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, false);
         }
     }
 
@@ -51,9 +51,9 @@ namespace MaxDoF::Common::World::Maps::Generators
             triangle.ScaleAroundPivot(triangle.CalculateMiddle(), 0.1f);
             triangle.Translate(-normal * cArenaRadius * 0.25f);
 
-            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices(), false);
+            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices());
             hlGraph.Connect(innerArena.ports[i], midPort, false);
-            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, true);
+            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, false);
         }
     }
 }

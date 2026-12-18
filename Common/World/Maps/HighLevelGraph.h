@@ -21,7 +21,6 @@ namespace MaxDoF::Common::World::Maps
         struct Port
         {
             Types::Graph::TriangleVertexKeys vertexKeys{};
-            bool isTargetEnd = false; // true для грани тетраэдра или торца end трубы
         };
 
         struct TetrahedronHandle
@@ -43,7 +42,7 @@ namespace MaxDoF::Common::World::Maps
         // 1. Создание базовых узлов
         TetrahedronHandle AddTetrahedron(const JPH::RVec3& center, double radius);
         PipeHandle AddStraightPipe(const JPH::RVec3& startPos, const JPH::RVec3& endPos, float radius, const JPH::Quat& rot = JPH::Quat::sIdentity());
-        PortId RegisterCustomTriangle(const Types::Graph::TriangleVertices& vertices, bool isTargetEnd = false);
+        PortId RegisterCustomTriangle(const Types::Graph::TriangleVertices& vertices);
 
         // 2. Явное добавление заглушки на выбранный порт
         void AddCap(PortId portId, bool flip = false);
@@ -65,7 +64,7 @@ namespace MaxDoF::Common::World::Maps
         }
 
     private:
-        PortId CreatePort(const Types::Graph::TriangleVertexKeys& keys, bool isTargetEnd);
+        PortId CreatePort(const Types::Graph::TriangleVertexKeys& keys);
 
         Types::Graph& mGraph;
         std::vector<Port> mPorts;

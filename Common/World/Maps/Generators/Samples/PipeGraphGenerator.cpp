@@ -20,36 +20,35 @@ namespace MaxDoF::Common::World::Maps::Generators
         (
             graph, {pipePos, pipePos, -pipePosZ},
             JPH::Quat{0.0f, 0.0f, 0.25881905f, 0.96592583f},
-            true, false, false
+            false
         );
 
         PipeGraphGenerator::GenerateGraph
         (
             graph, {-pipePos, pipePos, -pipePosZ},
             JPH::Quat{0.0f, 0.0f, -0.25881905f, 0.96592583f},
-            true, false, false
+            false
         );
 
         PipeGraphGenerator::GenerateGraph(
             graph, {pipePos, -pipePos, -pipePosZ},
             JPH::Quat{0.0f, 0.0f, 0.25881905f, 0.96592583f},
-            false, true, true
+            true
         );
 
         PipeGraphGenerator::GenerateGraph(
             graph, {-pipePos, -pipePos, -pipePosZ},
             JPH::Quat{0.0f, 0.0f, -0.25881905f, 0.96592583f},
-            false, true, true
+            true
         );
     }
 
-    void PipeGraphGenerator::GenerateGraph(
+    void PipeGraphGenerator::GenerateGraph
+    (
         Types::Graph& graph,
         JPH::RVec3 offset,
         JPH::Quat endRotation,
-        bool beginTriangleFlip,
-        bool endTriangleFlip,
-        bool pipeFlip
+        bool flip
     )
     {
         HighLevelGraph hlGraph(graph);
@@ -65,26 +64,10 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle0.Translate(pBegin + offset);
         triangle1.RotateAroundPivot(pBegin, endRotation);
         triangle1.Translate(pEnd + offset);
-
-        if (beginTriangleFlip)
-            triangle0.Flip();
-
-        auto beginPort = hlGraph.RegisterCustomTriangle(triangle0.GetVertices(), false);
-        hlGraph.AddCap(beginPort, false);
-
-        if (endTriangleFlip)
-            triangle1.Flip();
-
-        auto endPort = hlGraph.RegisterCustomTriangle(triangle1.GetVertices(), false);
-        hlGraph.AddCap(endPort, false);
-
-        if (pipeFlip)
-        {
-            auto swappedBegin = triangle0;
-            swappedBegin.Flip();
-            beginPort = hlGraph.RegisterCustomTriangle(swappedBegin.GetVertices(), false);
-        }
-
-        hlGraph.Connect(beginPort, endPort, false, 0, false, pipeFlip);
+        auto beginPort = hlGraph.RegisterCustomTriangle(triangle0.GetVertices());
+        auto endPort = hlGraph.RegisterCustomTriangle(triangle1.GetVertices());
+        hlGraph.Connect(beginPort, endPort, false, 0, false, flip);
+        hlGraph.AddCap(beginPort, !flip);
+        hlGraph.AddCap(endPort, flip);
     }
 }

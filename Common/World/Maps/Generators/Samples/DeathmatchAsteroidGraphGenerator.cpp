@@ -24,9 +24,10 @@ namespace MaxDoF::Common::World::Maps::Generators
             triangle.SetVertices(graph, hlGraph.GetPortKeys(innerArena.ports[i]));
             triangle.Translate(-triangle.CalculateNormal() * cArenaRadius);
 
-            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices(), false);
+            auto midPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices());
             hlGraph.Connect(innerArena.ports[i], midPort, false);
-            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, true);
+            hlGraph.Connect(midPort, outerArena.ports[i], false, 0, false, false);
+
         }
     }
 }

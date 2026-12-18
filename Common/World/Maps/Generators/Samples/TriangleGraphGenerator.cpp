@@ -20,12 +20,12 @@ namespace MaxDoF::Common::World::Maps::Generators
         triangle.Scale(25.0);
         triangle.Translate(offset);
 
-        auto frontPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices(), false);
+        auto frontPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices());
         hlGraph.AddCap(frontPort, false);
 
         triangle.Translate({0.0, 0.0, -10.0});
 
-        auto backPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices(), false);
+        auto backPort = hlGraph.RegisterCustomTriangle(triangle.GetVertices());
         hlGraph.AddCap(backPort, true);
     }
 }

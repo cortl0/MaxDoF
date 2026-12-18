@@ -21,9 +21,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             Types::Graph&,
             JPH::RVec3 offset,
             JPH::Quat endRotation,
-            bool beginTriangleFlip,
-            bool endTriangleFlip,
-            bool pipeFlip
+            bool flip
         );
     };
 }

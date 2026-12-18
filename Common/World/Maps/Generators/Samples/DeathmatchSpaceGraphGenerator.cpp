@@ -19,7 +19,7 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         for (std::size_t i = 0; i < 4; ++i)
         {
-            hlGraph.Connect(innerArena.ports[i], outerArena.ports[i], false, 0, false, true);
+            hlGraph.Connect(innerArena.ports[i], outerArena.ports[i], false, 0, false, false);
         }
     }
 }
