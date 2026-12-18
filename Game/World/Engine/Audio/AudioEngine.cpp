@@ -270,6 +270,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
 
     }
+
     void AudioEngine::ResetWorldState()
     {
         std::lock_guard<std::mutex> lock(mStateMutex);
@@ -286,6 +287,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             mEngineActive = false;
         }
 
+        mListenerVelocity = AudioVec3{0.0, 0.0, 0.0};
+        mTimeSinceWorldFrame = 0.0f;
         mNumCachedEngineBounces = 0;
         mEngineTraceTimer = 0.0f;
     }
@@ -372,6 +375,9 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         if (!mVoices.empty())
         {
+            if (!active)
+                mVoices[0].numBounces = 0;
+
             mVoices[0].faust.SetParam("thrust", thrustPower);
             mVoices[0].faust.SetParam("engage", active ? 1.0f : 0.0f);
         }
@@ -618,6 +624,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::array<VoiceSnapshot, 40> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
 
+
+
+
         AudioVec3 listenerPos{};
         AudioQuat listenerRot{};
         AudioVec3 engineOffset{};
@@ -625,7 +634,16 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         {
             std::lock_guard<std::mutex> lock(mStateMutex);
-            listenerPos = mListenerWorldPos;
+            constexpr double cBlockDurationSec = static_cast<double>(cAudioFrameSize) / static_cast<double>(cAudioSampleRate);
+            const double extrapTime = std::min(static_cast<double>(mTimeSinceWorldFrame), 0.1);
+
+            listenerPos = AudioVec3{
+                mListenerWorldPos.x + mListenerVelocity.x * extrapTime,
+                mListenerWorldPos.y + mListenerVelocity.y * extrapTime,
+                mListenerWorldPos.z + mListenerVelocity.z * extrapTime
+            };
+            mTimeSinceWorldFrame += static_cast<float>(cBlockDurationSec);
+
             reflectionBoost = mReflectionBoost;
             listenerRot = mListenerRot;
             engineOffset = mEngineOffset;
