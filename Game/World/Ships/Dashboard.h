@@ -21,6 +21,7 @@ namespace MaxDoF::Game::World::Ships
         Ogre::SceneNode* mGyroscopeNode{};
         Ogre::SceneNode* mAngularVelocityNode{};
         Ogre::SceneNode* mVelocityNode{};
+        Ogre::SceneNode* mVelocityCenterNode{};
         Ogre::SceneNode* mDeskNode{};
 
         Ogre::SceneNode* mLightNode{};

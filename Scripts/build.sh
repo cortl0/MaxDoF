@@ -162,7 +162,7 @@ if [ "${MAXDOF_BUILD_TYPE}" = "Debug" ]; then
 else
     OGRE_SUFFIX=""
 fi
-if [ "${TARGET_PLATFORM}" = "windows-x86_64" ]; then
+if [ "${MAXDOF_TARGET_PLATFORM}" = "windows-x86_64" ]; then
     OGRE_READY_CHECK="${OGRE_BUILD_DIR}/bin/RenderSystem_Vulkan${OGRE_SUFFIX}.dll"
 else
     OGRE_READY_CHECK="${OGRE_BUILD_DIR}/lib/RenderSystem_Vulkan${OGRE_SUFFIX}.so"

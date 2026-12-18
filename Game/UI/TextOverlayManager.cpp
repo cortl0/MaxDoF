@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Game/UI/TextOverleyManager.h"
+#include "Game/UI/TextOverlayManager.h"
 
 #include <iomanip>
 #include <sstream>
@@ -22,7 +22,7 @@
 
 namespace MaxDoF::Game::UI
 {
-    TextOverleyManager::TextOverleyManager( const Ogre::String &helpDescription ) :
+    TextOverlayManager::TextOverlayManager( const Ogre::String &helpDescription ) :
         mRoot( nullptr ),
         mHelpDescription( helpDescription ),
         mDebugText( nullptr ),
@@ -32,16 +32,16 @@ namespace MaxDoF::Game::UI
     {
     }
 
-    TextOverleyManager::~TextOverleyManager()
+    TextOverlayManager::~TextOverlayManager()
     {
     }
 
-    void TextOverleyManager::_notifyRoot( Ogre::Root *root )
+    void TextOverlayManager::_notifyRoot( Ogre::Root *root )
     {
         mRoot = root;
     }
 
-    void TextOverleyManager::createDebugTextOverlay()
+    void TextOverlayManager::createDebugTextOverlay()
     {
         Ogre::v1::OverlayManager &overlayManager = Ogre::v1::OverlayManager::getSingleton();
         Ogre::v1::Overlay *overlay = overlayManager.create( "DebugText" );
@@ -66,7 +66,7 @@ namespace MaxDoF::Game::UI
         overlay->show();
     }
 
-    void TextOverleyManager::generateDebugText
+    void TextOverlayManager::generateDebugText
     (
         float timeSinceLast,
         const Common::Types::Telemetry& telemetry,
@@ -134,7 +134,7 @@ namespace MaxDoF::Game::UI
         mDebugTextShadow->setCaption( finalText );
     }
 
-    void TextOverleyManager::createCrosshair()
+    void TextOverlayManager::createCrosshair()
     {
         Ogre::Root* root = mRoot ? mRoot : Ogre::Root::getSingletonPtr();
         Ogre::HlmsManager* hlmsManager = root->getHlmsManager();

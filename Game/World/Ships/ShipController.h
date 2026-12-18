@@ -26,9 +26,9 @@ namespace MaxDoF::Game::World::Ships
         Common::World::Ships::Ship& mShip;
         JPH::BodyInterface*   mBodyInterface{ nullptr };
 
-        const float           mSensitivityPitch{ 0.25f };   // При умножении на дельту мыши получаем Ньютоны
-        const float           mSensitivityYaw{ 0.10f };     // При умножении на дельту мыши получаем Ньютоны
-        const float           mSensitivityRoll{ 0.15f };    // При умножении на дельту мыши получаем Ньютоны
+        const float           mSensitivityPitch{ 0.4f };   // При умножении на дельту мыши получаем Ньютоны
+        const float           mSensitivityYaw{ 0.16f };     // При умножении на дельту мыши получаем Ньютоны
+        const float           mSensitivityRoll{ 0.24f };    // При умножении на дельту мыши получаем Ньютоны
         const float           mThrustMultiplier;            // Сила тяги маршевых двигателей в Ньютонах
 
         JPH::Vec3 mShipPreviousPosition{-JPH::Vec3::sAxisZ()};

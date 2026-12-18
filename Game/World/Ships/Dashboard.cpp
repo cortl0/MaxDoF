@@ -91,16 +91,14 @@ namespace MaxDoF::Game::World::Ships
         qx.normalise();
         CreateArrow(mVelocityNode, qx);
 
-        auto vc = mGraphics.createSphere(Common::Types::GraphPose{
+        mVelocityCenterNode = mGraphics.createSphere(Common::Types::GraphPose{
             .position = {0.0f, 0.0f, height},
             .orientation = Ogre::Quaternion::IDENTITY
         }, 0.5f, mDashboardNode);
-        vc->setScale({0.2f, 0.2f, 0.2f});
-        vc->setPosition(vlosityPoint);
-        vc->scale(0.01f, 0.01f, 0.01f);
-        mAngularVelocityNode->setScale(0.01f, 0.01f, 0.01f);
-        //mAngularVelocityNode->setCastShadows(false);
-        mAngularVelocityNode->setVisible(visible);
+        mVelocityCenterNode->setScale({0.2f, 0.2f, 0.2f});
+        mVelocityCenterNode->setPosition(vlosityPoint);
+        mVelocityCenterNode->scale(0.01f, 0.01f, 0.01f);
+        mVelocityCenterNode->setVisible(visible);
 
         mVelocityNode->setPosition(vlosityPoint);
         mVelocityNode->setScale(0.01f, 0.01f, 0.01f);
@@ -112,14 +110,9 @@ namespace MaxDoF::Game::World::Ships
         mLight = mSceneMgr->createLight();
         mLight->setType(Ogre::Light::LT_POINT);
 
-        // mLight->setDiffuseColour(Ogre::ColourValue(0.2f, 0.7f, 1.5f));
-        // mLight->setSpecularColour(Ogre::ColourValue(0.5f, 0.8f, 1.5f));
-        // mLight->setPowerScale(5.0f);
-
         constexpr float lightRadius = 0.5f;
         mLight->setAttenuation(lightRadius, 1.0f, 0.0f, 0.0f);
         mLightNode->attachObject(mLight);
-
     }
 
     Dashboard::~Dashboard()
@@ -128,27 +121,24 @@ namespace MaxDoF::Game::World::Ships
         {
             mLightNode->detachObject(mLight);
         }
-        if (mLight)
+        if (mLight && mSceneMgr)
         {
             mSceneMgr->destroyLight(mLight);
             mLight = nullptr;
         }
-        if (mLightNode)
-        {
-            mSceneMgr->destroySceneNode(mLightNode);
-            mLightNode = nullptr;
-        }
-
-        mGraphics.destroyNodeRecursively(mVelocityNode);
-        mGraphics.destroyNodeRecursively(mAngularVelocityNode);
-        mGraphics.destroyNodeRecursively(mGyroscopeNode);
-        mGraphics.destroyNodeRecursively(mDeskNode);
 
         if (mDashboardNode)
         {
             mGraphics.destroyNodeRecursively(mDashboardNode);
             mDashboardNode = nullptr;
         }
+
+        mLightNode = nullptr;
+        mVelocityCenterNode = nullptr;
+        mVelocityNode = nullptr;
+        mAngularVelocityNode = nullptr;
+        mGyroscopeNode = nullptr;
+        mDeskNode = nullptr;
     }
 
     void Dashboard::update(const Common::Types::Telemetry& telemetry)

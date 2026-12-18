@@ -8,14 +8,14 @@
 #include "Common/Types/MeshData.h"
 #include "Common/Types/Poses.h"
 #include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
-#include "Game/UI/TextOverleyManager.h"
+#include "Game/UI/TextOverlayManager.h"
 
 namespace MaxDoF::Game::World::Engine
 {
     class Graphics
     {
     protected:
-        UI::TextOverleyManager mTextOverleyManager;
+        UI::TextOverlayManager mTextOverlayManager;
         Core::Graphics::MaxDoFGraphicsSystem* mGraphicsSystem{ nullptr };
         Ogre::SceneNode* globalStaticNode{ nullptr };
 

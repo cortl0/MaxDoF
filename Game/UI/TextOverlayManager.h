@@ -12,7 +12,7 @@
 
 namespace MaxDoF::Game::UI
 {
-    class TextOverleyManager
+    class TextOverlayManager
     {
     protected:
         Ogre::Root *mRoot;
@@ -32,8 +32,8 @@ namespace MaxDoF::Game::UI
             const Ogre::String& inputData
         );
 
-        TextOverleyManager( const Ogre::String &helpDescription );
-        virtual ~TextOverleyManager();
+        TextOverlayManager( const Ogre::String &helpDescription );
+        virtual ~TextOverlayManager();
         void _notifyRoot( Ogre::Root *root );
         void createCrosshair();
     };

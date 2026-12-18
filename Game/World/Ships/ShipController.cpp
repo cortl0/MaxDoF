@@ -147,7 +147,9 @@ namespace MaxDoF::Game::World::Ships
             if(global_torque_length_imp > thrustMultiplier)
             {
                 global_torque_length_imp = thrustMultiplier;
-                global_torque = global_torque * global_torque_length_imp / timeSinceLast;
+                // global_torque = global_torque * global_torque_length_imp / timeSinceLast;
+
+                global_torque = global_torque.Normalized() * (thrustMultiplier * timeSinceLast);
             }
             mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
 

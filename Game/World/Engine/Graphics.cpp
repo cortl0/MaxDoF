@@ -24,7 +24,7 @@ namespace MaxDoF::Game::World::Engine
     Ogre::HlmsSamplerblock samplerblock;
 
     Graphics::Graphics( const Ogre::String &helpDescription ) :
-        mTextOverleyManager(helpDescription),
+        mTextOverlayManager(helpDescription),
         mGraphicsSystem( 0 )
     {
         samplerblock.mU = Ogre::TAM_WRAP;

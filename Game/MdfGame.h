@@ -19,7 +19,7 @@
 #include "Game/Core/Input/KeyboardController.h"
 #include "Game/Core/Input/MouseController.h"
 #include "Game/System/Settings/SettingsManager.h"
-#include "Game/UI/TextOverleyManager.h"
+#include "Game/UI/TextOverlayManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 #include "Game/UI/Menu/MenuManager.h"
 #include "Game/World/Ships/ShipController.h"
@@ -47,7 +47,7 @@ namespace MaxDoF::Game
 
     protected:
         Core::Graphics::MaxDoFGraphicsSystem *mGraphicsSystem{ nullptr };
-        UI::TextOverleyManager mTextOverleyManager;
+        UI::TextOverlayManager mTextOverlayManager;
         const unsigned int mMaxBodiesLimit{ 1024 };
         Common::World::Engine::Manager mWorldManager;
         std::unique_ptr<World::Ships::ShipController> mShipController;

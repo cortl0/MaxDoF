@@ -20,7 +20,7 @@
 namespace MaxDoF::Game
 {
     MdfGame::MdfGame( const Ogre::String &helpDescription )
-        : mTextOverleyManager( helpDescription )
+        : mTextOverlayManager( helpDescription )
     {
     }
 
@@ -36,7 +36,7 @@ namespace MaxDoF::Game
     {
         mGraphicsSystem = graphicsSystem;
         mWorldManager.getGraphics()._notifyGraphicsSystem( mGraphicsSystem );
-        mTextOverleyManager._notifyRoot( mGraphicsSystem->getRoot() );
+        mTextOverlayManager._notifyRoot( mGraphicsSystem->getRoot() );
     }
 #endif
 
@@ -65,8 +65,8 @@ namespace MaxDoF::Game
         mWorldManager.setReflectionBoost( reflBoost );
 
 #ifdef MAXDOF_CLIENT_BUILD
-        mTextOverleyManager.createCrosshair();
-        mTextOverleyManager.createDebugTextOverlay();
+        mTextOverlayManager.createCrosshair();
+        mTextOverlayManager.createDebugTextOverlay();
 
         mGraphicsSystem->getSceneManager()->setForwardClustered(
             true, 4, 4, 24, 8, 1, 1, 0.05f, 500.0f
@@ -167,10 +167,10 @@ namespace MaxDoF::Game
                 camera->getParentSceneNode()->detachObject( camera );
 
             mGraphicsSystem->getSceneManager()->getRootSceneNode( Ogre::SCENE_DYNAMIC )->attachObject( camera );
-        }
 
-        camera->setPosition( Ogre::Vector3( 0, 5, 15 ) );
-        camera->lookAt( Ogre::Vector3( 0, 0, 0 ) );
+            camera->setPosition( Ogre::Vector3( 0, 5, 15 ) );
+            camera->lookAt( Ogre::Vector3( 0, 0, 0 ) );
+        }
 
         mShipController.reset();
         mScene.reset();
@@ -300,10 +300,10 @@ namespace MaxDoF::Game
 
 #ifdef MAXDOF_CLIENT_BUILD
         auto telemetry = mShipController->getTelemetry( timeSinceLast );
-        if( mTextOverleyManager.mDisplayHelpMode != 0 )
+        if( mTextOverlayManager.mDisplayHelpMode != 0 )
         {
             Ogre::String keyPressed = GetKeysString( data );
-            mTextOverleyManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
+            mTextOverlayManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
         }
         mScene->GetShip().update( timeSinceLast, telemetry, data );
 #endif
@@ -361,11 +361,11 @@ namespace MaxDoF::Game
 #ifdef MAXDOF_CLIENT_BUILD
             if( mShipController )
             {
-                mTextOverleyManager.mDisplayHelpMode =
-                    ( mTextOverleyManager.mDisplayHelpMode + 1 ) % mTextOverleyManager.mNumDisplayHelpModes;
+                mTextOverlayManager.mDisplayHelpMode =
+                    ( mTextOverlayManager.mDisplayHelpMode + 1 ) % mTextOverlayManager.mNumDisplayHelpModes;
                 const float timeSinceLast = 0.0f;
                 auto telemetry = mShipController->getTelemetry( timeSinceLast );
-                mTextOverleyManager.generateDebugText(timeSinceLast, telemetry, {});
+                mTextOverlayManager.generateDebugText(timeSinceLast, telemetry, {});
             }
 #endif
         }

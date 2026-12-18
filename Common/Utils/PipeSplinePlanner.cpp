@@ -150,7 +150,7 @@ namespace MaxDoF::Common::Utils
         double sinTwist = static_cast<double>(transportedUp.Cross(targetUp).Dot(flowB));
         const float totalTwistAngle = static_cast<float>(std::atan2(sinTwist, cosTwist));
 
-        const int N = 360 / turnAndTwistDeg;
+        const int N = std::max(1, static_cast<int>(std::ceil(360.0 / std::max(turnAndTwistDeg, 1.0))));
         const double segmentLen = totalLength / N;
 
         // 4. Возвращаем только промежуточные позы [1 .. N - 1]
