@@ -51,7 +51,6 @@ namespace MaxDoF::Common::World::Maps
         // 3. Соединение двух портов прямой или сплайновой трубой
         PipeHandle Connect
         (
-            Engine::Manager& manager,
             PortId fromPort,
             PortId toPort,
             bool useSpline = true,

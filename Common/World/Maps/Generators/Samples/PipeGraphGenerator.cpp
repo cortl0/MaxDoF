@@ -5,8 +5,8 @@
 
 #include "Common/World/Maps/Generators/Samples/PipeGraphGenerator.h"
 
+#include "Common/World/Maps/HighLevelGraph.h"
 #include "Common/World/Maps/Meshes/Constants.h"
-#include "Common/World/Maps/Meshes/MeshBuilder.h"
 #include "Common/World/Maps/Meshes/Triangle.h"
 
 namespace MaxDoF::Common::World::Maps::Generators
@@ -52,70 +52,39 @@ namespace MaxDoF::Common::World::Maps::Generators
         bool pipeFlip
     )
     {
-        Meshes::Pipe::Config config;
+        HighLevelGraph hlGraph(graph);
         Meshes::Triangle triangle0, triangle1;
-        Meshes::Pipe pipe;
-        const float cPipeRadius = World::Maps::Meshes::cMinTriangleEdgeLength * 2.0;
+
+        const float cPipeRadius = World::Maps::Meshes::cMinTriangleEdgeLength * 2.0f;
         const float cPipeLength = 50.0f;
         JPH::RVec3 pBegin(0.0f, 0.0f, cPipeLength / 2.0f);
         JPH::RVec3 pEnd(0.0f, 0.0f, -cPipeLength / 2.0f);
+
         triangle0.GenerateRegularTriangleVertices(cPipeRadius);
         triangle1.SetVertices(triangle0.GetVertices());
         triangle0.Translate(pBegin + offset);
         triangle1.RotateAroundPivot(pBegin, endRotation);
         triangle1.Translate(pEnd + offset);
-        auto size = graph.vertices.size();
 
-        if(beginTriangleFlip)
+        if (beginTriangleFlip)
             triangle0.Flip();
 
-        triangle0.FillGraph(graph);
+        auto beginPort = hlGraph.RegisterCustomTriangle(triangle0.GetVertices(), false);
+        hlGraph.AddCap(beginPort, false);
 
-        if(pipeFlip ^ beginTriangleFlip)
-        {
-            config.begin =
-            {
-                size,
-                size + 2,
-                size + 1
-            };
-        }
-        else
-        {
-            config.begin =
-            {
-                size,
-                size + 1,
-                size + 2
-            };
-        }
-
-        size = graph.vertices.size();
-
-        if(endTriangleFlip)
+        if (endTriangleFlip)
             triangle1.Flip();
 
-        triangle1.FillGraph(graph);
+        auto endPort = hlGraph.RegisterCustomTriangle(triangle1.GetVertices(), false);
+        hlGraph.AddCap(endPort, false);
 
-        if(pipeFlip ^ endTriangleFlip)
+        if (pipeFlip)
         {
-            config.end =
-            {
-                size,
-                size + 2,
-                size + 1
-            };
-        }
-        else
-        {
-            config.end =
-            {
-                size,
-                size + 1,
-                size + 2
-            };
+            auto swappedBegin = triangle0;
+            swappedBegin.Flip();
+            beginPort = hlGraph.RegisterCustomTriangle(swappedBegin.GetVertices(), false);
         }
 
-        pipe.FillGraph(graph, config);
+        hlGraph.Connect(beginPort, endPort, false, 0, false, pipeFlip);
     }
 }

@@ -159,7 +159,6 @@ namespace MaxDoF::Common::World::Maps
 
     HighLevelGraph::PipeHandle HighLevelGraph::Connect
     (
-        Engine::Manager& manager,
         PortId fromPort,
         PortId toPort,
         bool useSpline,
@@ -210,11 +209,6 @@ namespace MaxDoF::Common::World::Maps
 
         for (const auto& pose : poses)
         {
-            manager.createCube
-            (
-                Types::Entity::Type::cOtherObject, pose,
-                JPH::Vec3(0.5f, 0.5f, 0.5f), 1000.0f, true
-            );
             sectionTri.SetVertices(startTri);
             sectionTri.Translate(pose.position - startCenter);
             sectionTri.RotateAroundPivot(pose.position, (pose.orientation * startInvRot).Normalized());

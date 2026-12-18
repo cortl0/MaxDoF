@@ -66,19 +66,19 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
     void Tetrahedron::FillGraph(Types::Graph& graph) const
     {
-        const auto vertexBaseIndex = graph.vertices.size();
+        // const auto vertexBaseIndex = graph.vertices.size();
         graph.AddVertices(mVertices);
 
-        graph.AddNode
-        (
-            Types::Graph::Node::Type::cTetrahedron,
-            Types::Graph::VertexKeys
-            {
-                vertexBaseIndex,
-                vertexBaseIndex + 1,
-                vertexBaseIndex + 2,
-                vertexBaseIndex + 3
-            }
-        );
+        // graph.AddNode
+        // (
+        //     Types::Graph::Node::Type::cTetrahedron,
+        //     Types::Graph::VertexKeys
+        //     {
+        //         vertexBaseIndex,
+        //         vertexBaseIndex + 1,
+        //         vertexBaseIndex + 2,
+        //         vertexBaseIndex + 3
+        //     }
+        // );
     }
 }

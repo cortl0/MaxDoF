@@ -26,13 +26,11 @@ namespace MaxDoF::Common::World::Maps::Generators
         static void GenerateGraph
         (
             Types::Graph&,
-            Engine::Manager&,
             const JPH::RVec3 offset
         );
         static void GenerateGraphPipe
         (
             Types::Graph& graph,
-            Engine::Manager&,
             const JPH::RVec3 offset
         );
     };
