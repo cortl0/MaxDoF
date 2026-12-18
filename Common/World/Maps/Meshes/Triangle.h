@@ -25,7 +25,6 @@
         JPH::Quat CalculateRotationQuat(JPH::RVec3 axis, float degrees);
         void FillGraph(Types::Graph&) const;
         void FillGraphVertices(Types::Graph&) const;
-        void FillGraphTriangle(Types::Graph&) const;
         void Flip();
         void GenerateRegularTriangleVertices(float radius);
         void Rotate(const JPH::Quat& rotation);

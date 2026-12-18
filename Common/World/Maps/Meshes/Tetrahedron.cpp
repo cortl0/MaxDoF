@@ -40,45 +40,8 @@ namespace MaxDoF::Common::World::Maps::Meshes
         };
     }
 
-    void Tetrahedron::AddTriangle(Types::Graph& graph, std::size_t vertexBaseIndex, std::size_t numSide, bool flip) const
-    {
-        if(flip)
-            graph.AddTriangle
-            (
-                Types::Graph::TriangleVertexKeys
-                {
-                    mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
-                    mTrianglesVertexKeys[numSide][2] + vertexBaseIndex,
-                    mTrianglesVertexKeys[numSide][1] + vertexBaseIndex
-                }
-            );
-        else
-            graph.AddTriangle
-            (
-                Types::Graph::TriangleVertexKeys
-                {
-                    mTrianglesVertexKeys[numSide][0] + vertexBaseIndex,
-                    mTrianglesVertexKeys[numSide][1] + vertexBaseIndex,
-                    mTrianglesVertexKeys[numSide][2] + vertexBaseIndex
-                }
-            );
-    }
-
     void Tetrahedron::FillGraph(Types::Graph& graph) const
     {
-        // const auto vertexBaseIndex = graph.vertices.size();
         graph.AddVertices(mVertices);
-
-        // graph.AddNode
-        // (
-        //     Types::Graph::Node::Type::cTetrahedron,
-        //     Types::Graph::VertexKeys
-        //     {
-        //         vertexBaseIndex,
-        //         vertexBaseIndex + 1,
-        //         vertexBaseIndex + 2,
-        //         vertexBaseIndex + 3
-        //     }
-        // );
     }
 }

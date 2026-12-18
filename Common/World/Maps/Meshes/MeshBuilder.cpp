@@ -46,6 +46,43 @@ namespace MaxDoF::Common::World::Maps::Meshes
         }
     }
 
+    void MeshBuilder::AddTriangle
+    (
+        Types::MeshData& meshData,
+        const Types::Graph& graph,
+        const Types::Graph::VertexKeys& vertexKeys
+    )
+    {
+        const auto& pos0 = graph.vertices[vertexKeys[0]];
+        const auto& pos1 = graph.vertices[vertexKeys[1]];
+        const auto& pos2 = graph.vertices[vertexKeys[2]];
+
+        // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
+        auto edge1 = pos1 - pos0;
+        auto edge2 = pos2 - pos0;
+
+        float len1 = edge1.Length();
+        // Защита от вырожденного треугольника
+        auto axisU = (len1 > 0.0001f) ? (edge1 / len1) : edge1;
+
+        // Нормаль плоскости и перпендикулярная ось V внутри этой же плоскости
+        auto normal = edge1.Cross(edge2).Normalized();
+        auto axisV = normal.Cross(axisU);
+
+        // 2. Проецируем вершины на локальные оси в метрах (1.0f = 1 метр)
+        // Вершина 0 — начало координат (0, 0)
+        // Вершина 1 лежит строго на оси U на расстоянии len1
+        // Вершина 2 получает точные координаты (u, v) без искажения углов
+        float u2 = edge2.Dot(axisU);
+        float v2 = edge2.Dot(axisV);
+
+        UVVertex p0{ pos0, 0.0f, 0.0f };
+        UVVertex p1{ pos1, len1, 0.0f };
+        UVVertex p2{ pos2, u2,   v2   };
+
+        AddTriangle(meshData, p0, p1, p2);
+    }
+
     void MeshBuilder::AddAntiprism
     (
         Types::MeshData& meshData,
@@ -117,51 +154,29 @@ namespace MaxDoF::Common::World::Maps::Meshes
     {
         for(const auto& node : graph.nodes)
         {
-            // =========================================================================
-            // ЭТАП 1: СБОРКА СЛОЖНОЙ ОБЪЕМНОЙ ГЕОМЕТРИИ (СТЕНЫ ТРУБ)
-            // =========================================================================
-            if(node.type == Types::Graph::Node::Type::cAntiprism)
+            switch (node.type)
             {
-                if(node.vertexKeys.size() != 6)
+                case Types::Graph::Node::Type::cAntiprism:
+                {
+                    if(node.vertexKeys.size() != 6)
+                        MaxDoF_LOG_AND_ABORT("bad data")
+
+                    AddAntiprism(meshData, graph, node.vertexKeys);
+                    break;
+                }
+
+                case Types::Graph::Node::Type::cTriangle:
+                {
+                    if(node.vertexKeys.size() != 3)
+                        MaxDoF_LOG_AND_ABORT("bad data")
+
+                    AddTriangle(meshData, graph, node.vertexKeys);
+                    break;
+                }
+
+                default:
                     MaxDoF_LOG_AND_ABORT("bad data")
-
-                AddAntiprism(meshData, graph, node.vertexKeys);
             }
-        }
-
-        // =========================================================================
-        // ЭТАП 2: УНИВЕРСАЛЬНАЯ СБОРКА ЗАГЛУШЕК ДЛЯ АБСОЛЮТНО ВСЕХ УЗЛОВ ГРАФА
-        // =========================================================================
-        for (const auto& triangle : graph.triangles)
-        {
-            const auto& pos0 = graph.vertices[triangle[0]];
-            const auto& pos1 = graph.vertices[triangle[1]];
-            const auto& pos2 = graph.vertices[triangle[2]];
-
-            // 1. Строим ортонормированный базис (оси U и V в плоскости треугольника)
-            auto edge1 = pos1 - pos0;
-            auto edge2 = pos2 - pos0;
-
-            float len1 = edge1.Length();
-            // Защита от вырожденного треугольника
-            auto axisU = (len1 > 0.0001f) ? (edge1 / len1) : edge1;
-
-            // Нормаль плоскости и перпендикулярная ось V внутри этой же плоскости
-            auto normal = edge1.Cross(edge2).Normalized();
-            auto axisV = normal.Cross(axisU);
-
-            // 2. Проецируем вершины на локальные оси в метрах (1.0f = 1 метр)
-            // Вершина 0 — начало координат (0, 0)
-            // Вершина 1 лежит строго на оси U на расстоянии len1
-            // Вершина 2 получает точные координаты (u, v) без искажения углов
-            float u2 = edge2.Dot(axisU);
-            float v2 = edge2.Dot(axisV);
-
-            MeshBuilder::UVVertex p0{ pos0, 0.0f, 0.0f };
-            MeshBuilder::UVVertex p1{ pos1, len1, 0.0f };
-            MeshBuilder::UVVertex p2{ pos2, u2,   v2   };
-
-            AddTriangle(meshData, p0, p1, p2);
         }
     }
 }

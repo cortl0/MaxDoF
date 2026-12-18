@@ -27,6 +27,12 @@ namespace MaxDoF::Common::World::Maps::Meshes
             const UVVertex &b, const UVVertex &c, const UVVertex &d
         );
         static void AddTriangle(Types::MeshData& meshData, const UVVertex& p0, const UVVertex& p1, const UVVertex& p2);
+        static void AddTriangle
+        (
+            Types::MeshData&,
+            const Types::Graph&,
+            const Types::Graph::VertexKeys&
+        );
         static void AddAntiprism
         (
             Types::MeshData&,

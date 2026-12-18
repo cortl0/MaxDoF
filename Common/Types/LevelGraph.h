@@ -21,7 +21,6 @@ namespace MaxDoF::Common::Types
         using VertexKey = KeyType;
         using VertexKeys = std::vector<VertexKey>;
 
-        using TriangleKey = KeyType;
         using TriangleVertices = std::array<Vertex, 3>;
         using TriangleVertexKeys = std::array<VertexKey, 3>;
 
@@ -33,7 +32,7 @@ namespace MaxDoF::Common::Types
             {
                 cUnDefined,
                 cAntiprism,
-                cTetrahedron
+                cTriangle
             };
 
             Node
@@ -51,12 +50,9 @@ namespace MaxDoF::Common::Types
         };
 
         using Nodes = std::vector<Node>;
-        using Triangles = std::vector<TriangleVertexKeys>;
         using Vertices = std::vector<Vertex>;
 
-    // private:
         Nodes nodes;
-        Triangles triangles;
         Vertices vertices;
 
     public:
@@ -65,17 +61,6 @@ namespace MaxDoF::Common::Types
         {
             for(const auto& vertex : a)
                 vertices.emplace_back(vertex);
-        }
-
-        inline void AddTriangle
-        (
-            TriangleVertexKeys&& vertexKeys
-        )
-        {
-            triangles.emplace_back
-            (
-                vertexKeys
-            );
         }
 
         inline void AddNode
@@ -96,30 +81,9 @@ namespace MaxDoF::Common::Types
             return vertices[vertexKey];
         }
 
-        inline const TriangleVertexKeys& GetTriangleVertexKeys
-        (
-            const TriangleKey triangleKey
-        ) const
-        {
-            return triangles[triangleKey];
-        }
-
         inline const Node& GetNode(const Node::Key nodeKey) const
         {
             return nodes[nodeKey];
-        }
-
-        inline TriangleVertices GetTriangleVertices
-        (
-            const TriangleKey triangleKey
-        ) const
-        {
-            return TriangleVertices
-            {
-                vertices[triangles[triangleKey][0]],
-                vertices[triangles[triangleKey][1]],
-                vertices[triangles[triangleKey][2]]
-            };
         }
     };
 }

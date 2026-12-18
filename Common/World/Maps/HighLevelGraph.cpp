@@ -154,7 +154,11 @@ namespace MaxDoF::Common::World::Maps
         if (flip)
             std::swap(keys[1], keys[2]);
 
-        mGraph.AddTriangle(std::move(keys));
+        mGraph.AddNode
+        (
+            Types::Graph::Node::Type::cTriangle,
+            Types::Graph::VertexKeys{keys[0], keys[1], keys[2]}
+        );
     }
 
     HighLevelGraph::PipeHandle HighLevelGraph::Connect

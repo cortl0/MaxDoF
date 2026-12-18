@@ -44,7 +44,6 @@ namespace MaxDoF::Common::World::Maps::Meshes
 
         const Vertices& GetVertices() const noexcept { return mVertices; }
         void GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius);
-        void AddTriangle(Types::Graph &graph, std::size_t vertexBaseIndex, std::size_t numSide, bool flip) const;
         void FillGraph(Types::Graph &) const;
     };
 }

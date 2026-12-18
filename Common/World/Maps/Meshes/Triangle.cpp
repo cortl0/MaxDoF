@@ -62,25 +62,11 @@ namespace MaxDoF::Common::World::Maps::Meshes
     void Triangle::FillGraph(Types::Graph& graph) const
     {
         FillGraphVertices(graph);
-        FillGraphTriangle(graph);
     }
 
     void Triangle::FillGraphVertices(Types::Graph& graph) const
     {
         graph.AddVertices(mVertices);
-    }
-
-    void Triangle::FillGraphTriangle(Types::Graph& graph) const
-    {
-        graph.AddTriangle
-        (
-            Types::Graph::TriangleVertexKeys
-            {
-                graph.vertices.size() - 3,
-                graph.vertices.size() - 2,
-                graph.vertices.size() - 1
-            }
-        );
     }
 
     void Triangle::Flip()
