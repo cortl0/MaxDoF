@@ -91,7 +91,7 @@ namespace MaxDoF::Common::World::Maps
     {
         const auto vertexBase = mGraph.vertices.size();
         Meshes::Tetrahedron tetrahedron;
-        tetrahedron.GenerateVetrices(center, radius);
+        tetrahedron.GenerateVertices(center, radius);
         tetrahedron.FillGraph(mGraph);
 
         TetrahedronHandle handle;

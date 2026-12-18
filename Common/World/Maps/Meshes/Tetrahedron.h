@@ -43,7 +43,7 @@ namespace MaxDoF::Common::World::Maps::Meshes
         { return mTrianglesVertexKeys; }
 
         const Vertices& GetVertices() const noexcept { return mVertices; }
-        void GenerateVetrices(JPH::RVec3 offset, double tetrahedronSphereRadius);
+        void GenerateVertices(JPH::RVec3 offset, double tetrahedronSphereRadius);
         void FillGraph(Types::Graph &) const;
     };
 }

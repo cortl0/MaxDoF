@@ -6,7 +6,6 @@
 #pragma once
 
 #include "Common/Types/LevelGraph.h"
-#include "Common/World/Engine/Manager.h"
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
@@ -14,14 +13,6 @@ namespace MaxDoF::Common::World::Maps::Generators
     {
     public:
         RaceGenerator() = delete;
-
-        static void GenerateGraph
-        (
-            Types::Graph&,
-            Engine::Manager&,
-            const Types::Graph::VertexKeys&,
-            bool flip = false
-        );
 
         static void GenerateGraph
         (

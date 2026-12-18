@@ -56,7 +56,7 @@ namespace MaxDoF::Game
         float reflBoost = 2.0f;
         try
         {
-            reflBoost = std::stof( mSettingsManager.getString( "audio_reflection_boost", "2.0" ) );
+            reflBoost = std::stof( mSettingsManager.getString( "audio_reflection_boost", "5.0" ) );
         }
         catch( ... )
         {

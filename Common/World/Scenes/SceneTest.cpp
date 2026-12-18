@@ -194,7 +194,7 @@ namespace MaxDoF::Common::World::Scenes
             }, 0.5f, 1000.0f);
 
         Maps::Meshes::Tetrahedron tetrahedron;
-        tetrahedron.GenerateVetrices(JPH::RVec3::sZero(), 1.0);
+        tetrahedron.GenerateVertices(JPH::RVec3::sZero(), 1.0);
         auto places = tetrahedron.GetVertices();
 
         JPH::RVec3 tetrahedronOffset{places[0] * 100.0};

@@ -11,7 +11,7 @@ namespace MaxDoF::Game::World::Ships
 {
     static bool visible = true;
     float height{0.025f};
-    Ogre::Vector3 vlosityPoint{0.015f, 0.0f, height};
+    Ogre::Vector3 velocityNodePosition{0.015f, 0.0f, height};
 
     void Dashboard::CreateArrow(Ogre::SceneNode* parent, const Ogre::Quaternion& orientation)
     {
@@ -96,11 +96,11 @@ namespace MaxDoF::Game::World::Ships
             .orientation = Ogre::Quaternion::IDENTITY
         }, 0.5f, mDashboardNode);
         mVelocityCenterNode->setScale({0.2f, 0.2f, 0.2f});
-        mVelocityCenterNode->setPosition(vlosityPoint);
+        mVelocityCenterNode->setPosition(velocityNodePosition);
         mVelocityCenterNode->scale(0.01f, 0.01f, 0.01f);
         mVelocityCenterNode->setVisible(visible);
 
-        mVelocityNode->setPosition(vlosityPoint);
+        mVelocityNode->setPosition(velocityNodePosition);
         mVelocityNode->setScale(0.01f, 0.01f, 0.01f);
         //mVelocityNode->setCastShadows(false);
         mVelocityNode->setVisible(visible);
@@ -152,7 +152,7 @@ namespace MaxDoF::Game::World::Ships
             localVelocity *= 100.0f / l;
         Ogre::Quaternion orientation = Ogre::Vector3::NEGATIVE_UNIT_Z.getRotationTo(localVelocity/20000.0f);
         mVelocityNode->setOrientation(orientation);
-        mVelocityNode->setPosition(vlosityPoint + localVelocity/20000.0f);
+        mVelocityNode->setPosition(velocityNodePosition + localVelocity/20000.0f);
 
         // 1. Получаем дельту в локальных координатах гироскопа
         Ogre::Quaternion deltaQ1_local = mGyroscopeOrientationOld.Inverse() * gyroscopeOrientation;
