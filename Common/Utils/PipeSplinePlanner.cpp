@@ -57,17 +57,6 @@ namespace MaxDoF::Common::Utils
             return {center, rotMat.GetQuaternion().Normalized()};
         }
 
-        float GetAngleBetweenPrecise(JPH::QuatArg inQ1, JPH::QuatArg inQ2)
-        {
-            JPH::Quat rel = inQ1.Conjugated() * inQ2;
-
-            JPH::Vec3 axis;
-            float angle;
-            rel.GetAxisAngle(axis, angle); // Гарантированно возвращает angle в [0, pi]
-            
-            return angle;
-        }
-
         bool IsPointBehind(const Types::PhysPose& inPose, JPH::RVec3Arg inPoint)
         {
             // Направление «вперёд» в мировых координатах (для правосторонней системы с -Z вперёд)
@@ -102,7 +91,8 @@ namespace MaxDoF::Common::Utils
         const JPH::Vec3 flowA = -RVec3_To_Vec3((startTri[1] - startTri[0]).Cross(startTri[2] - startTri[0])).Normalized();
         const JPH::Vec3 flowB = -RVec3_To_Vec3((endTri[1] - endTri[0]).Cross(endTri[2] - endTri[0])).Normalized();
 
-        auto angle = GetAngleBetweenPrecise(startPose.orientation, endPose.orientation);
+        const double dotFlow = std::clamp(static_cast<double>(flowA.Dot(flowB)), -1.0, 1.0);
+        double angle = std::acos(dotFlow);
         const double length = (p0 - p3).Length();
         const auto pointBehind = IsPointBehind(startPose, endPose.position);
         angle = pointBehind ? JPH::JPH_PI * 2.0 - angle : angle;

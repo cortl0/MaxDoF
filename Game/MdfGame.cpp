@@ -285,14 +285,16 @@ namespace MaxDoF::Game
 
         if( mShipController )
         {
-            mShipController->update( timeSinceLast, data );
-            const auto& window = mGraphicsSystem->getRenderWindow();
-            if (window)
+            if (const auto& window = mGraphicsSystem->getRenderWindow())
             {
                 Ogre::uint32 height = window->getHeight();
-                data.mouse_dx = data.mouse_dx * 2160 / height;
-                data.mouse_dy = data.mouse_dy * 2160 / height;
+                if(height > 0)
+                {
+                    data.mouse_dx = data.mouse_dx * 2160 / height;
+                    data.mouse_dy = data.mouse_dy * 2160 / height;
+                }
             }
+            mShipController->update( timeSinceLast, data );
         }
 
         mWorldManager.update( timeSinceLast, mScene->GetShip().getEntity().physId );

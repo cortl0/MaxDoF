@@ -26,9 +26,9 @@ namespace MaxDoF::Common::World::Ships
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
         Ogre::SceneNode* mLightNode{};
-        Ogre::Light* light{};
+        Ogre::Light* mLight{};
 #endif
-        int numBullets{250};
+        int mNumBullets{250};
         float mFireCooldown{};
 
     public:

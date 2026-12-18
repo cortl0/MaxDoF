@@ -25,15 +25,39 @@ function(setup_ui_system TARGET_NAME MAXDOF_PATH_DEPENDENCIES)
         )
     endif()
 
+    find_file(DEJAVU_SANS_FONT
+        NAMES DejaVuSans.ttf
+        PATHS
+            "/usr/share/fonts/truetype/dejavu"
+            "/usr/share/fonts/TTF"
+            "/usr/share/fonts/dejavu"
+            "/usr/share/fonts/dejavu-sans-fonts"
+            "/usr/local/share/fonts/dejavu"
+            "C:/Windows/Fonts"
+            "${OGRE_SOURCE}/Samples/Media/Fonts"
+        NO_CMAKE_FIND_ROOT_PATH
+    )
+
+    set(FONT_COPY_COMMANDS "")
+    if(DEJAVU_SANS_FONT)
+        list(APPEND FONT_COPY_COMMANDS
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${EXECUTABLE_OUTPUT_PATH}/Data/Fonts"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/bin/Data/Fonts"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${DEJAVU_SANS_FONT}"
+                "${EXECUTABLE_OUTPUT_PATH}/Data/Fonts/DejaVuSans.ttf"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${DEJAVU_SANS_FONT}"
+                "${CMAKE_SOURCE_DIR}/bin/Data/Fonts/DejaVuSans.ttf"
+        )
+    else()
+        message(WARNING "DejaVuSans.ttf not found on build host; relying on system fallback fonts at runtime.")
+    endif()
+
     add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${EXECUTABLE_OUTPUT_PATH}/Data/Localization"
         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/bin/Data/2.0/scripts/materials/Imgui"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-            "${EXECUTABLE_OUTPUT_PATH}/Data/Fonts/DejaVuSans.ttf"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-            "${CMAKE_SOURCE_DIR}/bin/Data/Fonts/DejaVuSans.ttf"
+        ${FONT_COPY_COMMANDS}
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${OGRE_SOURCE}/Samples/Media/2.0/scripts/materials/Imgui"
             "${CMAKE_SOURCE_DIR}/bin/Data/2.0/scripts/materials/Imgui"

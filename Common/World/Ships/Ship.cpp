@@ -29,13 +29,13 @@ namespace MaxDoF::Common::World::Ships
         auto* mSceneMgr = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
         mLightNode = mEntity.graphNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
         mLightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.2f));
-        light = mSceneMgr->createLight();
-        light->setType(Ogre::Light::LT_SPOTLIGHT);
-        light->setPowerScale(25.0f);
+        mLight = mSceneMgr->createLight();
+        mLight->setType(Ogre::Light::LT_SPOTLIGHT);
+        mLight->setPowerScale(25.0f);
         constexpr float lightRadius = 500.0f;
-        light->setAttenuation(lightRadius, 1.0f, 0.0f, 0.01f);
-        light->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(70));
-        mLightNode->attachObject(light);
+        mLight->setAttenuation(lightRadius, 1.0f, 0.0f, 0.01f);
+        mLight->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(70));
+        mLightNode->attachObject(mLight);
 #endif
     }
 
@@ -43,18 +43,18 @@ namespace MaxDoF::Common::World::Ships
     {
 #ifdef MAXDOF_CLIENT_BUILD
         auto* sceneManager = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
-        if (mLightNode && light)
+        if (mLightNode && mLight)
         {
-            mLightNode->detachObject(light);
+            mLightNode->detachObject(mLight);
         }
-        if (light)
+        if (mLight && sceneManager)
         {
-            sceneManager->destroyLight(light);
-            light = nullptr;
+            sceneManager->destroyLight(mLight);
+            mLight = nullptr;
         }
         if (mLightNode)
         {
-            sceneManager->destroySceneNode(mLightNode);
+            mWorldManager.getGraphics().destroyNodeRecursively(mLightNode);
             mLightNode = nullptr;
         }
 #endif
@@ -103,7 +103,7 @@ namespace MaxDoF::Common::World::Ships
         if (mFireCooldown > 0.0f)
             mFireCooldown -= timeSinceLast;
 
-        if(numBullets <= 0)
+        if(mNumBullets <= 0)
             return;
 
         if(!needCreate)
@@ -111,7 +111,7 @@ namespace MaxDoF::Common::World::Ships
 
         if (mFireCooldown <= 0.0f)
         {
-            --numBullets;
+            --mNumBullets;
             mFireCooldown = 0.1f;
 
             if(!mWorldManager.PhysicsHavePlace())
