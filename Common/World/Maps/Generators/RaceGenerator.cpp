@@ -61,6 +61,7 @@ namespace MaxDoF::Common::World::Maps::Generators
 
         Meshes::Triangle innerEnd = innerStart;
         innerEnd.Translate(JPH::RVec3(100.0, 100.0, -100.0));
+        innerEnd.RotateAroundPivot(innerEnd.CalculateMiddle(), JPH::Quat{0,0,1,4}.Normalized());
 
         // 2. Внешние сечения (простое масштабирование без Flip!)
         Meshes::Triangle outerStart = innerStart;

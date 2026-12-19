@@ -18,7 +18,7 @@ namespace MaxDoF::Common::Utils
             // [ 15.0 .. 60.0 ] = типичный диапазон
             // 2.0 = идеально гладкие туннели
             // 180.0 = невероятно ломаные туннели последней стадии
-        static constexpr double cDefaultTurnAndTwistDeg{15.0};
+        static constexpr double cDefaultTurnAndTwistDeg{60.0};
 
         static std::vector<Types::PhysPose> Plan
         (

@@ -34,7 +34,6 @@ namespace MaxDoF::Common::Utils
             return (p1 - p0) * (3.0 * u * u) + (p2 - p1) * (6.0 * u * t) + (p3 - p2) * (3.0 * t * t);
         }
 
-        // Строит позу по треугольнику: position = центр, normal = (v1 - v0) × (v2 - v0), up = к вершине v[0]
         Types::PhysPose ExtractTriPose(const Types::Graph::TriangleVertices& tri, double& outDiameter)
         {
             const JPH::RVec3 center = (tri[0] + tri[1] + tri[2]) / 3.0;
@@ -59,13 +58,8 @@ namespace MaxDoF::Common::Utils
 
         bool IsPointBehind(const Types::PhysPose& inPose, JPH::RVec3Arg inPoint)
         {
-            // Направление «вперёд» в мировых координатах (для правосторонней системы с -Z вперёд)
             JPH::Vec3 forward = inPose.orientation * JPH::Vec3(0.0f, 0.0f, -1.0f);
-
-            // Вектор от позы к целевой точке (приводим к float-вектору Vec3, так как RVec3 может быть double)
             JPH::Vec3 toPoint = JPH::Vec3(inPoint - inPose.position);
-
-            // Если скалярное произведение < 0, угол между векторами больше 90° (точка позади)
             return forward.Dot(toPoint) < 0.0f;
         }
     }
@@ -87,7 +81,6 @@ namespace MaxDoF::Common::Utils
         const JPH::RVec3 p0 = startPose.position;
         const JPH::RVec3 p3 = endPose.position;
 
-        // Направление движения вдоль трубы — против нормалей согласованных треугольников
         const JPH::Vec3 flowA = -RVec3_To_Vec3((startTri[1] - startTri[0]).Cross(startTri[2] - startTri[0])).Normalized();
         const JPH::Vec3 flowB = -RVec3_To_Vec3((endTri[1] - endTri[0]).Cross(endTri[2] - endTri[0])).Normalized();
 
@@ -99,36 +92,26 @@ namespace MaxDoF::Common::Utils
         const JPH::RVec3 p1 = p0 + Vec3_To_RVec3(flowA) * length * (0.5 + angle / JPH::JPH_PI);
         const JPH::RVec3 p2 = p3 - Vec3_To_RVec3(flowB) * length * (0.5 + angle / JPH::JPH_PI);
 
-        // 1. Интегрируем длину дуги, кривизну и параллельный перенос ориентации
-        std::vector<double> arcTable(cSamples + 1, 0.0);
+        // 1. Проходим по 256 точкам кривой, накапливая суммарный угол поворота и параллельный перенос ориентации
+        std::vector<double> cumAngleTable(cSamples + 1, 0.0);
         std::vector<JPH::Quat> rotTable(cSamples + 1, startPose.orientation);
 
-        double maxCurvature = 0.0;
-        JPH::RVec3 prevPt = p0;
         JPH::Vec3 prevDir = flowA;
-
         for (int s = 1; s <= cSamples; ++s)
         {
-            double u = static_cast<double>(s) / cSamples;
-            JPH::RVec3 pt = EvalBezierPos(p0, p1, p2, p3, u);
-            double ds = (pt - prevPt).Length();
-            arcTable[s] = arcTable[s - 1] + ds;
-
-            JPH::Vec3 currDir = (s == cSamples)
+            const double u = static_cast<double>(s) / cSamples;
+            const JPH::Vec3 currDir = (s == cSamples)
                 ? flowB
                 : RVec3_To_Vec3(EvalBezierDeriv(p0, p1, p2, p3, u)).NormalizedOr(prevDir);
 
-            double dAngle = std::acos(std::clamp(static_cast<double>(prevDir.Dot(currDir)), -1.0, 1.0));
-            maxCurvature = std::max(maxCurvature, dAngle / std::max(ds, 1e-9));
-
+            const double dAngle = std::acos(std::clamp(static_cast<double>(prevDir.Dot(currDir)), -1.0, 1.0));
+            cumAngleTable[s] = cumAngleTable[s - 1] + dAngle;
             rotTable[s] = (JPH::Quat::sFromTo(prevDir, currDir) * rotTable[s - 1]).Normalized();
-            prevPt = pt;
+
             prevDir = currDir;
         }
 
-        const double totalLength = arcTable.back();
-
-        // 2. Вычисляем угол крена по вектору на нулевую вершину v[0] (строго ортогонально flowB)
+        // 2. Вычисляем общий угол закрутки (twist) на финише
         const JPH::Vec3 rawStartUp = RVec3_To_Vec3(startTri[0] - p0).Normalized();
         JPH::Vec3 transportedUp = (rotTable.back() * startPose.orientation.Inversed()) * rawStartUp;
         transportedUp = (transportedUp - flowB * transportedUp.Dot(flowB)).Normalized();
@@ -136,35 +119,51 @@ namespace MaxDoF::Common::Utils
         const JPH::Vec3 rawEndUp = RVec3_To_Vec3(endTri[0] - p3).Normalized();
         const JPH::Vec3 targetUp = (rawEndUp - flowB * rawEndUp.Dot(flowB)).Normalized();
 
-        double cosTwist = std::clamp(static_cast<double>(transportedUp.Dot(targetUp)), -1.0, 1.0);
-        double sinTwist = static_cast<double>(transportedUp.Cross(targetUp).Dot(flowB));
+        const double cosTwist = std::clamp(static_cast<double>(transportedUp.Dot(targetUp)), -1.0, 1.0);
+        const double sinTwist = static_cast<double>(transportedUp.Cross(targetUp).Dot(flowB));
         const float totalTwistAngle = static_cast<float>(std::atan2(sinTwist, cosTwist));
+        const double absTotalTwist = std::abs(static_cast<double>(totalTwistAngle));
 
-        const int N = std::max(1, static_cast<int>(std::ceil(360.0 / std::max(turnAndTwistDeg, 1.0))));
-        const double segmentLen = totalLength / N;
+        // 3. Делим общий угол на минимальное число равных шагов, каждый из которых строго <= turnAndTwistDeg
+        const double maxStepRad = JPH::DegreesToRadians(std::max(turnAndTwistDeg, 1.0));
+        const double totalCombinedAngle = cumAngleTable.back() + absTotalTwist;
 
-        // 4. Возвращаем только промежуточные позы [1 .. N - 1]
         std::vector<Types::PhysPose> poses;
-        poses.reserve(N - 1);
+        const int numSegments = static_cast<int>(std::ceil(totalCombinedAngle / maxStepRad));
+        if (numSegments <= 1)
+            return poses;
 
-        for (int i = 1; i < N; ++i)
+        const double actualStepRad = totalCombinedAngle / static_cast<double>(numSegments);
+        poses.reserve(static_cast<std::size_t>(numSegments - 1));
+
+        int placed = 0;
+        double nextTargetAngle = actualStepRad;
+        for (int s = 1; s <= cSamples && placed < numSegments - 1; ++s)
         {
-            double targetS = i * segmentLen;
-            auto it = std::lower_bound(arcTable.begin(), arcTable.end(), targetS);
-            int k = std::clamp(static_cast<int>(std::distance(arcTable.begin(), it)), 1, cSamples);
+            const double uPrev = static_cast<double>(s - 1) / cSamples;
+            const double uCurr = static_cast<double>(s) / cSamples;
 
-            double frac = (targetS - arcTable[k - 1]) / std::max(arcTable[k] - arcTable[k - 1], 1e-9);
-            double u = (static_cast<double>(k - 1) + frac) / cSamples;
+            const double aPrev = cumAngleTable[s - 1] + absTotalTwist * uPrev;
+            const double aCurr = cumAngleTable[s] + absTotalTwist * uCurr;
 
-            JPH::RVec3 pos = EvalBezierPos(p0, p1, p2, p3, u);
-            JPH::Vec3  dir = RVec3_To_Vec3(EvalBezierDeriv(p0, p1, p2, p3, u)).NormalizedOr(flowA);
+            while (aCurr >= nextTargetAngle && placed < numSegments - 1)
+            {
+                const double span = aCurr - aPrev;
+                const double frac = (span > 1e-9) ? std::clamp((nextTargetAngle - aPrev) / span, 0.0, 1.0) : 0.0;
+                const double u = uPrev + frac * (uCurr - uPrev);
 
-            JPH::Quat q0 = rotTable[k - 1];
-            JPH::Quat q1 = (q0.Dot(rotTable[k]) < 0.0f) ? -rotTable[k] : rotTable[k];
-            JPH::Quat baseRot  = q0.SLERP(q1, static_cast<float>(frac)).Normalized();
-            JPH::Quat twistRot = JPH::Quat::sRotation(dir, totalTwistAngle * static_cast<float>(u));
+                const JPH::RVec3 pos = EvalBezierPos(p0, p1, p2, p3, u);
+                const JPH::Vec3 dir = RVec3_To_Vec3(EvalBezierDeriv(p0, p1, p2, p3, u)).NormalizedOr(flowA);
 
-            poses.push_back({pos, (twistRot * baseRot).Normalized()});
+                const JPH::Quat q0 = rotTable[s - 1];
+                const JPH::Quat q1 = (q0.Dot(rotTable[s]) < 0.0f) ? -rotTable[s] : rotTable[s];
+                const JPH::Quat baseRot = q0.SLERP(q1, static_cast<float>(frac)).Normalized();
+                const JPH::Quat twistRot = JPH::Quat::sRotation(dir, totalTwistAngle * static_cast<float>(u));
+
+                poses.push_back({pos, (twistRot * baseRot).Normalized()});
+                ++placed;
+                nextTargetAngle = actualStepRad * static_cast<double>(placed + 1);
+            }
         }
 
         return poses;

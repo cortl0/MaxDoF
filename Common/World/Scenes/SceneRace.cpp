@@ -5,6 +5,7 @@
 
 #include "Common/World/Scenes/SceneRace.h"
 
+#include "Common/World/Maps/Generators/AsteroidWorldGenerator.h"
 #include "Common/World/Maps/Generators/RaceGenerator.h"
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
 
@@ -44,7 +45,7 @@ namespace MaxDoF::Common::World::Scenes
         if(mWorldManager.PhysicsHavePlace())
         {
             mShip = std::make_unique<Ships::Ship>(mWorldManager);
-            // mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {100,100,100}, JPH::EActivation::Activate);
+            mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {0,0,20}, JPH::EActivation::Activate);
         }
         else
             return;
@@ -53,7 +54,8 @@ namespace MaxDoF::Common::World::Scenes
 
         Types::Graph graph;
         Types::MeshData meshData;
-        Maps::Generators::RaceGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
+        Maps::Generators::AsteroidWorldGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
+        // Maps::Generators::RaceGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
         Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
 
         if(mWorldManager.PhysicsHavePlace())
