@@ -64,11 +64,13 @@ namespace MaxDoF::Common::Utils
         }
     }
 
-    std::vector<Types::PhysPose> PipeSplinePlanner::Plan
+    std::optional<std::vector<Types::PhysPose>> PipeSplinePlanner::Plan
     (
         const Types::Graph::TriangleVertices& startTri,
         const Types::Graph::TriangleVertices& endTri,
-        double turnAndTwistDeg
+        double turnAndTwistDeg,
+        double minRingLengthFactor,
+        double minSegmentLengthFactor
     )
     {
         constexpr int cSamples = 256;
@@ -92,14 +94,27 @@ namespace MaxDoF::Common::Utils
         const JPH::RVec3 p1 = p0 + Vec3_To_RVec3(flowA) * length * (0.5 + angle / JPH::JPH_PI);
         const JPH::RVec3 p2 = p3 - Vec3_To_RVec3(flowB) * length * (0.5 + angle / JPH::JPH_PI);
 
-        // 1. Проходим по 256 точкам кривой, накапливая суммарный угол поворота и параллельный перенос ориентации
+        const double avgDiameter = 0.5 * (diamA + diamB);
+        const double minDist = minSegmentLengthFactor * avgDiameter;
+        if (length < minDist)
+            return std::nullopt;
+
+        if (pointBehind && (p2 - p1).Length() < minDist)
+            return std::nullopt;
+
+        // 1. Проходим по 256 точкам кривой, накапливая длину дуги, суммарный угол поворота и параллельный перенос
+        std::vector<double> arcTable(cSamples + 1, 0.0);
         std::vector<double> cumAngleTable(cSamples + 1, 0.0);
         std::vector<JPH::Quat> rotTable(cSamples + 1, startPose.orientation);
 
+        JPH::RVec3 prevPt = p0;
         JPH::Vec3 prevDir = flowA;
         for (int s = 1; s <= cSamples; ++s)
         {
             const double u = static_cast<double>(s) / cSamples;
+            const JPH::RVec3 pt = EvalBezierPos(p0, p1, p2, p3, u);
+            arcTable[s] = arcTable[s - 1] + (pt - prevPt).Length();
+
             const JPH::Vec3 currDir = (s == cSamples)
                 ? flowB
                 : RVec3_To_Vec3(EvalBezierDeriv(p0, p1, p2, p3, u)).NormalizedOr(prevDir);
@@ -108,6 +123,7 @@ namespace MaxDoF::Common::Utils
             cumAngleTable[s] = cumAngleTable[s - 1] + dAngle;
             rotTable[s] = (JPH::Quat::sFromTo(prevDir, currDir) * rotTable[s - 1]).Normalized();
 
+            prevPt = pt;
             prevDir = currDir;
         }
 
@@ -124,12 +140,20 @@ namespace MaxDoF::Common::Utils
         const float totalTwistAngle = static_cast<float>(std::atan2(sinTwist, cosTwist));
         const double absTotalTwist = std::abs(static_cast<double>(totalTwistAngle));
 
-        // 3. Делим общий угол на минимальное число равных шагов, каждый из которых строго <= turnAndTwistDeg
+        // 3. Делим общий угол на равные шаги <= turnAndTwistDeg с ограничением по минимальной длине кольца
         const double maxStepRad = JPH::DegreesToRadians(std::max(turnAndTwistDeg, 1.0));
         const double totalCombinedAngle = cumAngleTable.back() + absTotalTwist;
 
         std::vector<Types::PhysPose> poses;
-        const int numSegments = static_cast<int>(std::ceil(totalCombinedAngle / maxStepRad));
+        int numSegments = static_cast<int>(std::ceil(totalCombinedAngle / maxStepRad));
+
+        const double minRingLength = minRingLengthFactor * avgDiameter;
+        if (minRingLength > 1e-6)
+        {
+            const int maxSegmentsByLength = std::max(1, static_cast<int>(std::floor(arcTable.back() / minRingLength)));
+            numSegments = std::min(numSegments, maxSegmentsByLength);
+        }
+
         if (numSegments <= 1)
             return poses;
 

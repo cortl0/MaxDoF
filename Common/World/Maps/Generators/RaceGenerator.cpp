@@ -39,6 +39,7 @@ namespace MaxDoF::Common::World::Maps::Generators
             }
 
             stubEnds[i] = outPort;
+            // stubEnds[i] = centerRoom.ports[i];
         }
 
         hlGraph.Connect(stubEnds[0], stubEnds[1], true, 0, false, false);

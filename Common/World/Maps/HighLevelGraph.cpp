@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "Common/Utils/PipeMath.h"
-#include "Common/Utils/PipeSplinePlanner.h"
 #include "Common/World/Maps/Meshes/Pipe.h"
 #include "Common/World/Maps/Meshes/Tetrahedron.h"
 #include "Common/World/Maps/Meshes/Triangle.h"
@@ -18,7 +17,6 @@ namespace MaxDoF::Common::World::Maps
 {
     namespace
     {
-        // Канонический флип: v[0] остаётся якорем фазы, меняются только v[1] и v[2]
         Types::Graph::TriangleVertexKeys PrepareTargetKeys(
             const Types::Graph::TriangleVertexKeys& rawKeys,
             uint8_t shift,
@@ -36,8 +34,6 @@ namespace MaxDoF::Common::World::Maps
             return res;
         }
 
-        // Автоподбор сдвига {0, 1, 2} по минимальной сумме квадратов длин продольных рёбер
-        // В HighLevelGraph.cpp замените FindBestPhaseShift на вариант с учётом поворота трассы:
         uint8_t FindBestPhaseShift(
             const Types::Graph& graph,
             const Types::Graph::TriangleVertexKeys& fromKeys,
@@ -51,7 +47,6 @@ namespace MaxDoF::Common::World::Maps
             const auto baseTarget = PrepareTargetKeys(rawToKeys, 0, needFlip);
             const JPH::Vec3 dirB = -Utils::CalculatePoseFromVertices(graph, baseTarget).orientation.RotateAxisZ();
 
-            // Параллельно переносим радиус-векторы вершин старта на плоскость финиша
             const JPH::Quat transport = JPH::Quat::sFromTo(dirA, dirB);
             std::array<JPH::Vec3, 3> transportedRelA;
             for (int i = 0; i < 3; ++i)
@@ -90,10 +85,11 @@ namespace MaxDoF::Common::World::Maps
     HighLevelGraph::TetrahedronHandle HighLevelGraph::AddTetrahedron(const JPH::RVec3& center, double radius)
     {
         const auto vertexBase = mGraph.vertices.size();
+        const auto nodeBase   = mGraph.nodes.size();
+
         Meshes::Tetrahedron tetrahedron;
         tetrahedron.GenerateVertices(center, radius);
         tetrahedron.FillGraph(mGraph);
-
         TetrahedronHandle handle;
         const auto& sides = Meshes::Tetrahedron::GetTrianglesVertexKeys();
         for (std::size_t i = 0; i < 4; ++i)
@@ -106,6 +102,13 @@ namespace MaxDoF::Common::World::Maps
                 }
             );
         }
+
+        handle.slice = GraphSlice{
+            .firstVertex = vertexBase,
+            .vertexCount = mGraph.vertices.size() - vertexBase,
+            .firstNode   = nodeBase,
+            .nodeCount   = mGraph.nodes.size() - nodeBase
+        };
         return handle;
     }
 
@@ -115,6 +118,9 @@ namespace MaxDoF::Common::World::Maps
         float radius,
         const JPH::Quat& rot)
     {
+        const auto vertexBase = mGraph.vertices.size();
+        const auto nodeBase   = mGraph.nodes.size();
+
         Meshes::Triangle tri;
         tri.GenerateRegularTriangleVertices(radius);
         tri.Rotate(rot);
@@ -134,22 +140,29 @@ namespace MaxDoF::Common::World::Maps
 
         return {
             .beginPort = CreatePort(beginKeys),
-            .endPort   = CreatePort(endKeys)
+            .endPort   = CreatePort(endKeys),
+            .slice     = GraphSlice{
+                .firstVertex = vertexBase,
+                .vertexCount = mGraph.vertices.size() - vertexBase,
+                .firstNode   = nodeBase,
+                .nodeCount   = mGraph.nodes.size() - nodeBase
+            }
         };
     }
 
-    HighLevelGraph::PortId HighLevelGraph::RegisterCustomTriangle
-    (
-        const Types::Graph::TriangleVertices& vertices
-    )
+    HighLevelGraph::PortId HighLevelGraph::RegisterCustomTriangle(
+        const Types::Graph::TriangleVertices& vertices)
     {
         const auto baseIdx = mGraph.vertices.size();
         mGraph.AddVertices(vertices);
         return CreatePort({baseIdx + 0, baseIdx + 1, baseIdx + 2});
     }
 
-    void HighLevelGraph::AddCap(PortId portId, bool flip)
+    HighLevelGraph::GraphSlice HighLevelGraph::AddCap(PortId portId, bool flip)
     {
+        const auto vertexBase = mGraph.vertices.size();
+        const auto nodeBase   = mGraph.nodes.size();
+
         auto keys = mPorts[portId].vertexKeys;
         if (flip)
             std::swap(keys[1], keys[2]);
@@ -159,21 +172,73 @@ namespace MaxDoF::Common::World::Maps
             Types::Graph::Node::Type::cTriangle,
             Types::Graph::VertexKeys{keys[0], keys[1], keys[2]}
         );
-    }
 
-    HighLevelGraph::PipeHandle HighLevelGraph::Connect
+        return GraphSlice{
+            .firstVertex = vertexBase,
+            .vertexCount = mGraph.vertices.size() - vertexBase,
+            .firstNode   = nodeBase,
+            .nodeCount   = mGraph.nodes.size() - nodeBase
+        };
+    }
+    std::optional<std::vector<Types::PhysPose>> HighLevelGraph::PreviewConnection
     (
         PortId fromPort,
         PortId toPort,
         bool useSpline,
         uint8_t phaseShift,
-        bool autoPhaseShift,
-        bool flip)
+        bool autoPhaseShift) const
     {
+        if (!useSpline)
+            return std::vector<Types::PhysPose>{};
+
         const auto& srcPort = mPorts[fromPort];
         const auto& dstPort = mPorts[toPort];
 
-        // 1. Всегда подбираем фазу и строим сплайн по неперевёрнутым портам (чтобы не менять направление потока)
+        const uint8_t effectiveShift = autoPhaseShift
+            ? FindBestPhaseShift(mGraph, srcPort.vertexKeys, dstPort.vertexKeys, false)
+            : phaseShift;
+
+        const Types::Graph::TriangleVertexKeys rawTargetKeys = PrepareTargetKeys(
+            dstPort.vertexKeys,
+            effectiveShift,
+            false
+        );
+
+        const Types::Graph::TriangleVertices startTri = {
+            mGraph.GetVertex(srcPort.vertexKeys[0]),
+            mGraph.GetVertex(srcPort.vertexKeys[1]),
+            mGraph.GetVertex(srcPort.vertexKeys[2])
+        };
+        const Types::Graph::TriangleVertices endTri = {
+            mGraph.GetVertex(rawTargetKeys[0]),
+            mGraph.GetVertex(rawTargetKeys[1]),
+            mGraph.GetVertex(rawTargetKeys[2])
+        };
+
+        return Utils::PipeSplinePlanner::Plan(
+            startTri,
+            endTri,
+            mConfig.defaultTurnAndTwistDeg,
+            mConfig.minRingLengthFactor,
+            mConfig.minSegmentLengthFactor
+        );
+    }
+
+    HighLevelGraph::PipeHandle HighLevelGraph::CommitConnection
+    (
+        PortId fromPort,
+        PortId toPort,
+        const std::vector<Types::PhysPose>& intermediatePoses,
+        uint8_t phaseShift,
+        bool autoPhaseShift,
+        bool flip)
+    {
+        const auto vertexBase = mGraph.vertices.size();
+        const auto nodeBase   = mGraph.nodes.size();
+
+        const auto& srcPort = mPorts[fromPort];
+        const auto& dstPort = mPorts[toPort];
+
         const uint8_t effectiveShift = autoPhaseShift
             ? FindBestPhaseShift(mGraph, srcPort.vertexKeys, dstPort.vertexKeys, false)
             : phaseShift;
@@ -195,10 +260,19 @@ namespace MaxDoF::Common::World::Maps
             pipe.FillGraph(mGraph, {.begin = a, .end = b});
         };
 
-        if (!useSpline)
+        if (intermediatePoses.empty())
         {
             emitSegment(srcPort.vertexKeys, rawTargetKeys);
-            return {fromPort, toPort};
+            return {
+                .beginPort = fromPort,
+                .endPort   = toPort,
+                .slice     = GraphSlice{
+                    .firstVertex = vertexBase,
+                    .vertexCount = mGraph.vertices.size() - vertexBase,
+                    .firstNode   = nodeBase,
+                    .nodeCount   = mGraph.nodes.size() - nodeBase
+                }
+            };
         }
 
         const Types::Graph::TriangleVertices startTri = {
@@ -206,21 +280,14 @@ namespace MaxDoF::Common::World::Maps
             mGraph.GetVertex(srcPort.vertexKeys[1]),
             mGraph.GetVertex(srcPort.vertexKeys[2])
         };
-        const Types::Graph::TriangleVertices endTri = {
-            mGraph.GetVertex(rawTargetKeys[0]),
-            mGraph.GetVertex(rawTargetKeys[1]),
-            mGraph.GetVertex(rawTargetKeys[2])
-        };
 
         const JPH::RVec3 startCenter = (startTri[0] + startTri[1] + startTri[2]) / 3.0;
         const JPH::Quat startInvRot  = Utils::CalculatePoseFromVertices(mGraph, srcPort.vertexKeys).orientation.Inversed();
 
-        const auto poses = Utils::PipeSplinePlanner::Plan(startTri, endTri);
-
         Meshes::Triangle sectionTri;
         Types::Graph::TriangleVertexKeys prevKeys = srcPort.vertexKeys;
 
-        for (const auto& pose : poses)
+        for (const auto& pose : intermediatePoses)
         {
             sectionTri.SetVertices(startTri);
             sectionTri.Translate(pose.position - startCenter);
@@ -235,6 +302,35 @@ namespace MaxDoF::Common::World::Maps
         }
 
         emitSegment(prevKeys, rawTargetKeys);
-        return {fromPort, toPort};
+        return {
+            .beginPort = fromPort,
+            .endPort   = toPort,
+            .slice     = GraphSlice{
+                .firstVertex = vertexBase,
+                .vertexCount = mGraph.vertices.size() - vertexBase,
+                .firstNode   = nodeBase,
+                .nodeCount   = mGraph.nodes.size() - nodeBase
+            }
+        };
+    }
+
+    HighLevelGraph::PipeHandle HighLevelGraph::Connect
+    (
+        PortId fromPort,
+        PortId toPort,
+        bool useSpline,
+        uint8_t phaseShift,
+        bool autoPhaseShift,
+        bool flip)
+    {
+        const auto posesOpt = PreviewConnection(fromPort, toPort, useSpline, phaseShift, autoPhaseShift);
+        return CommitConnection(
+            fromPort,
+            toPort,
+            posesOpt.value_or(std::vector<Types::PhysPose>{}),
+            phaseShift,
+            autoPhaseShift,
+            flip
+        );
     }
 }

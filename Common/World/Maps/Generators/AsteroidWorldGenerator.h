@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "Common/Types/LevelGraph.h"
+#include "Common/World/Maps/TopologyGraph.h"
 
 namespace MaxDoF::Common::World::Maps::Generators
 {
@@ -15,6 +16,17 @@ namespace MaxDoF::Common::World::Maps::Generators
     {
     public:
         AsteroidWorldGenerator() = delete;
+
+        static GeneratedWorld GenerateWorld(
+            const JPH::RVec3& offset,
+            const TopologyGenConfig& config = {}
+        );
+
+        static GeneratedWorld GenerateWorld(
+            const JPH::RVec3& offset,
+            std::uint32_t seed,
+            const TopologyGenConfig& config = {}
+        );
 
         static void GenerateGraph(Types::Graph& graph, const JPH::RVec3& offset);
         static void GenerateGraph(Types::Graph& graph, const JPH::RVec3& offset, std::uint32_t seed);

@@ -49,7 +49,7 @@ namespace MaxDoF::Common::World::Scenes
         }
         else
             return;
-// mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {50,50,50}, JPH::EActivation::Activate);
+
         // createBoxes({0.0, 0.0, 0.0});
 
         Types::Graph graph;

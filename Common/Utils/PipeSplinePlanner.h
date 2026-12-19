@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <optional>
 #include <vector>
 #include "Common/Types/LevelGraph.h"
 #include "Common/Types/Poses.h"
@@ -18,13 +19,17 @@ namespace MaxDoF::Common::Utils
             // [ 15.0 .. 60.0 ] = типичный диапазон
             // 2.0 = идеально гладкие туннели
             // 180.0 = невероятно ломаные туннели последней стадии
-        static constexpr double cDefaultTurnAndTwistDeg{60.0};
+        static constexpr double cDefaultTurnAndTwistDeg{30.0};
+        static constexpr double cDefaultMinRingLengthFactor{0.5};
+        static constexpr double cDefaultMinSegmentLengthFactor{2.0};
 
-        static std::vector<Types::PhysPose> Plan
+        static std::optional<std::vector<Types::PhysPose>> Plan
         (
             const Types::Graph::TriangleVertices& startTri,
             const Types::Graph::TriangleVertices& endTri,
-            double turnAndTwistDeg = cDefaultTurnAndTwistDeg
+            double turnAndTwistDeg = cDefaultTurnAndTwistDeg,
+            double minRingLengthFactor = cDefaultMinRingLengthFactor,
+            double minSegmentLengthFactor = cDefaultMinSegmentLengthFactor
         );
     };
 }
