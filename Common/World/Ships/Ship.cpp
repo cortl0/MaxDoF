@@ -244,6 +244,13 @@ namespace MaxDoF::Common::World::Ships
             const JPH::uint32 targetIdx = mTargetedInteractable.value();
             if (auto* item = mWorldManager.getInteractable(targetIdx))
             {
+                if (std::holds_alternative<Types::ReceiverData>(item->payload))
+                {
+                    if (mHasArtifact)
+                        LaunchArtifact();
+                    return;
+                }
+
                 float pickedMass = 0.0f;
                 bool picked = false;
 
@@ -255,10 +262,15 @@ namespace MaxDoF::Common::World::Ships
                 }
                 else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
                 {
-                    pickedMass = artifact->mass;
-                    mHasArtifact = true;
-                    mCollectedArtifactValue += artifact->value;
-                    picked = true;
+                    if (!mHasArtifact)
+                    {
+                        pickedMass = artifact->mass;
+                        mHasArtifact = true;
+                        mCarriedArtifactRadius = artifact->radius;
+                        mCarriedArtifactMass = artifact->mass;
+                        mCarriedArtifactValue = artifact->value;
+                        picked = true;
+                    }
                 }
 
                 if (picked)
@@ -280,6 +292,46 @@ namespace MaxDoF::Common::World::Ships
                 }
             }
         }
+    }
+#endif
+
+#ifdef MAXDOF_CLIENT_BUILD
+    void Ship::LaunchArtifact()
+    {
+        if (!mHasArtifact || !mWorldManager.PhysicsHavePlace())
+            return;
+        JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
+        const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
+        const JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
+        const JPH::Vec3 shipVelocity = bodyInterface->GetLinearVelocity(mEntity.physId);
+        const JPH::Vec3 globalForwardDirection = shipRot * (-JPH::Vec3::sAxisZ());
+        constexpr float cArtifactThrowSpeed = 25.0f;
+        const JPH::RVec3 spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + mCarriedArtifactRadius + 0.15f);
+        auto& artifactEntity = mWorldManager.createArtifact
+        (
+            Types::PhysPose{spawnPos, shipRot},
+            mCarriedArtifactRadius,
+            mCarriedArtifactMass,
+            mCarriedArtifactValue,
+            false
+        );
+        const JPH::Vec3 throwImpulse = shipVelocity + (globalForwardDirection * mCarriedArtifactMass * cArtifactThrowSpeed);
+        bodyInterface->AddImpulse(artifactEntity.physId, throwImpulse);
+        bodyInterface->AddImpulse(mEntity.physId, -throwImpulse);
+        JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
+        if (lock.Succeeded())
+        {
+            JPH::Body& body = lock.GetBody();
+            if (body.IsDynamic())
+            {
+                JPH::MotionProperties* motionProperties = body.GetMotionProperties();
+                float mass = 1.0f / motionProperties->GetInverseMass();
+                mass = std::max(100.0f, mass - mCarriedArtifactMass);
+                motionProperties->ScaleToMass(mass);
+            }
+        }
+        mHasArtifact = false;
+        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
     }
 #endif
 
@@ -327,6 +379,13 @@ namespace MaxDoF::Common::World::Ships
                 {
                     hint = "[F] Pick up artifact";
                     targetRadius = artifact->radius;
+                    hasTargetVisual = true;
+                }
+                else if (const auto* receiver = std::get_if<Types::ReceiverData>(&item->payload))
+                {
+                    if (mHasArtifact)
+                        hint = "[F] Deliver artifact";
+                    targetRadius = receiver->halfExtent * 1.414f;
                     hasTargetVisual = true;
                 }
 

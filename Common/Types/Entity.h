@@ -22,10 +22,11 @@ namespace MaxDoF::Common::Types
             cUndefined,
             cArtifact,
             cAsteroid,
-            cShip,
             cBullet,
             cNavBuoy,
-            cOtherObject
+            cOtherObject,
+            cReceiver,
+            cShip
         };
 
         Entity(const JPH::BodyID& physId

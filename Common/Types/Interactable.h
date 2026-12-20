@@ -40,7 +40,12 @@ namespace MaxDoF::Common::Types
         bool attachedToWall = true;
     };
 
-    using InteractablePayload = std::variant<BuoyData, ArtifactData>;
+    struct ReceiverData
+    {
+        float halfExtent = 1.0f;
+    };
+
+    using InteractablePayload = std::variant<BuoyData, ArtifactData, ReceiverData>;
 
     struct Interactable
     {

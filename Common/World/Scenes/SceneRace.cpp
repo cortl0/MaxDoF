@@ -19,7 +19,7 @@ namespace MaxDoF::Common::World::Scenes
 #ifdef MAXDOF_CLIENT_BUILD
     namespace
     {
-        std::vector<std::size_t> FindDeadEndRoomIds(const Maps::TopologyGraph& topology)
+        std::vector<std::size_t> FindRoomsWithAtLeastTwoCaps(const Maps::TopologyGraph& topology)
         {
             std::vector<std::size_t> result;
 
@@ -35,26 +35,8 @@ namespace MaxDoF::Common::World::Scenes
                         ++cappedPortsCount;
                 }
 
-                if (cappedPortsCount >= 3)
+                if (cappedPortsCount >= 2)
                     result.push_back(room.id);
-            }
-
-            if (!result.empty())
-                return result;
-
-            for (const auto& room : topology.rooms)
-            {
-                if (room.id == 0)
-                    continue;
-
-                for (const auto& port : room.ports)
-                {
-                    if (port.state == Maps::TopologyGraph::PortState::Capped)
-                    {
-                        result.push_back(room.id);
-                        break;
-                    }
-                }
             }
 
             return result;
@@ -96,7 +78,8 @@ namespace MaxDoF::Common::World::Scenes
             World::Engine::Manager& worldManager,
             const Maps::GeneratedWorld& world,
             const Maps::TopologyGraph::RoomNode& room,
-            std::size_t portIndex
+            std::size_t portIndex,
+            Types::BuoyColor color
         )
         {
             if (!worldManager.PhysicsHavePlace())
@@ -110,7 +93,7 @@ namespace MaxDoF::Common::World::Scenes
 
             worldManager.createBuoy(
                 Types::PhysPose{beaconPos, JPH::Quat::sIdentity()},
-                Types::BuoyColor::Yellow,
+                color,
                 cBeaconRadius,
                 cBeaconMass,
                 true
@@ -144,6 +127,31 @@ namespace MaxDoF::Common::World::Scenes
                 true
             );
         }
+
+        void SpawnReceiverOnCap
+        (
+            World::Engine::Manager& worldManager,
+            const Maps::GeneratedWorld& world,
+            const Maps::TopologyGraph::RoomNode& room,
+            std::size_t portIndex
+        )
+        {
+            if (!worldManager.PhysicsHavePlace())
+                return;
+
+            constexpr float cReceiverHalfExtent = 0.65f;
+            constexpr float cReceiverMass       = 1000.0f;
+
+            const JPH::RVec3 receiverPos = CalculatePointOnCapWithOffset(
+                world, room, portIndex, cReceiverHalfExtent
+            );
+
+            worldManager.createReceiver(
+                Types::PhysPose{receiverPos, JPH::Quat::sIdentity()},
+                cReceiverHalfExtent,
+                cReceiverMass
+            );
+        }
     }
 #endif
 
@@ -156,29 +164,42 @@ namespace MaxDoF::Common::World::Scenes
     {
     }
 
-    void SceneRace::spawnBeaconAndArtifactInRandomDeadEnd
-    (const Maps::GeneratedWorld& world)
+    void SceneRace::spawnMissionObjectives(const Maps::GeneratedWorld& world)
     {
 #ifdef MAXDOF_CLIENT_BUILD
-        const std::vector<std::size_t> candidateRoomIds = FindDeadEndRoomIds(world.topologyGraph);
-        if (candidateRoomIds.empty())
+        std::vector<std::size_t> candidateRoomIds = FindRoomsWithAtLeastTwoCaps(world.topologyGraph);
+        if (candidateRoomIds.size() < 2)
             return;
 
         std::random_device rd;
         std::mt19937 rng(rd());
-        std::uniform_int_distribution<std::size_t> roomDist(0, candidateRoomIds.size() - 1);
+        std::shuffle(candidateRoomIds.begin(), candidateRoomIds.end(), rng);
 
-        const auto& targetRoom = world.topologyGraph.rooms[candidateRoomIds[roomDist(rng)]];
-        std::vector<std::size_t> cappedPortIndices = CollectCappedPortIndices(targetRoom);
-        if (cappedPortIndices.empty())
-            return;
+        // 1. Первая комната: жёлтый маяк и артефакт
+        {
+            const auto& artifactRoom = world.topologyGraph.rooms[candidateRoomIds[0]];
+            std::vector<std::size_t> cappedPorts = CollectCappedPortIndices(artifactRoom);
+            std::shuffle(cappedPorts.begin(), cappedPorts.end(), rng);
 
-        std::shuffle(cappedPortIndices.begin(), cappedPortIndices.end(), rng);
+            if (!cappedPorts.empty())
+                SpawnBeaconOnCap(mWorldManager, world, artifactRoom, cappedPorts[0], Types::BuoyColor::Yellow);
 
-        SpawnBeaconOnCap(mWorldManager, world, targetRoom, cappedPortIndices[0]);
+            if (cappedPorts.size() >= 2)
+                SpawnArtifactOnCap(mWorldManager, world, artifactRoom, cappedPorts[1]);
+        }
 
-        if (cappedPortIndices.size() >= 2)
-            SpawnArtifactOnCap(mWorldManager, world, targetRoom, cappedPortIndices[1]);
+        // 2. Вторая комната: бирюзовый маяк и куб-приёмник на свободной заглушке
+        {
+            const auto& dropOffRoom = world.topologyGraph.rooms[candidateRoomIds[1]];
+            std::vector<std::size_t> cappedPorts = CollectCappedPortIndices(dropOffRoom);
+            std::shuffle(cappedPorts.begin(), cappedPorts.end(), rng);
+
+            if (!cappedPorts.empty())
+                SpawnBeaconOnCap(mWorldManager, world, dropOffRoom, cappedPorts[0], Types::BuoyColor::Cyan);
+
+            if (cappedPorts.size() >= 2)
+                SpawnReceiverOnCap(mWorldManager, world, dropOffRoom, cappedPorts[1]);
+        }
 #else
         (void)world;
 #endif
@@ -218,6 +239,6 @@ namespace MaxDoF::Common::World::Scenes
         mWorldManager.createMesh(meshData);
         mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
 
-        spawnBeaconAndArtifactInRandomDeadEnd(world);
+        spawnMissionObjectives(world);
     }
 }

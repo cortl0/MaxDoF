@@ -36,13 +36,15 @@ namespace MaxDoF::Common::World::Ships
         std::optional<JPH::uint32> mTargetedInteractable{};
         Types::Entity mEntity;
         bool mHasArtifact{};
-        uint32_t mCollectedArtifactValue{};
+        float mCarriedArtifactRadius{0.45f};
+        float mCarriedArtifactMass{150.0f};
+        uint32_t mCarriedArtifactValue{};
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
         Ogre::SceneNode* mLightNode{};
         Ogre::Light* mLight{};
+        void LaunchArtifact();
 #endif
-
     public:
         Ship(World::Engine::Manager&);
         ~Ship();

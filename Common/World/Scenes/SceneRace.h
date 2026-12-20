@@ -14,8 +14,7 @@ namespace MaxDoF::Common::World::Scenes
 
     class SceneRace : public Scene
     {
-        void spawnBeaconAndArtifactInRandomDeadEnd
-        (const Maps::GeneratedWorld& world);
+        void spawnMissionObjectives(const Maps::GeneratedWorld& world);
 
     public:
         SceneRace(World::Engine::Manager&);

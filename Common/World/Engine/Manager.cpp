@@ -183,6 +183,33 @@ namespace MaxDoF::Common::World::Engine
         return mEntities.GetEntities().back();
     }
 
+#ifdef MAXDOF_CLIENT_BUILD
+    Types::Entity& Manager::createReceiver
+    (
+        const Types::PhysPose& pose,
+        float halfExtent,
+        float mass
+    )
+    {
+        auto& entity = createCube(
+            Types::Entity::Type::cReceiver,
+            pose,
+            JPH::Vec3::sReplicate(halfExtent),
+            mass,
+            false,
+            false
+        );
+
+        mInteractables[entity.physId.GetIndex()] = Types::Interactable{
+            .physId = entity.physId,
+            .payload = Types::ReceiverData{
+                .halfExtent = halfExtent
+            }
+        };
+        return entity;
+    }
+#endif
+
     void Manager::destroyEntity(JPH::uint32 bodyIndex)
     {
         auto entity = mEntities.RemoveEntity(bodyIndex);

@@ -18,10 +18,12 @@ namespace MaxDoF::Common::World::GameLogic
 
     bool BulletWith(const Types::Entity::Type type)
     {
-        return !(
+        return
+        !(
             type == Types::Entity::Type::cArtifact ||
             type == Types::Entity::Type::cAsteroid ||
             type == Types::Entity::Type::cNavBuoy ||
+            type == Types::Entity::Type::cReceiver ||
             type == Types::Entity::Type::cShip
         );
     }
@@ -141,6 +143,16 @@ namespace MaxDoF::Common::World::GameLogic
 
             tryAttachBuoy(index1, type1, type2);
             tryAttachBuoy(index2, type2, type1);
+
+            auto checkArtifactDelivery = [&](JPH::uint32 artifactIdx, Types::Entity::Type tA, Types::Entity::Type tB)
+            {
+                if (tA == Types::Entity::Type::cArtifact && tB == Types::Entity::Type::cReceiver)
+                    mWorldManager.destroyEntity(artifactIdx);
+            };
+
+            checkArtifactDelivery(index1, type1, type2);
+            checkArtifactDelivery(index2, type2, type1);
+
         }
     }
 }

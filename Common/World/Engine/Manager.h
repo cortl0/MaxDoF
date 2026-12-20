@@ -40,9 +40,15 @@ namespace MaxDoF::Common::World::Engine
         ~Manager();
 
 #ifdef MAXDOF_CLIENT_BUILD
+        Types::Entity& createReceiver
+        (
+            const Types::PhysPose& pose,
+            float halfExtent = 0.65f,
+            float mass = 1000.0f
+        );
+
         Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
-
         Types::Entity& createBuoy
         (
             const Types::PhysPose& pose,
