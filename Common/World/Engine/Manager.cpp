@@ -5,12 +5,14 @@
 
 #include "Common/World/Engine/Manager.h"
 
+#include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
+
 #ifdef MAXDOF_CLIENT_BUILD
 #include <array>
 #include <cmath>
-#include <Jolt/Physics/Collision/RayCast.h>
-#include <Jolt/Physics/Collision/CastResult.h>
-#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include "Game/Core/Graphics/PlatformPaths.h"
 #include "Game/Core/Utils/Converters.h"
@@ -38,7 +40,10 @@ namespace MaxDoF::Common::World::Engine
                 if (inBody.GetID() == mShipId)
                     return false;
                 const auto type = static_cast<Types::Entity::Type>(inBody.GetUserData());
-                return type != Types::Entity::Type::cBullet && type != Types::Entity::Type::cShip;
+                return
+                    type != Types::Entity::Type::cBullet &&
+                    type != Types::Entity::Type::cShip &&
+                    type != Types::Entity::Type::cNavBuoy;
             }
 
         private:
@@ -131,6 +136,7 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
         mGraphics.destroyNodeRecursively(entity.value().graphNode);
 #endif
+        mInteractables.erase(bodyIndex);
     }
 
     Types::Entity& Manager::createCube(
@@ -178,6 +184,41 @@ namespace MaxDoF::Common::World::Engine
         }
 
         mAudioSystem.PlayEvent(soundId, {position.GetX(), position.GetY(), position.GetZ()});
+    }
+
+    Types::Entity& Manager::createBuoy(
+        const Types::PhysPose& pose,
+        Types::BuoyColor color,
+        float radius,
+        float mass,
+        bool attachedToWall)
+    {
+        JPH::SphereShapeSettings shapeSettings(radius);
+        shapeSettings.mUserData = static_cast<JPH::uint64>(Types::Entity::Type::cNavBuoy);
+        const JPH::BodyID bodyId = mPhysics.setBodySettings(
+            Types::Entity::Type::cNavBuoy,
+            shapeSettings.Create(),
+            pose,
+            mass,
+            !attachedToWall,
+            !attachedToWall
+        );
+
+        auto& entity = createEntity(
+            mGraphics.createBuoySphere(Game::Core::Utils::PhysPoseToGraphPose(pose), radius, color),
+            bodyId
+        );
+
+        mInteractables[bodyId.GetIndex()] = Types::Interactable{
+            .physId = bodyId,
+            .payload = Types::BuoyData{
+                .color = color,
+                .radius = radius,
+                .mass = mass,
+                .attachedToWall = attachedToWall
+            }
+        };
+        return entity;
     }
 
     void Manager::initAudio()
@@ -252,5 +293,55 @@ namespace MaxDoF::Common::World::Engine
         Game::Core::Utils::removeMesh(mGraphics.cAsteroidMeshName);
 #endif
         mShipBodyId = JPH::BodyID();
+        mInteractables.clear();
+    }
+
+    Types::Interactable* Manager::getInteractable(JPH::uint32 bodyIndex) noexcept
+    {
+        auto it = mInteractables.find(bodyIndex);
+        return (it != mInteractables.end()) ? &it->second : nullptr;
+    }
+
+    const Types::Interactable* Manager::getInteractable(JPH::uint32 bodyIndex) const noexcept
+    {
+        auto it = mInteractables.find(bodyIndex);
+        return (it != mInteractables.end()) ? &it->second : nullptr;
+    }
+
+    std::optional<JPH::uint32> Manager::rayCastInteractable
+    (
+        const JPH::RVec3& origin,
+        const JPH::Vec3& dir,
+        double maxDist
+    ) const
+    {
+        const auto* physSys = mPhysics.getPhysicsSystem();
+        if (!physSys)
+            return std::nullopt;
+
+        const JPH::RRayCast ray(origin, dir * static_cast<float>(maxDist));
+        JPH::RayCastResult hit;
+
+        class IgnoreShipFilter final : public JPH::BodyFilter
+        {
+        public:
+            explicit IgnoreShipFilter(JPH::BodyID shipId) noexcept : mShipId(shipId) {}
+            bool ShouldCollide(const JPH::BodyID& inBodyID) const override { return inBodyID != mShipId; }
+        private:
+            JPH::BodyID mShipId;
+        };
+
+        const IgnoreShipFilter filter(mShipBodyId);
+        const JPH::BroadPhaseLayerFilter bpFilter;
+        const JPH::ObjectLayerFilter objFilter;
+
+        if (!physSys->GetNarrowPhaseQuery().CastRay(ray, hit, bpFilter, objFilter, filter))
+            return std::nullopt;
+
+        const JPH::uint32 bodyIndex = hit.mBodyID.GetIndex();
+        if (mInteractables.find(bodyIndex) != mInteractables.end())
+            return bodyIndex;
+
+        return std::nullopt;
     }
 }

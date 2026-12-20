@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include <optional>
+#include <unordered_map>
+
 #include "Common/World/Engine/Entities.h"
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -13,6 +16,7 @@
 #endif
 
 #include "Common/World/Engine/Physics.h"
+#include "Common/Types/Interactable.h"
 #include "Common/Types/LevelGraph.h"
 
 namespace Ogre { class SceneNode; }
@@ -29,15 +33,29 @@ namespace MaxDoF::Common::World::Engine
         Game::World::Engine::Audio::AudioSystem mAudioSystem;
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
+        std::unordered_map<JPH::uint32, Types::Interactable> mInteractables;
 
     public:
         Manager();
         ~Manager();
+
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
+
+        Types::Entity& createBuoy
+        (
+            const Types::PhysPose& pose,
+            Types::BuoyColor color,
+            float radius = 0.25f,
+            float mass = 5.0f,
+            bool attachedToWall = false
+        );
+
         void initAudio();
 #endif
+        Types::Interactable* getInteractable(JPH::uint32 bodyIndex) noexcept;
+        const Types::Interactable* getInteractable(JPH::uint32 bodyIndex) const noexcept;
         JPH::PhysicsSystem* getPhysicsSystem() noexcept { return mPhysics.getPhysicsSystem(); }
         void initialize(unsigned int maxBodies);
 
@@ -51,6 +69,14 @@ namespace MaxDoF::Common::World::Engine
         JPH::BodyID getShipBodyId() const noexcept { return mShipBodyId; }
         bool PhysicsHavePlace();
         void resetWorld();
+
+        std::optional<JPH::uint32> rayCastInteractable
+        (
+            const JPH::RVec3& origin,
+            const JPH::Vec3& dir,
+            double maxDist
+        ) const;
+
         void update(float timeSinceLast, const JPH::BodyID& shipBodyId);
         JPH::BodyInterface* getBodyInterface() noexcept { return mPhysics.getBodyInterface(); }
         Types::Entity& createCube(

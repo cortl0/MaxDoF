@@ -5,6 +5,8 @@
 
 #include "Game/World/Ships/ShipController.h"
 
+#include <algorithm>
+
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
 
@@ -140,21 +142,20 @@ namespace MaxDoF::Game::World::Ships
                 global_torque = body_rotation * local_torque;
             }
             
-            // mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
-            // thrustMultiplier -= global_torque.Length() / timeSinceLast;
+            // Привязываем чувствительность к эталонному шагу 1/60 сек, чтобы поведение не зависело от FPS
+            constexpr float cRefDeltaTime = 1.0f / 60.0f;
+            const float dtScale = (timeSinceLast > 0.0f) ? (timeSinceLast / cRefDeltaTime) : 1.0f;
+            global_torque *= dtScale;
 
-            auto global_torque_length_imp = global_torque.Length() / timeSinceLast;
+            auto global_torque_length_imp = global_torque.Length() / std::max(timeSinceLast, 1e-6f);
             if(global_torque_length_imp > thrustMultiplier)
             {
                 global_torque_length_imp = thrustMultiplier;
-                // global_torque = global_torque * global_torque_length_imp / timeSinceLast;
-
                 global_torque = global_torque.Normalized() * (thrustMultiplier * timeSinceLast);
             }
+
             mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
-
             thrustMultiplier -= global_torque_length_imp;
-
             return true;
         }
 

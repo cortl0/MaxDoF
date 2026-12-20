@@ -65,7 +65,7 @@ namespace MaxDoF::Game
         mWorldManager.setReflectionBoost( reflBoost );
 
 #ifdef MAXDOF_CLIENT_BUILD
-        mTextOverlayManager.createCrosshair();
+        mWorldManager.getGraphics().getTextOverlayManager().createCrosshair();
         mTextOverlayManager.createDebugTextOverlay();
 
         mGraphicsSystem->getSceneManager()->setForwardClustered(
@@ -191,6 +191,9 @@ namespace MaxDoF::Game
             ov->hide();
         if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "DebugText" ) )
             ov->hide();
+
+        mWorldManager.getGraphics().getTextOverlayManager().setInteractHint( "" );
+        mWorldManager.getGraphics().getTextOverlayManager().setTargetBrackets( false, 0.0f, 0.0f, 0.0f );
     }
 
     Ogre::String GetKeysString(const World::Ships::ControllerData& d)
@@ -337,6 +340,10 @@ namespace MaxDoF::Game
 
             case SDL_MOUSEMOTION:
                 mouseMoved( evt );
+                break;
+
+            case SDL_MOUSEWHEEL:
+                mMouseController.mouseWheel( evt );
                 break;
 
             default:

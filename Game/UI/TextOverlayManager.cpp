@@ -202,6 +202,119 @@ namespace MaxDoF::Game::UI
         // Добавляем всю конструкцию на слой оверлея и включаем отображение
         auto* crosshairOverlay = overlayManager.create("CrosshairOverlay");
         crosshairOverlay->add2D(crosshairRoot);
+
+        {
+            auto* bracketsRoot = static_cast<Ogre::v1::OverlayContainer*>
+            (
+                overlayManager.createOverlayElement("Panel", "TargetBracketsRootPanel")
+            );
+            bracketsRoot->setMetricsMode(Ogre::v1::GMM_RELATIVE);
+            bracketsRoot->setPosition(0.0f, 0.0f);
+            bracketsRoot->setDimensions(1.0f, 1.0f);
+            crosshairOverlay->add2D(bracketsRoot);
+
+            for (size_t i = 0; i < mTargetBracketSegments.size(); ++i)
+            {
+                const Ogre::String elemName = "TargetBracketSeg_" + std::to_string(i);
+                auto* seg = overlayManager.createOverlayElement("Panel", elemName);
+                seg->setMetricsMode(Ogre::v1::GMM_PIXELS);
+                seg->setHorizontalAlignment(Ogre::v1::GHA_LEFT);
+                seg->setVerticalAlignment(Ogre::v1::GVA_TOP);
+                seg->setMaterialName(materialName);
+                seg->hide();
+                bracketsRoot->addChild(seg);
+                mTargetBracketSegments[i] = seg;
+            }
+        }
+
+        {
+            mInteractHintShadow = static_cast<Ogre::v1::TextAreaOverlayElement*>(
+                overlayManager.createOverlayElement("TextArea", "CrosshairInteractHintShadow")
+            );
+            mInteractHintShadow->setMetricsMode(Ogre::v1::GMM_PIXELS);
+            mInteractHintShadow->setFontName("DebugFont");
+            mInteractHintShadow->setCharHeight(20.0f);
+            mInteractHintShadow->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
+            mInteractHintShadow->setColour(Ogre::ColourValue::Black);
+            mInteractHintShadow->setPosition(2.0f, 24.0f);
+
+            mInteractHintText = static_cast<Ogre::v1::TextAreaOverlayElement*>(
+                overlayManager.createOverlayElement("TextArea", "CrosshairInteractHintText")
+            );
+            mInteractHintText->setMetricsMode(Ogre::v1::GMM_PIXELS);
+            mInteractHintText->setFontName("DebugFont");
+            mInteractHintText->setCharHeight(20.0f);
+            mInteractHintText->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
+            mInteractHintText->setColour(Ogre::ColourValue(0.3f, 1.0f, 0.5f, 1.0f));
+            mInteractHintText->setPosition(0.0f, 22.0f);
+
+            crosshairRoot->addChild(mInteractHintShadow);
+            crosshairRoot->addChild(mInteractHintText);
+        }
+
         crosshairOverlay->show();
+    }
+    void TextOverlayManager::setInteractHint( const Ogre::String& hint )
+    {
+        if (mLastHint == hint)
+            return;
+        mLastHint = hint;
+
+        if (mInteractHintText)
+            mInteractHintText->setCaption(hint);
+        if (mInteractHintShadow)
+            mInteractHintShadow->setCaption(hint);
+    }
+
+    void TextOverlayManager::setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx )
+    {
+        if (!mTargetBracketSegments[0])
+            return;
+
+        if (!visible)
+        {
+            if (!mBracketsVisible)
+                return;
+            mBracketsVisible = false;
+            for (auto* seg : mTargetBracketSegments)
+                seg->hide();
+            return;
+        }
+        mBracketsVisible = true;
+
+        constexpr float cThickness = 8.0f;
+        const float armLen = std::clamp(halfSizePx * 0.55f, 12.0f, 36.0f);
+
+        const float left   = centerX - halfSizePx;
+        const float right  = centerX + halfSizePx;
+        const float top    = centerY - halfSizePx;
+        const float bottom = centerY + halfSizePx;
+
+        // 0-1: Верхний-левый угол
+        mTargetBracketSegments[0]->setPosition(left, top);
+        mTargetBracketSegments[0]->setDimensions(armLen, cThickness);
+        mTargetBracketSegments[1]->setPosition(left, top);
+        mTargetBracketSegments[1]->setDimensions(cThickness, armLen);
+
+        // 2-3: Верхний-правый угол
+        mTargetBracketSegments[2]->setPosition(right - armLen, top);
+        mTargetBracketSegments[2]->setDimensions(armLen, cThickness);
+        mTargetBracketSegments[3]->setPosition(right - cThickness, top);
+        mTargetBracketSegments[3]->setDimensions(cThickness, armLen);
+
+        // 4-5: Нижний-левый угол
+        mTargetBracketSegments[4]->setPosition(left, bottom - cThickness);
+        mTargetBracketSegments[4]->setDimensions(armLen, cThickness);
+        mTargetBracketSegments[5]->setPosition(left, bottom - armLen);
+        mTargetBracketSegments[5]->setDimensions(cThickness, armLen);
+
+        // 6-7: Нижний-правый угол
+        mTargetBracketSegments[6]->setPosition(right - armLen, bottom - cThickness);
+        mTargetBracketSegments[6]->setDimensions(armLen, cThickness);
+        mTargetBracketSegments[7]->setPosition(right - cThickness, bottom - armLen);
+        mTargetBracketSegments[7]->setDimensions(cThickness, armLen);
+
+        for (auto* seg : mTargetBracketSegments)
+            seg->show();
     }
 }

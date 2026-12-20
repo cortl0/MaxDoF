@@ -11,17 +11,20 @@ namespace MaxDoF::Game::Core::Input
 {
     class MouseController
     {
-        float mRelativeX;
-        float mRelativeY;
+        float mRelativeX{};
+        float mRelativeY{};
+        bool mWheelUpTriggered{};
 
     public:
         MouseController();
 
         void mouseMoved( const SDL_Event &arg );
+        void mouseWheel( const SDL_Event &arg );
         void reset();
 
         float getRelativeX() const { return mRelativeX; }
         float getRelativeY() const { return mRelativeY; }
+        bool isWheelUpTriggered() const { return mWheelUpTriggered; }
         bool isLeftButtonPressed() const;
         bool isRightButtonPressed() const;
     };

@@ -13,6 +13,9 @@ namespace MaxDoF::Game::World::Ships
     {
         float mouse_dx{};
         float mouse_dy{};
+        bool selectPrimaryWeaponTriggered{}; // Колесо мыши вверх -> снаряды
+        bool selectOrCycleBuoyTriggered{};   // Клавиша 5 -> выбор буя / смена цвета
+        bool interactTriggered{};            // Клавиша F -> подобрать объект в прицеле
         bool leftMouseButtonPressed{};
         bool rightMouseButtonPressed{};
         Ogre::Vector3 moveDir{Ogre::Vector3::ZERO};

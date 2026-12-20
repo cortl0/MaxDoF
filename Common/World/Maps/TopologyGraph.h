@@ -23,17 +23,17 @@ namespace MaxDoF::Common::World::Maps
         int maxRooms                      = 100;
         float pipeDiameter                = 1.0f;
 
-        int minBranchSegments             = 3;
-        int maxBranchSegments             = 7;
-        double minSegmentLengthFactor     = 2.0;
-        double maxSegmentLengthFactor     = 5.0;
+        int minBranchSegments             = 2;
+        int maxBranchSegments             = 5;
+        double minSegmentLengthFactor     = 3.0;
+        double maxSegmentLengthFactor     = 7.0;
 
         float maxAngleDeg                 = 30.0f;
 
         double hubSpokeLengthFactor       = 2.0; // Длина патрубка при подключении к грани (в радиусах тетраэдра)
         double capsuleSafetyFactor        = 2.0; // Запас радиуса ограничивающей капсулы
 
-        double maxLoopConnectRadiusFactor = 50.0; // Макс. дистанция поиска соседа для замыкания (в диаметрах)
+        double maxLoopConnectRadiusFactor = 35.0; // Макс. дистанция поиска соседа для замыкания (в диаметрах)
         std::size_t maxLoopCandidates     = 6;
         double collinearEpsilon           = 0.01;
         double loopClosureProbability     = 0.15; // Доля свободных граней тетраэдров, участвующих в замыкании петель (остальные сразу глушатся)

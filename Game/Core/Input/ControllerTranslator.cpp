@@ -27,11 +27,14 @@ namespace MaxDoF::Game::Core::Input
         outData.moveDir = Ogre::Vector3( static_cast<float>(moveX),
                                         static_cast<float>(moveY),
                                         static_cast<float>(moveZ) );
+        outData.selectOrCycleBuoyTriggered = keys.buoyCycle;
+        outData.interactTriggered = keys.interact;
 
         if( mouse )
         {
             outData.mouse_dx = mouse->getRelativeX();
             outData.mouse_dy = mouse->getRelativeY();
+            outData.selectPrimaryWeaponTriggered = mouse->isWheelUpTriggered();
             outData.leftMouseButtonPressed = mouse->isLeftButtonPressed();
             outData.rightMouseButtonPressed = mouse->isRightButtonPressed();
         }

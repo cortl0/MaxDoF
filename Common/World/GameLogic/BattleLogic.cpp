@@ -20,6 +20,7 @@ namespace MaxDoF::Common::World::GameLogic
     {
         return !(
             type == Types::Entity::Type::cAsteroid ||
+            type == Types::Entity::Type::cNavBuoy ||
             type == Types::Entity::Type::cShip
         );
     }
@@ -117,6 +118,28 @@ namespace MaxDoF::Common::World::GameLogic
 
             if (needDestroy.second)
                 mWorldManager.destroyEntity(index2);
+
+            auto tryAttachBuoy = [&](JPH::uint32 buoyIdx, Types::Entity::Type buoyType, Types::Entity::Type otherType)
+            {
+                if (buoyType != Types::Entity::Type::cNavBuoy || otherType != Types::Entity::Type::cAsteroid)
+                    return;
+
+                auto* interactable = mWorldManager.getInteractable(buoyIdx);
+                if (!interactable)
+                    return;
+
+                auto* buoy = std::get_if<Types::BuoyData>(&interactable->payload);
+                if (!buoy || buoy->attachedToWall)
+                    return;
+
+                buoy->attachedToWall = true;
+                auto* bodyInterface = mWorldManager.getBodyInterface();
+                bodyInterface->SetLinearAndAngularVelocity(interactable->physId, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+                bodyInterface->SetMotionType(interactable->physId, JPH::EMotionType::Static, JPH::EActivation::DontActivate);
+            };
+
+            tryAttachBuoy(index1, type1, type2);
+            tryAttachBuoy(index2, type2, type1);
         }
     }
 }

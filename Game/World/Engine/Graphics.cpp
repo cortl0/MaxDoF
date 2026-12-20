@@ -8,6 +8,8 @@
 #include <iostream>
 #include <OgreHlmsPbs.h>
 #include <OgreHlmsPbsDatablock.h>
+#include <OgreHlmsUnlit.h>
+#include <OgreHlmsUnlitDatablock.h>
 #include <OgreItem.h>
 #include <OgreSceneManager.h>
 #include <OgreTextureGpuManager.h>
@@ -222,7 +224,7 @@ namespace MaxDoF::Game::World::Engine
         );
         texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
         stoneDatablock->setTexture( Ogre::PBSM_DIFFUSE, texture, &samplerblock );
-        globalStaticNode = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SceneMemoryMgrTypes::SCENE_DYNAMIC);
+        globalStaticNode = sceneManager->getRootSceneNode( Ogre::SCENE_DYNAMIC )->createChildSceneNode(Ogre::SceneMemoryMgrTypes::SCENE_DYNAMIC);
     }
 
     Ogre::SceneNode* Graphics::createCube(const Common::Types::GraphPose& pose, const Ogre::Vector3& halfSize, Ogre::SceneNode* parent)
@@ -265,7 +267,7 @@ namespace MaxDoF::Game::World::Engine
         Ogre::SceneNode* node;
 
         if(parent == nullptr)
-            node = sceneManager->getRootSceneNode()->createChildSceneNode( Ogre::SCENE_DYNAMIC );
+            node = sceneManager->getRootSceneNode( Ogre::SCENE_DYNAMIC )->createChildSceneNode( Ogre::SCENE_DYNAMIC );
         else
             node = parent->createChildSceneNode( Ogre::SCENE_DYNAMIC );
 
@@ -301,9 +303,73 @@ namespace MaxDoF::Game::World::Engine
         }
     }
 
-    void Graphics::setPositionOfGlobalStaticNode(const Ogre::Vector3 & position)
+    Ogre::String Graphics::getBuoyMaterialName(Common::Types::BuoyColor color) const
     {
-        globalStaticNode->setPosition(position);
+        using Common::Types::BuoyColor;
+        Ogre::String matName = "BuoyMaterial_Blue";
+        Ogre::ColourValue col(0.15f, 0.55f, 1.0f, 1.0f);
+
+        switch (color)
+        {
+            case BuoyColor::Red:
+                matName = "BuoyMaterial_Red";
+                col = Ogre::ColourValue(1.0f, 0.15f, 0.15f, 1.0f);
+                break;
+            case BuoyColor::Blue:
+                matName = "BuoyMaterial_Blue";
+                col = Ogre::ColourValue(0.15f, 0.55f, 1.0f, 1.0f);
+                break;
+            case BuoyColor::Green:
+                matName = "BuoyMaterial_Green";
+                col = Ogre::ColourValue(0.15f, 1.0f, 0.25f, 1.0f);
+                break;
+            case BuoyColor::Yellow:
+                matName = "BuoyMaterial_Yellow";
+                col = Ogre::ColourValue(1.0f, 0.9f, 0.15f, 1.0f);
+                break;
+            case BuoyColor::Cyan:
+                matName = "BuoyMaterial_Cyan";
+                col = Ogre::ColourValue(0.15f, 1.0f, 0.95f, 1.0f);
+                break;
+        }
+
+        auto* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        auto* hlmsUnlit = static_cast<Ogre::HlmsUnlit*>(hlmsManager->getHlms(Ogre::HLMS_UNLIT));
+        if (!hlmsUnlit->getDatablock(matName))
+        {
+            auto* unlitDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(
+                hlmsUnlit->createDatablock(matName, matName, Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec())
+            );
+            unlitDatablock->setUseColour(true);
+            unlitDatablock->setColour(col);
+        }
+
+        return matName;
+    }
+
+    Ogre::SceneNode* Graphics::createBuoySphere(
+        const Common::Types::GraphPose& pose,
+        float radius,
+        Common::Types::BuoyColor color,
+        Ogre::SceneNode* parent
+    )
+    {
+        auto* node = createSphere(pose, radius, parent);
+        if (node && node->numAttachedObjects() > 0)
+        {
+            if (auto* item = dynamic_cast<Ogre::Item*>(node->getAttachedObject(0)))
+            {
+                item->setDatablock(getBuoyMaterialName(color));
+                item->setCastShadows(false);
+            }
+        }
+        return node;
+    }
+
+    void Graphics::setPositionOfGlobalStaticNode(const Ogre::Vector3& pos)
+    {
+        if (globalStaticNode)
+            globalStaticNode->setPosition(pos);
     }
 
 void Graphics::printAllMaterials()

@@ -19,11 +19,12 @@ namespace MaxDoF::Common::Types
         using UserDataType = JPH::uint64;
         enum class Type : UserDataType
         {
-                cUndefined,
-                cAsteroid,
-                cShip,
-                cBullet,
-                cOtherObject
+            cUndefined,
+            cAsteroid,
+            cShip,
+            cBullet,
+            cNavBuoy,
+            cOtherObject
         };
 
         Entity(const JPH::BodyID& physId

@@ -7,9 +7,7 @@
 
 namespace MaxDoF::Game::Core::Input
 {
-    MouseController::MouseController() :
-        mRelativeX( 0.0f ),
-        mRelativeY( 0.0f )
+    MouseController::MouseController()
     {
     }
 
@@ -19,10 +17,17 @@ namespace MaxDoF::Game::Core::Input
         mRelativeY += static_cast<float>( arg.motion.yrel );
     }
 
+    void MouseController::mouseWheel( const SDL_Event &arg )
+    {
+        if( arg.wheel.y > 0 )
+            mWheelUpTriggered = true;
+    }
+
     void MouseController::reset()
     {
         mRelativeX = 0.0f;
         mRelativeY = 0.0f;
+        mWheelUpTriggered = false;
     }
 
     bool MouseController::isLeftButtonPressed() const

@@ -240,6 +240,8 @@ namespace MaxDoF::Common::World::Scenes
         createAudioHelixSpheres();
         // createStaticLights();
 #endif
+
+        mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
     }
 
     void SceneTest::Update()

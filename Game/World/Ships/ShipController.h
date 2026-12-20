@@ -31,7 +31,7 @@ namespace MaxDoF::Game::World::Ships
         const float           mSensitivityRoll{ 0.24f };    // При умножении на дельту мыши получаем Ньютоны
         const float           mThrustMultiplier;            // Сила тяги маршевых двигателей в Ньютонах
 
-        JPH::Vec3 mShipPreviousPosition{-JPH::Vec3::sAxisZ()};
+        JPH::Vec3 mShipPreviousPosition{-JPH::Vec3::sZero()};
         JPH::Quat mShipPreviousOrientation{JPH::Quat::sIdentity()};
         const float CalculateMaxEngineForce(float radius, float mass) noexcept;
         bool updateMouse

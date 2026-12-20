@@ -5,11 +5,14 @@
 
 #pragma once
 
+#include <optional>
+
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreCamera.h>
 #include "Game/World/Ships/Dashboard.h"
 #endif
 
+#include "Common/Types/Interactable.h"
 #include "Common/Types/Telemetry.h"
 #include "Common/World/Engine/Manager.h"
 
@@ -21,15 +24,22 @@ namespace MaxDoF::Common::World::Ships
 {
     class Ship
     {
+        static constexpr int cInitialBullets = 250;
+        static constexpr int cInitialBuoys   = 20;
+
         World::Engine::Manager& mWorldManager;
+        int mNumBullets{cInitialBullets};
+        float mFireCooldown{};
+        bool mBuoyMode{false};
+        Types::BuoyColor mSelectedBuoyColor{Types::BuoyColor::Blue};
+        int mNumBuoys{cInitialBuoys};
+        std::optional<JPH::uint32> mTargetedInteractable{};
         Types::Entity mEntity;
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
         Ogre::SceneNode* mLightNode{};
         Ogre::Light* mLight{};
 #endif
-        int mNumBullets{250};
-        float mFireCooldown{};
 
     public:
         Ship(World::Engine::Manager&);
@@ -43,5 +53,11 @@ namespace MaxDoF::Common::World::Ships
 #endif
         void CreateBullet(float timeSinceLast, bool needCreate);
         Types::Entity& createShipEntity();
+
+    private:
+#ifdef MAXDOF_CLIENT_BUILD
+        void HandleEquipmentInput(const Game::World::Ships::ControllerData&);
+#endif
+        void UpdateTargetHighlight();
     };
 }

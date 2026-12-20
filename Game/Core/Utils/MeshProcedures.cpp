@@ -368,7 +368,7 @@ namespace MaxDoF::Game::Core::Utils
 
     void createMeshFromMeshData(Ogre::SceneManager* sceneManager, const Ogre::String& meshName, const Common::Types::MeshData& meshData)
     {
-        if (Ogre::MeshManager::getSingleton().resourceExists(meshName))
+        if (Ogre::MeshManager::getSingleton().getByName(meshName))
             return;
 
         Ogre::ManualObject* manual = sceneManager->createManualObject();
@@ -427,20 +427,10 @@ namespace MaxDoF::Game::Core::Utils
 
     void removeMesh(const Ogre::String& meshName)
     {
-        Ogre::MeshManager& meshManager = Ogre::MeshManager::getSingleton();
-
-        if (meshManager.resourceExists(meshName))
+        auto& meshManager = Ogre::MeshManager::getSingleton();
+        if (meshManager.getByName(meshName))
         {
-            Ogre::ResourcePtr meshResource = meshManager.getByName(
-                meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME
-            );
-
-            if (meshResource.operator bool())
-            {
-                meshResource->unload();
-                meshManager.remove(meshResource);
-            }
+            meshManager.remove(meshName);
         }
     }
-
 }

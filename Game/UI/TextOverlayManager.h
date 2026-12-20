@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include <array>
+
+#include <OgreOverlayElement.h>
 #include <OgreRoot.h>
 #include <OgreTextAreaOverlayElement.h>
 
@@ -19,6 +22,12 @@ namespace MaxDoF::Game::UI
         Ogre::String mHelpDescription;
         Ogre::v1::TextAreaOverlayElement *mDebugText;
         Ogre::v1::TextAreaOverlayElement *mDebugTextShadow;
+        Ogre::v1::TextAreaOverlayElement *mInteractHintText{ nullptr };
+        Ogre::v1::TextAreaOverlayElement *mInteractHintShadow{ nullptr };
+        std::array<Ogre::v1::OverlayElement*, 8> mTargetBracketSegments{};
+        Ogre::String mLastHint;
+        bool mBracketsVisible{ false };
+
     public:
         Ogre::uint16 mDisplayHelpMode;
         Ogre::uint16 mNumDisplayHelpModes;
@@ -36,5 +45,7 @@ namespace MaxDoF::Game::UI
         virtual ~TextOverlayManager();
         void _notifyRoot( Ogre::Root *root );
         void createCrosshair();
+        void setInteractHint( const Ogre::String& hint );
+        void setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx );
     };
 }

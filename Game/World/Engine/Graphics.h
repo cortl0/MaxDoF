@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/Types/Interactable.h"
 #include "Common/Types/MeshData.h"
 #include "Common/Types/Poses.h"
 #include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
@@ -36,6 +37,15 @@ namespace MaxDoF::Game::World::Engine
         void initialize();
         void changeTexture(Ogre::Item *, const Ogre::String &newTextureFileName);
         void changeUniqueTexture(Ogre::Item*, const Ogre::String& newTextureFileName, const Ogre::String& uniqueMaterialName);
+
+        Ogre::SceneNode* createBuoySphere
+        (
+            const Common::Types::GraphPose&,
+            float radius,
+            Common::Types::BuoyColor color,
+            Ogre::SceneNode* parent = nullptr
+        );
+
         Ogre::SceneNode* createCone
         (
             const Common::Types::GraphPose& pose,
@@ -52,7 +62,11 @@ namespace MaxDoF::Game::World::Engine
         Ogre::SceneNode* createShape( const Ogre::String& meshName, const Common::Types::GraphPose&, Ogre::SceneNode* parent = nullptr);
         Ogre::SceneNode* createSphere(const Common::Types::GraphPose&, float radius, Ogre::SceneNode* parent = nullptr);
         void GenerateBatch();
+        UI::TextOverlayManager& getTextOverlayManager() noexcept { return mTextOverlayManager; }
         void setPositionOfGlobalStaticNode(const Ogre::Vector3&);
         void printAllMaterials();
+
+    private:
+        Ogre::String getBuoyMaterialName(Common::Types::BuoyColor color) const;
     };
 }

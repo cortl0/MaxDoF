@@ -14,6 +14,8 @@ namespace MaxDoF::Game::Core::Input
     {
         bool mWASD[4];
         bool mSlideUpDown[2];
+        mutable bool mBuoyCycleTriggered{ false };
+        mutable bool mInteractTriggered{ false };
 
     public:
         struct KeyboardRawState
@@ -24,16 +26,15 @@ namespace MaxDoF::Game::Core::Input
             bool d{ false };
             bool pageUp{ false };
             bool pageDown{ false };
+            bool buoyCycle{ false };
+            bool interact{ false };
         };
 
         KeyboardController();
         KeyboardRawState getRawState() const;
 
-        /// Обработка нажатий и отпусканий клавиш. Возвращают true, если событие обработано.
         bool keyPressed( const SDL_KeyboardEvent &arg );
         bool keyReleased( const SDL_KeyboardEvent &arg );
-
-        /// Сброс состояний (опционально, например при потере фокуса окна)
         void reset();
     };
 }

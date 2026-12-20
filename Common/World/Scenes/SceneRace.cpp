@@ -62,5 +62,7 @@ namespace MaxDoF::Common::World::Scenes
             mWorldManager.createMesh(meshData);
         else
             return;
+
+        mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
     }
 }
