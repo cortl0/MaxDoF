@@ -244,12 +244,27 @@ namespace MaxDoF::Common::World::Ships
             const JPH::uint32 targetIdx = mTargetedInteractable.value();
             if (auto* item = mWorldManager.getInteractable(targetIdx))
             {
+                float pickedMass = 0.0f;
+                bool picked = false;
+
                 if (const auto* buoy = std::get_if<Types::BuoyData>(&item->payload))
                 {
-                    const float pickedMass = buoy->mass;
+                    pickedMass = buoy->mass;
+                    ++mNumBuoys;
+                    picked = true;
+                }
+                else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
+                {
+                    pickedMass = artifact->mass;
+                    mHasArtifact = true;
+                    mCollectedArtifactValue += artifact->value;
+                    picked = true;
+                }
+
+                if (picked)
+                {
                     mWorldManager.destroyEntity(targetIdx);
                     mTargetedInteractable.reset();
-                    ++mNumBuoys;
 
                     JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
                     if (lock.Succeeded())
@@ -290,6 +305,9 @@ namespace MaxDoF::Common::World::Ships
         {
             if (const auto* item = mWorldManager.getInteractable(mTargetedInteractable.value()))
             {
+                float targetRadius = 0.0f;
+                bool hasTargetVisual = false;
+
                 if (const auto* buoy = std::get_if<Types::BuoyData>(&item->payload))
                 {
                     const char* colorName = "Blue";
@@ -302,15 +320,26 @@ namespace MaxDoF::Common::World::Ships
                         case Types::BuoyColor::Cyan:   colorName = "Cyan";   break;
                     }
                     hint = Ogre::String("[F] Pick up buoy (") + colorName + ")";
+                    targetRadius = buoy->radius;
+                    hasTargetVisual = true;
+                }
+                else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
+                {
+                    hint = "[F] Pick up artifact";
+                    targetRadius = artifact->radius;
+                    hasTargetVisual = true;
+                }
 
+                if (hasTargetVisual)
+                {
                     auto* gfxSys = mWorldManager.getGraphics().getGraphicsSystem();
                     auto* camera = gfxSys ? gfxSys->getCamera() : nullptr;
                     auto* window = gfxSys ? gfxSys->getRenderWindow() : nullptr;
 
                     if (camera && window && window->getHeight() > 0)
                     {
-                        const JPH::RVec3 buoyWorldPos = bodyInterface->GetPosition(item->physId);
-                        const JPH::Vec3 camSpaceJph = shipRot.Inversed() * JPH::Vec3(buoyWorldPos - shipPos);
+                        const JPH::RVec3 targetWorldPos = bodyInterface->GetPosition(item->physId);
+                        const JPH::Vec3 camSpaceJph = shipRot.Inversed() * JPH::Vec3(targetWorldPos - shipPos);
                         const Ogre::Vector4 viewPos(camSpaceJph.GetX(), camSpaceJph.GetY(), camSpaceJph.GetZ(), 1.0f);
                         const Ogre::Matrix4 projMat = camera->getProjectionMatrix();
 
@@ -329,7 +358,7 @@ namespace MaxDoF::Common::World::Ships
                                 screenCenterX = (ndcX * 0.5f + 0.5f) * winW;
                                 screenCenterY = (-ndcY * 0.5f + 0.5f) * winH;
 
-                                const float radiusPx = (buoy->radius / depth) * projMat[1][1] * (winH * 0.5f);
+                                const float radiusPx = (targetRadius / depth) * projMat[1][1] * (winH * 0.5f);
                                 halfBoxPx = std::max(14.0f, radiusPx + 6.0f);
                                 showBrackets = true;
                             }
@@ -343,4 +372,4 @@ namespace MaxDoF::Common::World::Ships
         textOverlay.setTargetBrackets(showBrackets, screenCenterX, screenCenterY, halfBoxPx);
 #endif
     }
-} // namespace MaxDoF::Common::World::Ships
+}

@@ -34,8 +34,10 @@ namespace MaxDoF::Common::Types
 
     struct ArtifactData
     {
-        float mass = 50.0f;
+        float radius = 0.45f;
+        float mass = 150.0f;
         uint32_t value = 100;
+        bool attachedToWall = true;
     };
 
     using InteractablePayload = std::variant<BuoyData, ArtifactData>;

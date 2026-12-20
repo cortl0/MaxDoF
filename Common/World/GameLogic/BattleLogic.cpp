@@ -19,6 +19,7 @@ namespace MaxDoF::Common::World::GameLogic
     bool BulletWith(const Types::Entity::Type type)
     {
         return !(
+            type == Types::Entity::Type::cArtifact ||
             type == Types::Entity::Type::cAsteroid ||
             type == Types::Entity::Type::cNavBuoy ||
             type == Types::Entity::Type::cShip

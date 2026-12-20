@@ -78,7 +78,24 @@ namespace MaxDoF::Common::World::Engine
         ) const;
 
         void update(float timeSinceLast, const JPH::BodyID& shipBodyId);
-        JPH::BodyInterface* getBodyInterface() noexcept { return mPhysics.getBodyInterface(); }
+
+#ifdef MAXDOF_CLIENT_BUILD
+        Types::Entity&
+        createArtifact
+        (
+            const Types::PhysPose& pose,
+            float radius,
+            float mass,
+            uint32_t value,
+            bool attachedToWall
+        );
+#endif
+
+        JPH::BodyInterface* getBodyInterface() noexcept
+        {
+            return mPhysics.getBodyInterface();
+        }
+
         Types::Entity& createCube(
             Types::Entity::Type userData,
             const Types::PhysPose&, const JPH::Vec3& halfSize,

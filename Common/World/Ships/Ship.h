@@ -30,11 +30,13 @@ namespace MaxDoF::Common::World::Ships
         World::Engine::Manager& mWorldManager;
         int mNumBullets{cInitialBullets};
         float mFireCooldown{};
-        bool mBuoyMode{false};
+        bool mBuoyMode{};
         Types::BuoyColor mSelectedBuoyColor{Types::BuoyColor::Blue};
         int mNumBuoys{cInitialBuoys};
         std::optional<JPH::uint32> mTargetedInteractable{};
         Types::Entity mEntity;
+        bool mHasArtifact{};
+        uint32_t mCollectedArtifactValue{};
 #ifdef MAXDOF_CLIENT_BUILD
         Game::World::Ships::Dashboard mDashboard;
         Ogre::SceneNode* mLightNode{};

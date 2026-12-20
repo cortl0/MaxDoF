@@ -5,8 +5,11 @@
 
 #include "Common/World/Scenes/SceneRace.h"
 
+#ifdef MAXDOF_CLIENT_BUILD
+#include <algorithm>
 #include <random>
 #include <vector>
+#endif
 
 #include "Common/World/Maps/Generators/AsteroidWorldGenerator.h"
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
@@ -68,11 +71,13 @@ namespace MaxDoF::Common::World::Scenes
             return cappedIndices;
         }
 
-        JPH::RVec3 CalculateBeaconPositionOnCap(
+        JPH::RVec3 CalculatePointOnCapWithOffset
+        (
             const Maps::GeneratedWorld& world,
             const Maps::TopologyGraph::RoomNode& room,
             std::size_t portIndex,
-            float beaconRadius)
+            float inwardOffset
+        )
         {
             const auto portId = room.ports[portIndex].hlPortId;
             const auto triVerts = world.highLevelGraph.GetPortVertices(portId);
@@ -83,7 +88,61 @@ namespace MaxDoF::Common::World::Scenes
             if (dist <= 1e-6)
                 return faceCenter;
 
-            return faceCenter + (toRoomCenter / dist) * static_cast<double>(beaconRadius);
+            return faceCenter + (toRoomCenter / dist) * static_cast<double>(inwardOffset);
+        }
+
+        void SpawnBeaconOnCap
+        (
+            World::Engine::Manager& worldManager,
+            const Maps::GeneratedWorld& world,
+            const Maps::TopologyGraph::RoomNode& room,
+            std::size_t portIndex
+        )
+        {
+            if (!worldManager.PhysicsHavePlace())
+                return;
+
+            constexpr float cBeaconRadius = 0.35f;
+            constexpr float cBeaconMass   = 5.0f;
+            const JPH::RVec3 beaconPos = CalculatePointOnCapWithOffset(
+                world, room, portIndex, cBeaconRadius
+            );
+
+            worldManager.createBuoy(
+                Types::PhysPose{beaconPos, JPH::Quat::sIdentity()},
+                Types::BuoyColor::Yellow,
+                cBeaconRadius,
+                cBeaconMass,
+                true
+            );
+        }
+
+        void SpawnArtifactOnCap
+        (
+            World::Engine::Manager& worldManager,
+            const Maps::GeneratedWorld& world,
+            const Maps::TopologyGraph::RoomNode& room,
+            std::size_t portIndex
+        )
+        {
+            if (!worldManager.PhysicsHavePlace())
+                return;
+
+            constexpr float cArtifactRadius = 0.45f;
+            constexpr float cArtifactMass   = 150.0f;
+            constexpr uint32_t cArtifactVal = 100;
+
+            const JPH::RVec3 artifactPos = CalculatePointOnCapWithOffset(
+                world, room, portIndex, cArtifactRadius
+            );
+
+            worldManager.createArtifact(
+                Types::PhysPose{artifactPos, JPH::Quat::sIdentity()},
+                cArtifactRadius,
+                cArtifactMass,
+                cArtifactVal,
+                true
+            );
         }
     }
 #endif
@@ -97,12 +156,10 @@ namespace MaxDoF::Common::World::Scenes
     {
     }
 
-    void SceneRace::spawnBeaconInRandomDeadEnd(const Maps::GeneratedWorld& world)
+    void SceneRace::spawnBeaconAndArtifactInRandomDeadEnd
+    (const Maps::GeneratedWorld& world)
     {
 #ifdef MAXDOF_CLIENT_BUILD
-        if (!mWorldManager.PhysicsHavePlace())
-            return;
-
         const std::vector<std::size_t> candidateRoomIds = FindDeadEndRoomIds(world.topologyGraph);
         if (candidateRoomIds.empty())
             return;
@@ -112,26 +169,16 @@ namespace MaxDoF::Common::World::Scenes
         std::uniform_int_distribution<std::size_t> roomDist(0, candidateRoomIds.size() - 1);
 
         const auto& targetRoom = world.topologyGraph.rooms[candidateRoomIds[roomDist(rng)]];
-        const std::vector<std::size_t> cappedPortIndices = CollectCappedPortIndices(targetRoom);
+        std::vector<std::size_t> cappedPortIndices = CollectCappedPortIndices(targetRoom);
         if (cappedPortIndices.empty())
             return;
 
-        std::uniform_int_distribution<std::size_t> portDist(0, cappedPortIndices.size() - 1);
-        const std::size_t chosenPortIndex = cappedPortIndices[portDist(rng)];
+        std::shuffle(cappedPortIndices.begin(), cappedPortIndices.end(), rng);
 
-        constexpr float cBeaconRadius = 0.35f;
-        constexpr float cBeaconMass   = 5.0f;
-        const JPH::RVec3 beaconPos = CalculateBeaconPositionOnCap(
-            world, targetRoom, chosenPortIndex, cBeaconRadius
-        );
+        SpawnBeaconOnCap(mWorldManager, world, targetRoom, cappedPortIndices[0]);
 
-        mWorldManager.createBuoy(
-            Types::PhysPose{beaconPos, JPH::Quat::sIdentity()},
-            Types::BuoyColor::Yellow,
-            cBeaconRadius,
-            cBeaconMass,
-            true
-        );
+        if (cappedPortIndices.size() >= 2)
+            SpawnArtifactOnCap(mWorldManager, world, targetRoom, cappedPortIndices[1]);
 #else
         (void)world;
 #endif
@@ -171,6 +218,6 @@ namespace MaxDoF::Common::World::Scenes
         mWorldManager.createMesh(meshData);
         mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
 
-        spawnBeaconInRandomDeadEnd(world);
+        spawnBeaconAndArtifactInRandomDeadEnd(world);
     }
 }

@@ -38,6 +38,13 @@ namespace MaxDoF::Game::World::Engine
         void changeTexture(Ogre::Item *, const Ogre::String &newTextureFileName);
         void changeUniqueTexture(Ogre::Item*, const Ogre::String& newTextureFileName, const Ogre::String& uniqueMaterialName);
 
+        Ogre::SceneNode* createArtifactSphere
+        (
+            const Common::Types::GraphPose& pose,
+            float radius,
+            Ogre::SceneNode* parent = nullptr
+        );
+
         Ogre::SceneNode* createBuoySphere
         (
             const Common::Types::GraphPose&,
@@ -51,7 +58,14 @@ namespace MaxDoF::Game::World::Engine
             const Common::Types::GraphPose& pose,
             Ogre::SceneNode* parent = nullptr
         );
-        Ogre::SceneNode* createCube(const Common::Types::GraphPose&, const Ogre::Vector3& halfSize, Ogre::SceneNode* parent = nullptr);
+
+        Ogre::SceneNode* createCube
+        (
+            const Common::Types::GraphPose&,
+            const Ogre::Vector3& halfSize,
+            Ogre::SceneNode* parent = nullptr
+        );
+
         Ogre::SceneNode* createCylinder
         (
             const Common::Types::GraphPose& pose,

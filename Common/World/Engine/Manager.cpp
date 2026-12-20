@@ -41,6 +41,7 @@ namespace MaxDoF::Common::World::Engine
                     return false;
                 const auto type = static_cast<Types::Entity::Type>(inBody.GetUserData());
                 return
+                    type != Types::Entity::Type::cArtifact &&
                     type != Types::Entity::Type::cBullet &&
                     type != Types::Entity::Type::cShip &&
                     type != Types::Entity::Type::cNavBuoy;
@@ -127,6 +128,45 @@ namespace MaxDoF::Common::World::Engine
         );
 #endif
     }
+
+#ifdef MAXDOF_CLIENT_BUILD
+    Types::Entity&
+    Manager::createArtifact
+    (
+        const Types::PhysPose& pose,
+        float radius,
+        float mass,
+        uint32_t value,
+        bool attachedToWall)
+    {
+        JPH::SphereShapeSettings shapeSettings(radius);
+        shapeSettings.mUserData = static_cast<JPH::uint64>(Types::Entity::Type::cArtifact);
+        const JPH::BodyID bodyId = mPhysics.setBodySettings(
+            Types::Entity::Type::cArtifact,
+            shapeSettings.Create(),
+            pose,
+            mass,
+            !attachedToWall,
+            !attachedToWall
+        );
+
+        auto& entity = createEntity(
+            mGraphics.createArtifactSphere(Game::Core::Utils::PhysPoseToGraphPose(pose), radius),
+            bodyId
+        );
+
+        mInteractables[bodyId.GetIndex()] = Types::Interactable{
+            .physId = bodyId,
+            .payload = Types::ArtifactData{
+                .radius = radius,
+                .mass = mass,
+                .value = value,
+                .attachedToWall = attachedToWall
+            }
+        };
+        return entity;
+    }
+#endif
 
     Types::Entity& Manager::createEntity(
 #ifdef MAXDOF_CLIENT_BUILD

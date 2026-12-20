@@ -20,6 +20,7 @@ namespace MaxDoF::Common::Types
         enum class Type : UserDataType
         {
             cUndefined,
+            cArtifact,
             cAsteroid,
             cShip,
             cBullet,

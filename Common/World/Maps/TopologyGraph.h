@@ -20,8 +20,8 @@ namespace MaxDoF::Common::World::Maps
 {
     struct TopologyGenConfig
     {
-        int maxRooms                      = 100;
-        float pipeDiameter                = 1.0f;
+        int maxRooms                      = 5;
+        float pipeDiameter                = 15.0f;
 
         int minBranchSegments             = 2;
         int maxBranchSegments             = 5;
@@ -38,7 +38,7 @@ namespace MaxDoF::Common::World::Maps
         double collinearEpsilon           = 0.01;
         double loopClosureProbability     = 0.15; // Доля свободных граней тетраэдров, участвующих в замыкании петель (остальные сразу глушатся)
 
-        bool flipNormals                  = true;
+        bool flipNormals                  = false;
     };
 
     struct TopologyGraph

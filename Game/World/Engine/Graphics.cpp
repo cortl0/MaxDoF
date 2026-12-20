@@ -119,6 +119,39 @@ namespace MaxDoF::Game::World::Engine
         cubeItem->setDatablock(uniqueDatablock);
     }
 
+    Ogre::SceneNode*
+    Graphics::createArtifactSphere
+    (
+        const Common::Types::GraphPose& pose,
+        float radius,
+        Ogre::SceneNode* parent
+    )
+    {
+        const Ogre::String matName = "ArtifactMaterial_Black";
+        auto* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        auto* hlmsPbs = static_cast<Ogre::HlmsPbs*>(hlmsManager->getHlms(Ogre::HLMS_PBS));
+        if (!hlmsPbs->getDatablock(matName))
+        {
+            auto* pbsDatablock = static_cast<Ogre::HlmsPbsDatablock*>(
+                hlmsPbs->createDatablock(matName, matName, Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec())
+            );
+            pbsDatablock->setDiffuse(Ogre::Vector3::ZERO);
+            pbsDatablock->setSpecular(Ogre::Vector3::ZERO);
+            pbsDatablock->setRoughness(1.0f);
+        }
+
+        auto* node = createSphere(pose, radius, parent);
+        if (node && node->numAttachedObjects() > 0)
+        {
+            if (auto* item = dynamic_cast<Ogre::Item*>(node->getAttachedObject(0)))
+            {
+                item->setDatablock(matName);
+                item->setCastShadows(false);
+            }
+        }
+        return node;
+    }
+
     Ogre::SceneNode* Graphics::createCone(const Common::Types::GraphPose& pose, Ogre::SceneNode* parent)
     {
         return createShape(cOrtConeMeshName, pose, parent);
