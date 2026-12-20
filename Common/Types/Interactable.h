@@ -28,6 +28,8 @@ namespace MaxDoF::Common::Types
         float radius = 0.25f;
         float mass = 5.0f;
         bool attachedToWall = false;
+        bool radioEnabled = true;
+        float pingTimer = 4.9f;
     };
 
     struct ArtifactData

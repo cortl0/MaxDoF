@@ -11,6 +11,8 @@ namespace MaxDoF::Game::World::Engine::Audio
     {
         cUndefined,
         cBarrel,
+        cBuoyPing,
+        cBuoyRadio,
         cShipEngine,
         cExplosion,
         cLaunch,

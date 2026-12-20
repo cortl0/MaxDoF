@@ -15,6 +15,7 @@
 #include <faust/gui/meta.h>
 
 #include "Barrel.h"
+#include "BuoyPing.h"
 #include "Explosion.h"
 #include "Launch.h"
 #include "Music.h"
@@ -86,12 +87,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(40);
+        mVoices.reserve(64);
         CreateVoice(Sounds::cShipEngine);
         for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
         for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cLaunch);
         for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cMusic);
+        for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyPing);
+        for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyRadio);
     }
 
     AudioEngine::~AudioEngine()
@@ -110,6 +113,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             case Sounds::cLaunch:       dspInstance = std::make_unique<Launch>(); break;
             case Sounds::cMusic:        dspInstance = std::make_unique<Music>(); break;
             case Sounds::cShipEngine:   dspInstance = std::make_unique<ShipEngine>(); break;
+            case Sounds::cBuoyPing:
+            case Sounds::cBuoyRadio:    dspInstance = std::make_unique<BuoyPing>(); break;
             default: return;
         }
 
@@ -132,6 +137,24 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
 
         mVoices.push_back(std::move(v));
+    }
+    AudioEngine::Voice* AudioEngine::AcquireVoiceSlot(Sounds sound)
+    {
+        Voice* chosen = nullptr;
+        float minTime = 1e9f;
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            if (mVoices[i].type != sound)
+                continue;
+            if (mVoices[i].timeLeft <= 0.0f)
+                return &mVoices[i];
+            if (mVoices[i].timeLeft < minTime)
+            {
+                minTime = mVoices[i].timeLeft;
+                chosen = &mVoices[i];
+            }
+        }
+        return chosen;
     }
 
     void AudioEngine::TraceAcousticPaths(
@@ -268,7 +291,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             for (size_t i = 0; i < candidateCount; ++i)
                 outBounces[i] = candidates[i].second;
         }
-
     }
 
     void AudioEngine::ResetWorldState()
@@ -278,6 +300,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         {
             mVoices[i].timeLeft = 0.0f;
             mVoices[i].numBounces = 0;
+            mVoices[i].isHeadphoneCue = false;
         }
 
         if (!mVoices.empty())
@@ -305,6 +328,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         mVoices[0].timeLeft = 1.0f;
         mVoices[0].shipAttached = true;
         mVoices[0].directVisible = true;
+        mVoices[0].isHeadphoneCue = false;
         mVoices[0].minDistance = AcousticConfig::cEngineMinDist;
     }
 
@@ -476,8 +500,35 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
     }
 
+    void AudioEngine::PlayHeadphoneCue(Sounds sound, const AudioVec3& worldPos, float gain)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        Voice* chosen = AcquireVoiceSlot(sound);
+        if (!chosen)
+            return;
+
+        ++chosen->generation;
+        chosen->worldPos = worldPos;
+        chosen->shipAttached = false;
+        chosen->directVisible = true;
+        chosen->isHeadphoneCue = true;
+        chosen->numBounces = 0;
+        chosen->minDistance = 1.0f;
+        chosen->timeLeft = chosen->faust.GetDurationSeconds();
+
+        chosen->faust.SetParam("pitch", 1850.0f);
+        chosen->faust.SetParam("gain", gain);
+        chosen->faust.SetParam("gate", 1.0f);
+    }
+
     void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
     {
+        if (sound == Sounds::cBuoyRadio)
+        {
+            PlayHeadphoneCue(sound, worldPos, AcousticConfig::cBuoyRadioGain);
+            return;
+        }
+
         AudioVec3 listenerPos{};
         {
             std::lock_guard<std::mutex> lock(mStateMutex);
@@ -496,23 +547,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         TraceAcousticPaths(worldPos, listenerPos, directVisible, tracedBounces, tracedCount);
 
         std::lock_guard<std::mutex> lock(mStateMutex);
-        Voice* chosen = nullptr;
-        float minTime = 1e9f;
-        for (size_t i = 1; i < mVoices.size(); ++i)
-        {
-            if (mVoices[i].type != sound)
-                continue;
-            if (mVoices[i].timeLeft <= 0.0f)
-            {
-                chosen = &mVoices[i];
-                break;
-            }
-            if (mVoices[i].timeLeft < minTime)
-            {
-                minTime = mVoices[i].timeLeft;
-                chosen = &mVoices[i];
-            }
-        }
+        Voice* chosen = AcquireVoiceSlot(sound);
         if (!chosen)
             return;
 
@@ -520,6 +555,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         chosen->worldPos = worldPos;
         chosen->shipAttached = isLaunch;
         chosen->directVisible = isLaunch ? true : directVisible;
+        chosen->isHeadphoneCue = false;
         chosen->numBounces = tracedCount;
         for (size_t b = 0; b < tracedCount; ++b)
             chosen->bounces[b] = tracedBounces[b];
@@ -567,6 +603,14 @@ namespace MaxDoF::Game::World::Engine::Audio
             chosen->faust.SetParam("gain", AcousticConfig::cLaunchGain);
             chosen->faust.SetParam("gate", 1.0f);
         }
+        else if (sound == Sounds::cBuoyPing)
+        {
+            chosen->timeLeft = dspDuration + travelTime;
+            chosen->minDistance = AcousticConfig::cBuoyPingMinDist;
+            chosen->faust.SetParam("pitch", 1850.0f);
+            chosen->faust.SetParam("gain", AcousticConfig::cBuoyPingGain);
+            chosen->faust.SetParam("gate", 1.0f);
+        }
     }
 
     bool AudioEngine::Start()
@@ -601,6 +645,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             mDeviceId = 0;
         }
     }
+
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
         float reflectionBoost = AcousticConfig::cReflectionBoost;
@@ -616,17 +661,14 @@ namespace MaxDoF::Game::World::Engine::Audio
             AudioVec3 worldPos{};
             bool shipAttached = false;
             bool directVisible = true;
+            bool isHeadphoneCue = false;
             float minDistance = 1.0f;
             std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
             size_t numBounces = 0;
         };
 
-        std::array<VoiceSnapshot, 40> snapshots{};
+        std::array<VoiceSnapshot, 64> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
-
-
-
-
         AudioVec3 listenerPos{};
         AudioQuat listenerRot{};
         AudioVec3 engineOffset{};
@@ -660,6 +702,7 @@ namespace MaxDoF::Game::World::Engine::Audio
                 snapshots[i].worldPos = v.worldPos;
                 snapshots[i].shipAttached = v.shipAttached;
                 snapshots[i].directVisible = v.directVisible;
+                snapshots[i].isHeadphoneCue = v.isHeadphoneCue;
                 snapshots[i].minDistance = v.minDistance;
                 snapshots[i].numBounces = v.numBounces;
                 for (size_t b = 0; b < v.numBounces; ++b)
@@ -763,6 +806,7 @@ namespace MaxDoF::Game::World::Engine::Audio
                     snapshots[i].minDistance,
                     1.0f,
                     false,
+                    snapshots[i].isHeadphoneCue,
                     v.directFilter,
                     mMasterL.data(),
                     mMasterR.data()
@@ -805,6 +849,7 @@ namespace MaxDoF::Game::World::Engine::Audio
                         snapshots[i].minDistance,
                         rayWeight,
                         true,
+                        false,
                         v.bounceFilters[b],
                         mMasterL.data(),
                         mMasterR.data()

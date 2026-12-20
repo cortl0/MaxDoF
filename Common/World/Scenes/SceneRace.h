@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/World/Maps/TopologyGraph.h"
 #include "Common/World/Scenes/Scene.h"
 
 namespace MaxDoF::Common::World::Scenes
@@ -13,6 +14,8 @@ namespace MaxDoF::Common::World::Scenes
 
     class SceneRace : public Scene
     {
+        void spawnBeaconInRandomDeadEnd(const Maps::GeneratedWorld& world);
+
     public:
         SceneRace(World::Engine::Manager&);
         ~SceneRace() override;

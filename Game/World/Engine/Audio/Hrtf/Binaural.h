@@ -75,6 +75,7 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             float minDistance,
             float pathEnergy,
             bool isReflection,
+            bool ignoreDistanceAttenuation,
             BinauralPathState& state,
             float* outL,
             float* outR

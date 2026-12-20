@@ -20,8 +20,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         // --- Трассировка лучей ---
         static constexpr int    cNumRays            = 12;     // Число лучей из источника (вершины икосаэдра)
         static constexpr int    cMaxBounceOrder     = 3;      // Глубина отскоков на каждый луч
-        static constexpr double cMaxRayDist         = 1000.0;  // Максимальная длина одного сегмента луча (м)
-        static constexpr double cMaxTotalPath       = 1000.0;  // Максимальный суммарный путь эха (м)
+        static constexpr double cMaxRayDist         = 1000.0; // Максимальная длина одного сегмента луча (м)
+        static constexpr double cMaxTotalPath       = 1000.0; // Максимальный суммарный путь эха (м)
         static constexpr float  cWallOffset         = 0.05f;  // Отступ точки отскока от нормали стены (м)
         static constexpr double cOcclusionMargin    = 0.55;   // Запас на радиус сферы корабля при проверке перекрытий (м)
         static constexpr float  cEngineTracePeriod  = 0.10f;  // Период обновления трассировки двигателя (сек)
@@ -37,6 +37,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr float  cLaunchGain         = 0.30f;  // Усиление синтезатора выстрела
         static constexpr float  cEngineMinDist      = 1.0f;   // Радиус полной громкости двигателя (м)
         static constexpr float  cEngineGain         = 0.15f;  // Усиление синтезатора двигателя
+        static constexpr float  cBuoyPingMinDist    = 2.0f;   // Радиус полной громкости внешнего пинга буя (м)
+        static constexpr float  cBuoyPingGain       = 1.0f;   // Усиление внешнего пинга буя (с эхом)
+        static constexpr float  cBuoyRadioGain      = 0.1f;  // Фиксированная тихая громкость радиопинга в наушниках
 
         // --- Качество звука ---
         bool fullHrtfForReflections = false;

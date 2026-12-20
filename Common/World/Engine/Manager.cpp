@@ -75,6 +75,7 @@ namespace MaxDoF::Common::World::Engine
         initAudio();
 #endif
     }
+
     void Manager::update(float timeSinceLast, const JPH::BodyID& shipBodyId)
     {
         mShipBodyId = shipBodyId;
@@ -100,6 +101,24 @@ namespace MaxDoF::Common::World::Engine
             entity.graphNode->setOrientation(Ogre::Quaternion(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
         }
         mGraphics.setPositionOfGlobalStaticNode(Game::Core::Utils::JphRVec3ToOgreVector3(-shipPosition));
+
+        constexpr float cBuoyPingInterval = 5.0f;
+        for (auto& [bodyIndex, item] : mInteractables)
+        {
+            auto* buoy = std::get_if<Types::BuoyData>(&item.payload);
+            if (!buoy || item.physId.IsInvalid())
+                continue;
+
+            buoy->pingTimer += timeSinceLast;
+            if (buoy->pingTimer >= cBuoyPingInterval)
+            {
+                buoy->pingTimer -= cBuoyPingInterval;
+                const JPH::RVec3 buoyPos = mPhysics.getBodyInterface()->GetPosition(item.physId);
+                CreateSound(buoyPos, Game::World::Engine::Audio::Sounds::cBuoyPing);
+                if (buoy->radioEnabled)
+                    CreateSound(buoyPos, Game::World::Engine::Audio::Sounds::cBuoyRadio);
+            }
+        }
 
         mAudioSystem.Update(
             timeSinceLast,

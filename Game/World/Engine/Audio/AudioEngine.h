@@ -42,6 +42,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetReflectionBoost(float boost);
         void UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot);
         void PlayWorldEvent(Sounds sound, const AudioVec3& worldPos);
+        void PlayHeadphoneCue
+        (
+            Sounds sound,
+            const AudioVec3& worldPos,
+            float gain = 0.06f
+        );
 
     private:
         struct Voice
@@ -63,6 +69,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             AudioVec3 worldPos{};
             bool shipAttached = false;
             bool directVisible = true;
+            bool isHeadphoneCue = false;
             float minDistance = 1.0f;
 
             std::array<AcousticBounce, cMaxAcousticBounces> bounces{};
@@ -70,6 +77,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         };
 
         void CreateVoice(Sounds type);
+        Voice* AcquireVoiceSlot(Sounds sound);
         void TraceAcousticPaths(
             const AudioVec3& sourcePos,
             const AudioVec3& listenerPos,

@@ -5,12 +5,89 @@
 
 #include "Common/World/Scenes/SceneRace.h"
 
+#include <random>
+#include <vector>
+
 #include "Common/World/Maps/Generators/AsteroidWorldGenerator.h"
-#include "Common/World/Maps/Generators/RaceGenerator.h"
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
 
 namespace MaxDoF::Common::World::Scenes
 {
+#ifdef MAXDOF_CLIENT_BUILD
+    namespace
+    {
+        std::vector<std::size_t> FindDeadEndRoomIds(const Maps::TopologyGraph& topology)
+        {
+            std::vector<std::size_t> result;
+
+            for (const auto& room : topology.rooms)
+            {
+                if (room.id == 0)
+                    continue;
+
+                int cappedPortsCount = 0;
+                for (const auto& port : room.ports)
+                {
+                    if (port.state == Maps::TopologyGraph::PortState::Capped)
+                        ++cappedPortsCount;
+                }
+
+                if (cappedPortsCount >= 3)
+                    result.push_back(room.id);
+            }
+
+            if (!result.empty())
+                return result;
+
+            for (const auto& room : topology.rooms)
+            {
+                if (room.id == 0)
+                    continue;
+
+                for (const auto& port : room.ports)
+                {
+                    if (port.state == Maps::TopologyGraph::PortState::Capped)
+                    {
+                        result.push_back(room.id);
+                        break;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        std::vector<std::size_t> CollectCappedPortIndices(const Maps::TopologyGraph::RoomNode& room)
+        {
+            std::vector<std::size_t> cappedIndices;
+            for (std::size_t portIdx = 0; portIdx < room.ports.size(); ++portIdx)
+            {
+                if (room.ports[portIdx].state == Maps::TopologyGraph::PortState::Capped)
+                    cappedIndices.push_back(portIdx);
+            }
+            return cappedIndices;
+        }
+
+        JPH::RVec3 CalculateBeaconPositionOnCap(
+            const Maps::GeneratedWorld& world,
+            const Maps::TopologyGraph::RoomNode& room,
+            std::size_t portIndex,
+            float beaconRadius)
+        {
+            const auto portId = room.ports[portIndex].hlPortId;
+            const auto triVerts = world.highLevelGraph.GetPortVertices(portId);
+            const JPH::RVec3 faceCenter = (triVerts[0] + triVerts[1] + triVerts[2]) / 3.0;
+
+            const JPH::RVec3 toRoomCenter = room.center - faceCenter;
+            const double dist = toRoomCenter.Length();
+            if (dist <= 1e-6)
+                return faceCenter;
+
+            return faceCenter + (toRoomCenter / dist) * static_cast<double>(beaconRadius);
+        }
+    }
+#endif
+
     SceneRace::SceneRace(World::Engine::Manager& worldManager) :
         Scene(worldManager)
     {
@@ -19,50 +96,81 @@ namespace MaxDoF::Common::World::Scenes
     SceneRace::~SceneRace()
     {
     }
+
+    void SceneRace::spawnBeaconInRandomDeadEnd(const Maps::GeneratedWorld& world)
+    {
+#ifdef MAXDOF_CLIENT_BUILD
+        if (!mWorldManager.PhysicsHavePlace())
+            return;
+
+        const std::vector<std::size_t> candidateRoomIds = FindDeadEndRoomIds(world.topologyGraph);
+        if (candidateRoomIds.empty())
+            return;
+
+        std::random_device rd;
+        std::mt19937 rng(rd());
+        std::uniform_int_distribution<std::size_t> roomDist(0, candidateRoomIds.size() - 1);
+
+        const auto& targetRoom = world.topologyGraph.rooms[candidateRoomIds[roomDist(rng)]];
+        const std::vector<std::size_t> cappedPortIndices = CollectCappedPortIndices(targetRoom);
+        if (cappedPortIndices.empty())
+            return;
+
+        std::uniform_int_distribution<std::size_t> portDist(0, cappedPortIndices.size() - 1);
+        const std::size_t chosenPortIndex = cappedPortIndices[portDist(rng)];
+
+        constexpr float cBeaconRadius = 0.35f;
+        constexpr float cBeaconMass   = 5.0f;
+        const JPH::RVec3 beaconPos = CalculateBeaconPositionOnCap(
+            world, targetRoom, chosenPortIndex, cBeaconRadius
+        );
+
+        mWorldManager.createBuoy(
+            Types::PhysPose{beaconPos, JPH::Quat::sIdentity()},
+            Types::BuoyColor::Yellow,
+            cBeaconRadius,
+            cBeaconMass,
+            true
+        );
+#else
+        (void)world;
+#endif
+    }
+
 #ifdef MAXDOF_CLIENT_BUILD
     void SceneRace::createStaticLights()
     {
         auto* sceneManager = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
-        float ambientPower = 0.5f; // Ваш множитель яркости
+        float ambientPower = 0.5f;
 
         sceneManager->setAmbientLight(
-            Ogre::ColourValue(0.3f, 0.35f, 0.4f) * ambientPower, // Цвет верхней полусферы (небо)
-            Ogre::ColourValue(0.2f, 0.18f, 0.15f) * ambientPower, // Цвет нижней полусферы (отражение от земли)
-            Ogre::Vector3(0.0f, 1.0f, 0.0f),       // Направление "вверх"
-            1.0f                                   // Множитель яркости (EnvMapScale)
+            Ogre::ColourValue(0.3f, 0.35f, 0.4f) * ambientPower,
+            Ogre::ColourValue(0.2f, 0.18f, 0.15f) * ambientPower,
+            Ogre::Vector3(0.0f, 1.0f, 0.0f),
+            1.0f
         );
     }
 #endif
+
     void SceneRace::CreateScene()
     {
+        mWorldManager.getPhysicsSystem()->SetContactListener(&mBattleLogic.GetMyContactListener());
 
-#ifdef MAXDOF_CLIENT_BUILD
-        // createStaticLights();
-#endif
-
-        mWorldManager.getPhysicsSystem()->SetContactListener( &mBattleLogic.GetMyContactListener() );
-
-        if(mWorldManager.PhysicsHavePlace())
-        {
-            mShip = std::make_unique<Ships::Ship>(mWorldManager);
-            mWorldManager.getPhysicsSystem()->GetBodyInterface().SetPosition(mShip->getEntity().physId, {0,0,20}, JPH::EActivation::Activate);
-        }
-        else
+        if (!mWorldManager.PhysicsHavePlace())
             return;
 
-        // createBoxes({0.0, 0.0, 0.0});
+        mShip = std::make_unique<Ships::Ship>(mWorldManager);
 
-        Types::Graph graph;
         Types::MeshData meshData;
-        Maps::Generators::AsteroidWorldGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
-        // Maps::Generators::RaceGenerator::GenerateGraph(graph, JPH::RVec3::sZero());
-        Maps::Meshes::MeshBuilder::CreateMeshData(meshData, graph);
+        Maps::GeneratedWorld world = Maps::Generators::AsteroidWorldGenerator::GenerateWorld(JPH::RVec3::sZero());
+        Maps::Meshes::MeshBuilder::CreateMeshData(meshData, world.lowLevelGraph);
 
-        if(mWorldManager.PhysicsHavePlace())
-            mWorldManager.createMesh(meshData);
-        else
+        if (!mWorldManager.PhysicsHavePlace())
             return;
 
+        mWorldManager.createMesh(meshData);
         mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
+
+        spawnBeaconInRandomDeadEnd(world);
     }
 }

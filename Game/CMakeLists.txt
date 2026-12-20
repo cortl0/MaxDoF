@@ -80,6 +80,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/CMake/AudioSystem.cmake")
 create_audio_library(MaxDoFAudio ${MAXDOF_PATH_DEPENDENCIES})
 
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Barrel.dsp" "Barrel")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/BuoyPing.dsp" "BuoyPing")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Engine.dsp" "ShipEngine")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Explosion.dsp" "Explosion")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Launch.dsp" "Launch")
