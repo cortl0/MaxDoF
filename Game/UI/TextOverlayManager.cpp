@@ -5,6 +5,7 @@
 
 #include "Game/UI/TextOverlayManager.h"
 
+#include <cmath>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -17,9 +18,10 @@
 #include <OgreHlmsManager.h>
 #include <OgreHlmsUnlit.h>
 #include <OgreHlmsUnlitDatablock.h>
+#include <OgreWindow.h>
 
+#include "Game/UI/UiScale.h"
 #include "version.h"
-
 namespace MaxDoF::Game::UI
 {
     TextOverlayManager::TextOverlayManager( const Ogre::String &helpDescription ) :
@@ -175,29 +177,19 @@ namespace MaxDoF::Game::UI
         crosshairRoot->setLeft(0.0f);
         crosshairRoot->setTop(0.0f);
 
-        // Размеры линий перекрестия в пикселях (крестик 24х24 пикселя, толщиной 2)
-        float lineLength = 24.0f;
-        float lineWidth = 2.0f;
-
         // --- Создаем горизонтальную линию ---
-        auto* horizLine = overlayManager.createOverlayElement("Panel", "CrosshairHorizLine");
-        horizLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        horizLine->setDimensions(lineLength, lineWidth);
-        horizLine->setMaterialName(materialName);
-        horizLine->setLeft(-lineLength / 2.0f);
-        horizLine->setTop(-lineWidth / 2.0f);
+        mCrosshairHorizLine = overlayManager.createOverlayElement("Panel", "CrosshairHorizLine");
+        mCrosshairHorizLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
+        mCrosshairHorizLine->setMaterialName(materialName);
 
         // --- Создаем вертикальную линию ---
-        auto* vertLine = overlayManager.createOverlayElement("Panel", "CrosshairVertLine");
-        vertLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        vertLine->setDimensions(lineWidth, lineLength);
-        vertLine->setMaterialName(materialName);
-        vertLine->setLeft(-lineWidth / 2.0f);
-        vertLine->setTop(-lineLength / 2.0f);
+        mCrosshairVertLine = overlayManager.createOverlayElement("Panel", "CrosshairVertLine");
+        mCrosshairVertLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
+        mCrosshairVertLine->setMaterialName(materialName);
 
         // Прикрепляем обе линии к центральному невидимому родителю
-        crosshairRoot->addChild(horizLine);
-        crosshairRoot->addChild(vertLine);
+        crosshairRoot->addChild(mCrosshairHorizLine);
+        crosshairRoot->addChild(mCrosshairVertLine);
 
         // Добавляем всю конструкцию на слой оверлея и включаем отображение
         auto* crosshairOverlay = overlayManager.create("CrosshairOverlay");
@@ -252,6 +244,12 @@ namespace MaxDoF::Game::UI
             crosshairRoot->addChild(mInteractHintText);
         }
 
+        float initialHeight = UiScale::cReferenceHeight;
+        if (auto* autoWin = root ? root->getAutoCreatedWindow() : nullptr;
+            autoWin && autoWin->getHeight() > 0)
+            initialHeight = static_cast<float>(autoWin->getHeight());
+
+        updateLayout(initialHeight);
         crosshairOverlay->show();
     }
     void TextOverlayManager::setInteractHint( const Ogre::String& hint )
@@ -282,8 +280,9 @@ namespace MaxDoF::Game::UI
         }
         mBracketsVisible = true;
 
-        constexpr float cThickness = 8.0f;
-        const float armLen = std::clamp(halfSizePx * 0.55f, 12.0f, 36.0f);
+        const float scale = UiScale::GetScale(mLastScreenHeight) * 2.0f;
+        const float cThickness = std::max(2.0f, 4.0f * scale);
+        const float armLen = std::clamp(halfSizePx * 0.55f, 12.0f * scale, 36.0f * scale);
 
         const float left   = centerX - halfSizePx;
         const float right  = centerX + halfSizePx;
@@ -316,5 +315,44 @@ namespace MaxDoF::Game::UI
 
         for (auto* seg : mTargetBracketSegments)
             seg->show();
+    }
+
+    void TextOverlayManager::updateLayout( float screenHeightPx )
+    {
+        if (std::abs(mLastScreenHeight - screenHeightPx) < 0.5f)
+            return;
+        mLastScreenHeight = screenHeightPx;
+
+        const float scale = UiScale::GetScale( screenHeightPx );
+        const float fontHeight = UiScale::GetHudFontSize( screenHeightPx );
+        const float offsetY = 28.0f * scale;
+        const float shadowOffset = std::max(1.0f, 2.0f * scale);
+
+        const float lineLength = std::max(12.0f, 24.0f * scale);
+        const float lineWidth  = std::max(1.5f, 2.0f * scale);
+
+        if (mCrosshairHorizLine)
+        {
+            mCrosshairHorizLine->setDimensions(lineLength, lineWidth);
+            mCrosshairHorizLine->setLeft(-lineLength * 0.5f);
+            mCrosshairHorizLine->setTop(-lineWidth * 0.5f);
+        }
+        if (mCrosshairVertLine)
+        {
+            mCrosshairVertLine->setDimensions(lineWidth, lineLength);
+            mCrosshairVertLine->setLeft(-lineWidth * 0.5f);
+            mCrosshairVertLine->setTop(-lineLength * 0.5f);
+        }
+
+        if (mInteractHintText)
+        {
+            mInteractHintText->setCharHeight(fontHeight);
+            mInteractHintText->setPosition(0.0f, offsetY);
+        }
+        if (mInteractHintShadow)
+        {
+            mInteractHintShadow->setCharHeight(fontHeight);
+            mInteractHintShadow->setPosition(shadowOffset, offsetY + shadowOffset);
+        }
     }
 }

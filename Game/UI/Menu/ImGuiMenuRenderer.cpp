@@ -10,6 +10,8 @@
 #include <OgreImguiPrerequisites.h>
 #include <imgui.h>
 
+#include "Game/UI/UiScale.h"
+
 namespace MaxDoF::Game::UI::Menu
 {
     void ImGuiMenuRenderer::initialize( SDL_Window *sdlWindow, Ogre::SceneManager *sceneManager, Ogre::ImguiManager *imguiManager )
@@ -74,12 +76,11 @@ namespace MaxDoF::Game::UI::Menu
         mBackend.newFrame( deltaTime );
 
         const ImGuiViewport *viewport = ImGui::GetMainViewport();
-        if( viewport && viewport->Size.y > 0.0f )
-            mUiScale = viewport->Size.y / 1080.0f;
-        else
-            mUiScale = 1.0f;
+        const float screenHeight = viewport ? viewport->Size.y : UiScale::cReferenceHeight;
+        mUiScale = UiScale::GetScale( screenHeight );
 
-        ImGui::GetIO().FontGlobalScale = mUiScale * ( 22.0f / 28.0f );
+        // Базовый шрифт загружен размером 28.0f в ImGuiOgreBackend, масштабируем к целевому cBaseMenuFontPx
+        ImGui::GetIO().FontGlobalScale = UiScale::GetMenuFontSize( screenHeight ) / 28.0f;
     }
 
     void ImGuiMenuRenderer::endFrame()

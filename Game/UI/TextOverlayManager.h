@@ -22,11 +22,14 @@ namespace MaxDoF::Game::UI
         Ogre::String mHelpDescription;
         Ogre::v1::TextAreaOverlayElement *mDebugText;
         Ogre::v1::TextAreaOverlayElement *mDebugTextShadow;
+        Ogre::v1::OverlayElement *mCrosshairHorizLine{ nullptr };
+        Ogre::v1::OverlayElement *mCrosshairVertLine{ nullptr };
         Ogre::v1::TextAreaOverlayElement *mInteractHintText{ nullptr };
         Ogre::v1::TextAreaOverlayElement *mInteractHintShadow{ nullptr };
         std::array<Ogre::v1::OverlayElement*, 8> mTargetBracketSegments{};
         Ogre::String mLastHint;
         bool mBracketsVisible{ false };
+        float mLastScreenHeight{ -1.0f };
 
     public:
         Ogre::uint16 mDisplayHelpMode;
@@ -40,12 +43,12 @@ namespace MaxDoF::Game::UI
             const Common::Types::Telemetry&,
             const Ogre::String& inputData
         );
-
         TextOverlayManager( const Ogre::String &helpDescription );
         virtual ~TextOverlayManager();
         void _notifyRoot( Ogre::Root *root );
         void createCrosshair();
         void setInteractHint( const Ogre::String& hint );
         void setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx );
+        void updateLayout( float screenHeightPx );
     };
 }
