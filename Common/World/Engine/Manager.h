@@ -15,6 +15,7 @@
 #include "Game/World/Engine/Audio/AudioSystem.h"
 #endif
 
+#include "Common/World/Engine/BuoyRegistry.h"
 #include "Common/World/Engine/Physics.h"
 #include "Common/Types/Interactable.h"
 #include "Common/Types/LevelGraph.h"
@@ -34,6 +35,7 @@ namespace MaxDoF::Common::World::Engine
 #endif
         JPH::BodyID mShipBodyId{JPH::BodyID::cInvalidBodyID};
         std::unordered_map<JPH::uint32, Types::Interactable> mInteractables;
+        BuoyRegistry mBuoyRegistry;
 
     public:
         Manager();
@@ -49,17 +51,21 @@ namespace MaxDoF::Common::World::Engine
 
         Game::World::Engine::Graphics& getGraphics() noexcept { return mGraphics; }
         void CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
+
         Types::Entity& createBuoy
         (
             const Types::PhysPose& pose,
             Types::BuoyColor color,
             float radius = 0.25f,
             float mass = 5.0f,
-            bool attachedToWall = false
+            bool attachedToWall = false,
+            uint32_t buoyNumber = 0
         );
 
         void initAudio();
 #endif
+        BuoyRegistry& getBuoyRegistry() noexcept { return mBuoyRegistry; }
+        const BuoyRegistry& getBuoyRegistry() const noexcept { return mBuoyRegistry; }
         Types::Interactable* getInteractable(JPH::uint32 bodyIndex) noexcept;
         const Types::Interactable* getInteractable(JPH::uint32 bodyIndex) const noexcept;
         JPH::PhysicsSystem* getPhysicsSystem() noexcept { return mPhysics.getPhysicsSystem(); }

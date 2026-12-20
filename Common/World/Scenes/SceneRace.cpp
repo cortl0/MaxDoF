@@ -79,7 +79,8 @@ namespace MaxDoF::Common::World::Scenes
             const Maps::GeneratedWorld& world,
             const Maps::TopologyGraph::RoomNode& room,
             std::size_t portIndex,
-            Types::BuoyColor color
+            Types::BuoyColor color,
+            const std::string& beaconName
         )
         {
             if (!worldManager.PhysicsHavePlace())
@@ -91,12 +92,17 @@ namespace MaxDoF::Common::World::Scenes
                 world, room, portIndex, cBeaconRadius
             );
 
+            const uint32_t buoyNum = worldManager.getBuoyRegistry().RegisterBuoy(
+                beaconName, color, Types::BuoyState::Deployed, cBeaconRadius, cBeaconMass
+            );
+
             worldManager.createBuoy(
                 Types::PhysPose{beaconPos, JPH::Quat::sIdentity()},
                 color,
                 cBeaconRadius,
                 cBeaconMass,
-                true
+                true,
+                buoyNum
             );
         }
 
@@ -182,8 +188,15 @@ namespace MaxDoF::Common::World::Scenes
             std::shuffle(cappedPorts.begin(), cappedPorts.end(), rng);
 
             if (!cappedPorts.empty())
-                SpawnBeaconOnCap(mWorldManager, world, artifactRoom, cappedPorts[0], Types::BuoyColor::Yellow);
-
+                SpawnBeaconOnCap
+                (
+                    mWorldManager,
+                    world,
+                    artifactRoom,
+                    cappedPorts[0],
+                    Types::BuoyColor::Yellow,
+                    "Artifact Beacon"
+                );
             if (cappedPorts.size() >= 2)
                 SpawnArtifactOnCap(mWorldManager, world, artifactRoom, cappedPorts[1]);
         }
@@ -195,8 +208,15 @@ namespace MaxDoF::Common::World::Scenes
             std::shuffle(cappedPorts.begin(), cappedPorts.end(), rng);
 
             if (!cappedPorts.empty())
-                SpawnBeaconOnCap(mWorldManager, world, dropOffRoom, cappedPorts[0], Types::BuoyColor::Cyan);
-
+                SpawnBeaconOnCap
+                (
+                    mWorldManager,
+                    world,
+                    dropOffRoom,
+                    cappedPorts[0],
+                    Types::BuoyColor::Cyan,
+                    "Receiver Beacon"
+                );
             if (cappedPorts.size() >= 2)
                 SpawnReceiverOnCap(mWorldManager, world, dropOffRoom, cappedPorts[1]);
         }
@@ -224,11 +244,6 @@ namespace MaxDoF::Common::World::Scenes
     {
         mWorldManager.getPhysicsSystem()->SetContactListener(&mBattleLogic.GetMyContactListener());
 
-        if (!mWorldManager.PhysicsHavePlace())
-            return;
-
-        mShip = std::make_unique<Ships::Ship>(mWorldManager);
-
         Types::MeshData meshData;
         Maps::GeneratedWorld world = Maps::Generators::AsteroidWorldGenerator::GenerateWorld(JPH::RVec3::sZero());
         Maps::Meshes::MeshBuilder::CreateMeshData(meshData, world.lowLevelGraph);
@@ -240,5 +255,10 @@ namespace MaxDoF::Common::World::Scenes
         mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
 
         spawnMissionObjectives(world);
+
+        if (!mWorldManager.PhysicsHavePlace())
+            return;
+
+        mShip = std::make_unique<Ships::Ship>(mWorldManager);
     }
 }

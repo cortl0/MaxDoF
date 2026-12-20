@@ -6,6 +6,7 @@
 #include "Common/World/Ships/Ship.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreItem.h>
@@ -28,6 +29,15 @@ namespace MaxDoF::Common::World::Ships
         )
 #endif
     {
+        auto& registry = mWorldManager.getBuoyRegistry();
+        for (int i = 0; i < cInitialBuoys; ++i)
+        {
+            const uint32_t nextNum = static_cast<uint32_t>(registry.GetTotalCount() + 1);
+            char nameBuf[32];
+            std::snprintf(nameBuf, sizeof(nameBuf), "Buoy #%u", nextNum);
+            registry.RegisterBuoy(nameBuf, Types::BuoyColor::Blue, Types::BuoyState::InHold, 0.25f, 5.0f);
+        }
+
 #ifdef MAXDOF_CLIENT_BUILD
         auto* mSceneMgr = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
         mLightNode = mEntity.graphNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
@@ -71,12 +81,15 @@ namespace MaxDoF::Common::World::Ships
             camera->getParentSceneNode()->detachObject(camera);
         mEntity.graphNode->attachObject(camera);
         camera->setPosition(Ogre::Vector3::ZERO);
-        //camera->setPosition(Ogre::Vector3(0.0f, 0.0f, 10.0f));
         camera->setOrientation(Ogre::Quaternion::IDENTITY);
     }
-#endif
 
-#ifdef MAXDOF_CLIENT_BUILD
+    void Ship::armBuoyFromMenu(uint32_t buoyNumber)
+    {
+        if (mWorldManager.getBuoyRegistry().ArmBuoy(buoyNumber))
+            mBuoyMode = true;
+    }
+
     void Ship::update
     (
         float timeSinceLastFrame,
@@ -102,6 +115,7 @@ namespace MaxDoF::Common::World::Ships
         UpdateTargetHighlight();
     }
 #endif
+
     void Ship::CreateBullet(float timeSinceLast, bool needCreate)
     {
         if (mFireCooldown > 0.0f)
@@ -126,28 +140,39 @@ namespace MaxDoF::Common::World::Ships
         if (mBuoyMode)
         {
 #ifdef MAXDOF_CLIENT_BUILD
-            if (mNumBuoys <= 0)
+            auto& registry = mWorldManager.getBuoyRegistry();
+            const auto armedNum = registry.GetArmedBuoyNumber();
+            const auto* rec = armedNum.has_value() ? registry.FindByNumber(armedNum.value()) : nullptr;
+            if (!rec)
+            {
+                mBuoyMode = false;
                 return;
+            }
 
-            constexpr float cBuoyMass = 5.0f;
-            constexpr float cBuoyRadius = 0.25f;
             constexpr float cBuoySpeed = 40.0f;
+            const uint32_t buoyNum = rec->number;
+            const Types::BuoyColor buoyColor = rec->color;
+            const float buoyRadius = rec->radius;
+            const float buoyMass = rec->mass;
 
-            --mNumBuoys;
             mFireCooldown = 0.25f;
-            projectileMass = cBuoyMass;
-            spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + cBuoyRadius + 0.15f);
+            projectileMass = buoyMass;
+            spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + buoyRadius + 0.15f);
 
             auto& buoyEntity = mWorldManager.createBuoy(
                 Types::PhysPose{spawnPos, shipRot},
-                mSelectedBuoyColor,
-                cBuoyRadius,
-                cBuoyMass,
-                false
+                buoyColor,
+                buoyRadius,
+                buoyMass,
+                false,
+                buoyNum
             );
 
-            projectileImpulse = shipVelocity + (globalForwardDirection * cBuoyMass * cBuoySpeed);
+            projectileImpulse = shipVelocity + (globalForwardDirection * buoyMass * cBuoySpeed);
             bodyInterface->AddImpulse(buoyEntity.physId, projectileImpulse);
+
+            // После выстрела буем автоматически возвращаемся на основное оружие
+            mBuoyMode = false;
 #else
             return;
 #endif
@@ -209,7 +234,7 @@ namespace MaxDoF::Common::World::Ships
                 .orientation = JPH::Quat{0.0f, 0.0f, 0.0f, 1.0f}.Normalized()
             },
             0.5f,
-            cBaseShipMass + static_cast<float>(mNumBuoys) * cBuoyMass,
+            cBaseShipMass + static_cast<float>(cInitialBuoys) * cBuoyMass,
             true
         );
     }
@@ -217,8 +242,11 @@ namespace MaxDoF::Common::World::Ships
 #ifdef MAXDOF_CLIENT_BUILD
     void Ship::HandleEquipmentInput(const Game::World::Ships::ControllerData& data)
     {
+        auto& registry = mWorldManager.getBuoyRegistry();
+
         if (data.selectPrimaryWeaponTriggered)
         {
+            registry.DisarmToHold();
             mBuoyMode = false;
         }
 
@@ -226,16 +254,15 @@ namespace MaxDoF::Common::World::Ships
         {
             if (!mBuoyMode)
             {
-                mBuoyMode = true;
+                if (const auto firstHold = registry.FindFirstInHoldNumber(); firstHold.has_value())
+                {
+                    registry.ArmBuoy(firstHold.value());
+                    mBuoyMode = true;
+                }
             }
             else
             {
-                switch (mSelectedBuoyColor)
-                {
-                    case Types::BuoyColor::Blue:  mSelectedBuoyColor = Types::BuoyColor::Green; break;
-                    case Types::BuoyColor::Green: mSelectedBuoyColor = Types::BuoyColor::Red;   break;
-                    default:                      mSelectedBuoyColor = Types::BuoyColor::Blue;  break;
-                }
+                registry.CycleArmedColor();
             }
         }
 
@@ -257,7 +284,6 @@ namespace MaxDoF::Common::World::Ships
                 if (const auto* buoy = std::get_if<Types::BuoyData>(&item->payload))
                 {
                     pickedMass = buoy->mass;
-                    ++mNumBuoys;
                     picked = true;
                 }
                 else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
@@ -293,31 +319,33 @@ namespace MaxDoF::Common::World::Ships
             }
         }
     }
-#endif
 
-#ifdef MAXDOF_CLIENT_BUILD
     void Ship::LaunchArtifact()
     {
         if (!mHasArtifact || !mWorldManager.PhysicsHavePlace())
             return;
+
         JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
         const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
         const JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
         const JPH::Vec3 shipVelocity = bodyInterface->GetLinearVelocity(mEntity.physId);
         const JPH::Vec3 globalForwardDirection = shipRot * (-JPH::Vec3::sAxisZ());
+
         constexpr float cArtifactThrowSpeed = 25.0f;
         const JPH::RVec3 spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + mCarriedArtifactRadius + 0.15f);
-        auto& artifactEntity = mWorldManager.createArtifact
-        (
+
+        auto& artifactEntity = mWorldManager.createArtifact(
             Types::PhysPose{spawnPos, shipRot},
             mCarriedArtifactRadius,
             mCarriedArtifactMass,
             mCarriedArtifactValue,
             false
         );
+
         const JPH::Vec3 throwImpulse = shipVelocity + (globalForwardDirection * mCarriedArtifactMass * cArtifactThrowSpeed);
         bodyInterface->AddImpulse(artifactEntity.physId, throwImpulse);
         bodyInterface->AddImpulse(mEntity.physId, -throwImpulse);
+
         JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
         if (lock.Succeeded())
         {
@@ -330,6 +358,7 @@ namespace MaxDoF::Common::World::Ships
                 motionProperties->ScaleToMass(mass);
             }
         }
+
         mHasArtifact = false;
         mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
     }
@@ -338,6 +367,9 @@ namespace MaxDoF::Common::World::Ships
     void Ship::UpdateTargetHighlight()
     {
 #ifdef MAXDOF_CLIENT_BUILD
+        auto& textOverlay = mWorldManager.getGraphics().getTextOverlayManager();
+        textOverlay.updateBuoyHud(mWorldManager.getBuoyRegistry());
+
         constexpr double cInteractRange = 6.0;
         auto* bodyInterface = mWorldManager.getBodyInterface();
         const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
@@ -346,7 +378,6 @@ namespace MaxDoF::Common::World::Ships
 
         mTargetedInteractable = mWorldManager.rayCastInteractable(shipPos, forward, cInteractRange);
 
-        auto& textOverlay = mWorldManager.getGraphics().getTextOverlayManager();
         Ogre::String hint;
         bool showBrackets = false;
         float screenCenterX = 0.0f;
@@ -362,16 +393,11 @@ namespace MaxDoF::Common::World::Ships
 
                 if (const auto* buoy = std::get_if<Types::BuoyData>(&item->payload))
                 {
-                    const char* colorName = "Blue";
-                    switch (buoy->color)
-                    {
-                        case Types::BuoyColor::Red:    colorName = "Red";    break;
-                        case Types::BuoyColor::Blue:   colorName = "Blue";   break;
-                        case Types::BuoyColor::Green:  colorName = "Green";  break;
-                        case Types::BuoyColor::Yellow: colorName = "Yellow"; break;
-                        case Types::BuoyColor::Cyan:   colorName = "Cyan";   break;
-                    }
-                    hint = Ogre::String("[F] Pick up buoy (") + colorName + ")";
+                    const auto* rec = mWorldManager.getBuoyRegistry().FindByNumber(buoy->buoyNumber);
+                    const char* buoyName = rec ? rec->name.c_str() : "Buoy";
+                    char hintBuf[96];
+                    std::snprintf(hintBuf, sizeof(hintBuf), "[F] Pick up #%u %s", buoy->buoyNumber, buoyName);
+                    hint = hintBuf;
                     targetRadius = buoy->radius;
                     hasTargetVisual = true;
                 }

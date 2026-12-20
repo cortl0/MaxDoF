@@ -12,6 +12,8 @@
 #include <OgreTextAreaOverlayElement.h>
 
 #include "Common/Types/Telemetry.h"
+#include "Common/World/Engine/BuoyRegistry.h"
+#include "Game/UI/BuoyHudIndicator.h"
 
 namespace MaxDoF::Game::UI
 {
@@ -27,6 +29,7 @@ namespace MaxDoF::Game::UI
         Ogre::v1::TextAreaOverlayElement *mInteractHintText{ nullptr };
         Ogre::v1::TextAreaOverlayElement *mInteractHintShadow{ nullptr };
         std::array<Ogre::v1::OverlayElement*, 8> mTargetBracketSegments{};
+        BuoyHudIndicator mBuoyHudIndicator;
         Ogre::String mLastHint;
         bool mBracketsVisible{ false };
         float mLastScreenHeight{ -1.0f };
@@ -49,6 +52,7 @@ namespace MaxDoF::Game::UI
         void createCrosshair();
         void setInteractHint( const Ogre::String& hint );
         void setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx );
+        void updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry );
         void updateLayout( float screenHeightPx );
     };
 }

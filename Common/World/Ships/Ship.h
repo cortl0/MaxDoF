@@ -25,14 +25,12 @@ namespace MaxDoF::Common::World::Ships
     class Ship
     {
         static constexpr int cInitialBullets = 250;
-        static constexpr int cInitialBuoys   = 20;
+        static constexpr int cInitialBuoys   = 10;
 
         World::Engine::Manager& mWorldManager;
         int mNumBullets{cInitialBullets};
         float mFireCooldown{};
         bool mBuoyMode{};
-        Types::BuoyColor mSelectedBuoyColor{Types::BuoyColor::Blue};
-        int mNumBuoys{cInitialBuoys};
         std::optional<JPH::uint32> mTargetedInteractable{};
         Types::Entity mEntity;
         bool mHasArtifact{};
@@ -50,6 +48,7 @@ namespace MaxDoF::Common::World::Ships
         ~Ship();
 #ifdef MAXDOF_CLIENT_BUILD
         void connectCameraToShip(Ogre::Camera*);
+        void armBuoyFromMenu(uint32_t buoyNumber);
 #endif
         const Types::Entity& getEntity() const { return mEntity; }
 #ifdef MAXDOF_CLIENT_BUILD

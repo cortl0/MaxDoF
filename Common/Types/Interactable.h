@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <variant>
 
 #include <Jolt/Jolt.h>
@@ -15,20 +16,27 @@ namespace MaxDoF::Common::Types
 {
     enum class BuoyColor : uint8_t
     {
-        Red    = 0, // Тупик / Опасность
-        Blue   = 1, // Я здесь был
-        Green  = 2, // Туда!
-        Yellow = 3, // Целевой маяк: Артефакт
-        Cyan   = 4  // Целевой маяк: Зона выгрузки
+        Red    = 0,
+        Blue   = 1,
+        Green  = 2,
+        Yellow = 3,
+        Cyan   = 4
+    };
+
+    enum class BuoyState : uint8_t
+    {
+        InHold   = 0,
+        Armed    = 1,
+        Deployed = 2
     };
 
     struct BuoyData
     {
+        uint32_t buoyNumber = 0;
         BuoyColor color = BuoyColor::Blue;
         float radius = 0.25f;
         float mass = 5.0f;
         bool attachedToWall = false;
-        bool radioEnabled = true;
         float pingTimer = 4.9f;
     };
 

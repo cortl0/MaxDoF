@@ -244,6 +244,7 @@ namespace MaxDoF::Game::UI
             crosshairRoot->addChild(mInteractHintText);
         }
 
+        mBuoyHudIndicator.Create(crosshairRoot);
         float initialHeight = UiScale::cReferenceHeight;
         if (auto* autoWin = root ? root->getAutoCreatedWindow() : nullptr;
             autoWin && autoWin->getHeight() > 0)
@@ -317,6 +318,11 @@ namespace MaxDoF::Game::UI
             seg->show();
     }
 
+    void TextOverlayManager::updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry )
+    {
+        mBuoyHudIndicator.UpdateState(registry);
+    }
+
     void TextOverlayManager::updateLayout( float screenHeightPx )
     {
         if (std::abs(mLastScreenHeight - screenHeightPx) < 0.5f)
@@ -354,5 +360,6 @@ namespace MaxDoF::Game::UI
             mInteractHintShadow->setCharHeight(fontHeight);
             mInteractHintShadow->setPosition(shadowOffset, offsetY + shadowOffset);
         }
+        mBuoyHudIndicator.UpdateLayout(screenHeightPx);
     }
 }

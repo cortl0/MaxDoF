@@ -19,6 +19,7 @@
 #include "Game/Core/Input/KeyboardController.h"
 #include "Game/Core/Input/MouseController.h"
 #include "Game/System/Settings/SettingsManager.h"
+#include "Game/UI/BuoySelectorWindow.h"
 #include "Game/UI/TextOverlayManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 #include "Game/UI/Menu/MenuManager.h"
@@ -36,11 +37,12 @@ namespace MaxDoF::Game
 
         GameState mState{ GameState::Menu };
         bool mQuitRequested{ false };
+        bool mBuoySelectorOpen{ false };
+        UI::BuoySelectorWindow mBuoySelectorWindow;
 
         void connectControllerToShip();
         void startScene( UI::Menu::SceneSelection selection );
         void unloadScene();
-
         void keyPressed( const SDL_KeyboardEvent &arg );
         bool keyReleased( const SDL_KeyboardEvent &arg );
         void mouseMoved( const SDL_Event &arg );
@@ -68,6 +70,7 @@ namespace MaxDoF::Game
         void _notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem );
         void initializeMenu();
         bool isQuitRequested() const noexcept { return mQuitRequested; }
+        void toggleBuoySelector();
         void update( float timeSinceLast );
         bool handleEvent( const SDL_Event &evt );
     };

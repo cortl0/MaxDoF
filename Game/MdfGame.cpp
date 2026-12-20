@@ -123,6 +123,9 @@ namespace MaxDoF::Game
     {
         unloadScene();
 
+        mBuoySelectorOpen = false;
+        mBuoySelectorWindow.ResetSelection();
+
         switch( selection )
         {
             case UI::Menu::SceneSelection::TestScene:
@@ -194,6 +197,7 @@ namespace MaxDoF::Game
 
         mWorldManager.getGraphics().getTextOverlayManager().setInteractHint( "" );
         mWorldManager.getGraphics().getTextOverlayManager().setTargetBrackets( false, 0.0f, 0.0f, 0.0f );
+        mBuoySelectorOpen = false;
     }
 
     Ogre::String GetKeysString(const World::Ships::ControllerData& d)
@@ -273,7 +277,25 @@ namespace MaxDoF::Game
         return s;
     }
 
-    void MdfGame::update( float timeSinceLast )
+    void MdfGame::toggleBuoySelector()
+    {
+        mBuoySelectorOpen = !mBuoySelectorOpen;
+        if (mBuoySelectorOpen)
+        {
+            mKeyboardController.reset();
+            mMouseController.reset();
+            if (mGraphicsSystem)
+                mGraphicsSystem->getWindowManager().setRelativeMouseMode(false);
+        }
+        else
+        {
+            mMenuRenderer.setActive(false);
+            if (mGraphicsSystem)
+                mGraphicsSystem->getWindowManager().setRelativeMouseMode(true);
+        }
+    }
+
+    void MdfGame::update(float timeSinceLast)
     {
         if( mState == GameState::Menu )
         {
@@ -282,9 +304,28 @@ namespace MaxDoF::Game
             return;
         }
 
-        mMenuRenderer.renderEmptyFrameIfNeeded();
         auto data = mInputTranslator.translate( &mKeyboardController, &mMouseController );
         mMouseController.reset();
+
+        if (mBuoySelectorOpen)
+        {
+            data.mouse_dx = 0.0f;
+            data.mouse_dy = 0.0f;
+            data.leftMouseButtonPressed = false;
+            data.rightMouseButtonPressed = false;
+
+            const auto renderRes = mBuoySelectorWindow.Render(
+                mMenuRenderer, mWorldManager.getBuoyRegistry(), timeSinceLast
+            );
+            if (renderRes.armedForLaunchNumber.has_value() && mScene)
+                mScene->GetShip().armBuoyFromMenu(renderRes.armedForLaunchNumber.value());
+            if (renderRes.closeRequested)
+                toggleBuoySelector();
+        }
+        else
+        {
+            mMenuRenderer.renderEmptyFrameIfNeeded();
+        }
 
         if( mShipController )
         {
@@ -330,6 +371,18 @@ namespace MaxDoF::Game
             return false;
         }
 
+        if (mState == GameState::InGame && mBuoySelectorOpen)
+        {
+            mMenuRenderer.processEvent(evt);
+
+            if (evt.type == SDL_KEYUP &&
+                (evt.key.keysym.scancode == SDL_SCANCODE_TAB || evt.key.keysym.scancode == SDL_SCANCODE_ESCAPE))
+            {
+                toggleBuoySelector();
+            }
+            return false;
+        }
+
         switch( evt.type )
         {
             case SDL_KEYDOWN:
@@ -364,6 +417,11 @@ namespace MaxDoF::Game
         if( arg.keysym.scancode == SDL_SCANCODE_ESCAPE )
         {
             unloadScene();
+            return false;
+        }
+        else if( arg.keysym.scancode == SDL_SCANCODE_TAB )
+        {
+            toggleBuoySelector();
             return false;
         }
         else if( arg.keysym.scancode == SDL_SCANCODE_F1 &&

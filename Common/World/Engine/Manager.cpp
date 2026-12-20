@@ -104,6 +104,9 @@ namespace MaxDoF::Common::World::Engine
         mGraphics.setPositionOfGlobalStaticNode(Game::Core::Utils::JphRVec3ToOgreVector3(-shipPosition));
 
         constexpr float cBuoyPingInterval = 5.0f;
+        const auto activeBearingNum = mBuoyRegistry.GetActiveBearingBuoyNumber();
+        const bool playBearing = mBuoyRegistry.IsPlayBearingEnabled();
+
         for (auto& [bodyIndex, item] : mInteractables)
         {
             auto* buoy = std::get_if<Types::BuoyData>(&item.payload);
@@ -116,7 +119,7 @@ namespace MaxDoF::Common::World::Engine
                 buoy->pingTimer -= cBuoyPingInterval;
                 const JPH::RVec3 buoyPos = mPhysics.getBodyInterface()->GetPosition(item.physId);
                 CreateSound(buoyPos, Game::World::Engine::Audio::Sounds::cBuoyPing);
-                if (buoy->radioEnabled)
+                if (playBearing && activeBearingNum.has_value() && buoy->buoyNumber == activeBearingNum.value())
                     CreateSound(buoyPos, Game::World::Engine::Audio::Sounds::cBuoyRadio);
             }
         }
@@ -217,6 +220,12 @@ namespace MaxDoF::Common::World::Engine
         if (!entity.has_value())
             return;
 
+        if (const auto* item = getInteractable(bodyIndex))
+        {
+            if (const auto* buoy = std::get_if<Types::BuoyData>(&item->payload))
+                mBuoyRegistry.MarkReturnedToHold(buoy->buoyNumber);
+        }
+
         mPhysics.destroyBody(entity.value().physId);
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -272,13 +281,23 @@ namespace MaxDoF::Common::World::Engine
         mAudioSystem.PlayEvent(soundId, {position.GetX(), position.GetY(), position.GetZ()});
     }
 
-    Types::Entity& Manager::createBuoy(
+    Types::Entity& Manager::createBuoy
+    (
         const Types::PhysPose& pose,
         Types::BuoyColor color,
         float radius,
         float mass,
-        bool attachedToWall)
+        bool attachedToWall,
+        uint32_t buoyNumber
+    )
     {
+        const uint32_t assignedNumber = (buoyNumber != 0)
+            ? buoyNumber
+            : mBuoyRegistry.RegisterBuoy("Beacon", color, Types::BuoyState::Deployed, radius, mass);
+
+        if (buoyNumber != 0)
+            mBuoyRegistry.MarkDeployed(assignedNumber);
+
         JPH::SphereShapeSettings shapeSettings(radius);
         shapeSettings.mUserData = static_cast<JPH::uint64>(Types::Entity::Type::cNavBuoy);
         const JPH::BodyID bodyId = mPhysics.setBodySettings(
@@ -298,12 +317,14 @@ namespace MaxDoF::Common::World::Engine
         mInteractables[bodyId.GetIndex()] = Types::Interactable{
             .physId = bodyId,
             .payload = Types::BuoyData{
+                .buoyNumber = assignedNumber,
                 .color = color,
                 .radius = radius,
                 .mass = mass,
                 .attachedToWall = attachedToWall
             }
         };
+
         return entity;
     }
 
@@ -379,6 +400,7 @@ namespace MaxDoF::Common::World::Engine
         Game::Core::Utils::removeMesh(mGraphics.cAsteroidMeshName);
 #endif
         mShipBodyId = JPH::BodyID();
+        mBuoyRegistry.Clear();
         mInteractables.clear();
     }
 
