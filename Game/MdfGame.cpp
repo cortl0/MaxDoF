@@ -13,7 +13,7 @@
 #include <OgreSceneManager.h>
 #include <OgreWindow.h>
 
-#include "Common/World/Scenes/SceneRace.h"
+#include "Common/World/Scenes/SceneQuest.h"
 #include "Common/World/Scenes/SceneTest.h"
 #include "Common/Utils/SystemUtils.h"
 
@@ -133,7 +133,7 @@ namespace MaxDoF::Game
                 break;
 
             case UI::Menu::SceneSelection::RaceScene:
-                mScene = std::make_unique<Common::World::Scenes::SceneRace>( mWorldManager );
+                mScene = std::make_unique<Common::World::Scenes::SceneQuest>( mWorldManager );
                 break;
 
             default:

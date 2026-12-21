@@ -177,19 +177,20 @@ namespace MaxDoF::Game::UI
         crosshairRoot->setLeft(0.0f);
         crosshairRoot->setTop(0.0f);
 
-        // --- Создаем горизонтальную линию ---
-        mCrosshairHorizLine = overlayManager.createOverlayElement("Panel", "CrosshairHorizLine");
-        mCrosshairHorizLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        mCrosshairHorizLine->setMaterialName(materialName);
-
-        // --- Создаем вертикальную линию ---
-        mCrosshairVertLine = overlayManager.createOverlayElement("Panel", "CrosshairVertLine");
-        mCrosshairVertLine->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        mCrosshairVertLine->setMaterialName(materialName);
-
-        // Прикрепляем обе линии к центральному невидимому родителю
-        crosshairRoot->addChild(mCrosshairHorizLine);
-        crosshairRoot->addChild(mCrosshairVertLine);
+        // --- Создаем 4 луча перекрестия (левый, правый, верхний, нижний) и центральную точку ---
+        for (size_t i = 0; i < mCrosshairArms.size(); ++i)
+        {
+            const Ogre::String armName = "CrosshairArm_" + std::to_string(i);
+            auto* arm = overlayManager.createOverlayElement("Panel", armName);
+            arm->setMetricsMode(Ogre::v1::GMM_PIXELS);
+            arm->setMaterialName(materialName);
+            crosshairRoot->addChild(arm);
+            mCrosshairArms[i] = arm;
+        }
+        mCrosshairCenterDot = overlayManager.createOverlayElement("Panel", "CrosshairCenterDot");
+        mCrosshairCenterDot->setMetricsMode(Ogre::v1::GMM_PIXELS);
+        mCrosshairCenterDot->setMaterialName(materialName);
+        crosshairRoot->addChild(mCrosshairCenterDot);
 
         // Добавляем всю конструкцию на слой оверлея и включаем отображение
         auto* crosshairOverlay = overlayManager.create("CrosshairOverlay");
@@ -334,20 +335,34 @@ namespace MaxDoF::Game::UI
         const float offsetY = 28.0f * scale;
         const float shadowOffset = std::max(1.0f, 2.0f * scale);
 
-        const float lineLength = std::max(12.0f, 24.0f * scale);
-        const float lineWidth  = std::max(1.5f, 2.0f * scale);
+        const float armLength = std::max(8.0f, 14.0f * scale);
+        const float lineWidth = std::max(1.0f, 1.0f * scale);
+        const float gap       = std::max(5.0f, 16.0f * scale);
+        const float dotSize   = std::max(1.0f, 2.0f * scale);
 
-        if (mCrosshairHorizLine)
+        if (mCrosshairArms[0])
         {
-            mCrosshairHorizLine->setDimensions(lineLength, lineWidth);
-            mCrosshairHorizLine->setLeft(-lineLength * 0.5f);
-            mCrosshairHorizLine->setTop(-lineWidth * 0.5f);
+            // 0: Левый луч
+            mCrosshairArms[0]->setDimensions(armLength, lineWidth);
+            mCrosshairArms[0]->setPosition(-gap - armLength, -lineWidth * 0.5f);
+
+            // 1: Правый луч
+            mCrosshairArms[1]->setDimensions(armLength, lineWidth);
+            mCrosshairArms[1]->setPosition(gap, -lineWidth * 0.5f);
+
+            // 2: Верхний луч
+            mCrosshairArms[2]->setDimensions(lineWidth, armLength);
+            mCrosshairArms[2]->setPosition(-lineWidth * 0.5f, -gap - armLength);
+
+            // 3: Нижний луч
+            mCrosshairArms[3]->setDimensions(lineWidth, armLength);
+            mCrosshairArms[3]->setPosition(-lineWidth * 0.5f, gap);
         }
-        if (mCrosshairVertLine)
+
+        if (mCrosshairCenterDot)
         {
-            mCrosshairVertLine->setDimensions(lineWidth, lineLength);
-            mCrosshairVertLine->setLeft(-lineWidth * 0.5f);
-            mCrosshairVertLine->setTop(-lineLength * 0.5f);
+            mCrosshairCenterDot->setDimensions(dotSize, dotSize);
+            mCrosshairCenterDot->setPosition(-dotSize * 0.5f, -dotSize * 0.5f);
         }
 
         if (mInteractHintText)

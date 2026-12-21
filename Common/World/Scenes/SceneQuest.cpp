@@ -3,7 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 or later
 // See LICENSE file in the project root for full license information
 
-#include "Common/World/Scenes/SceneRace.h"
+#include "Common/World/Scenes/SceneQuest.h"
 
 #include <algorithm>
 #include <random>
@@ -175,7 +175,7 @@ namespace MaxDoF::Common::World::Scenes
         std::vector<CorridorPoseSample> CollectCandidateCorridorPoses(const Maps::TopologyGraph& topology)
         {
             std::vector<CorridorPoseSample> samples;
-            constexpr double cMinDistFromSpawnSq = 20.0 * 20.0;
+            constexpr double cMinDistFromSpawnSq = 120.0 * 120.0;
 
             for (const auto& corridor : topology.corridors)
             {
@@ -262,16 +262,16 @@ namespace MaxDoF::Common::World::Scenes
         }
     }
 
-    SceneRace::SceneRace(World::Engine::Manager& worldManager) :
+    SceneQuest::SceneQuest(World::Engine::Manager& worldManager) :
         Scene(worldManager)
     {
     }
 
-    SceneRace::~SceneRace()
+    SceneQuest::~SceneQuest()
     {
     }
 
-    void SceneRace::spawnMissionObjectives(const Maps::GeneratedWorld& world)
+    void SceneQuest::spawnMissionObjectives(const Maps::GeneratedWorld& world)
     {
 #ifdef MAXDOF_CLIENT_BUILD
         std::vector<std::size_t> candidateRoomIds = FindRoomsWithAtLeastTwoCaps(world.topologyGraph);
@@ -327,7 +327,7 @@ namespace MaxDoF::Common::World::Scenes
     }
 
 #ifdef MAXDOF_CLIENT_BUILD
-    void SceneRace::createStaticLights()
+    void SceneQuest::createStaticLights()
     {
         auto* sceneManager = mWorldManager.getGraphics().getGraphicsSystem()->getSceneManager();
         float ambientPower = 0.5f;
@@ -341,7 +341,7 @@ namespace MaxDoF::Common::World::Scenes
     }
 #endif
 
-    void SceneRace::CreateScene()
+    void SceneQuest::CreateScene()
     {
         mWorldManager.getPhysicsSystem()->SetContactListener(&mBattleLogic.GetMyContactListener());
 

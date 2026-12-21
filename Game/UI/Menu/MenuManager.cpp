@@ -77,7 +77,7 @@ namespace MaxDoF::Game::UI::Menu
 
             mRenderer.spacing( 6.0f );
 
-            if( mRenderer.button( mLocalization.get( "menu.scene_race" ) ) )
+            if( mRenderer.button( mLocalization.get( "menu.scene_quest" ) ) )
             {
                 if( mCallbacks.onStartScene )
                     mCallbacks.onStartScene( SceneSelection::RaceScene );

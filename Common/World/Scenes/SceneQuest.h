@@ -12,13 +12,13 @@ namespace MaxDoF::Common::World::Scenes
 {
     static constexpr double mapHalfSize{150.0f};
 
-    class SceneRace : public Scene
+    class SceneQuest : public Scene
     {
         void spawnMissionObjectives(const Maps::GeneratedWorld& world);
 
     public:
-        SceneRace(World::Engine::Manager&);
-        ~SceneRace() override;
+        SceneQuest(World::Engine::Manager&);
+        ~SceneQuest() override;
         void createStaticLights();
         void CreateScene() override;
     };
