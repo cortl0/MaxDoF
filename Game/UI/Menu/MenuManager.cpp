@@ -64,23 +64,31 @@ namespace MaxDoF::Game::UI::Menu
 
     void MenuManager::renderMainScreen()
     {
-        if( mRenderer.beginCenteredPanel( "MaxDoF_MainMenu", 360.0f, 320.0f ) )
+        if( mRenderer.beginCenteredPanel( "MaxDoF_MainMenu", 360.0f, 390.0f ) )
         {
             mRenderer.titleText( "MaxDoF" );
             mRenderer.spacing( 16.0f );
+
+            if( mRenderer.button( mLocalization.get( "menu.scene_quest" ) ) )
+            {
+                if( mCallbacks.onStartScene )
+                    mCallbacks.onStartScene( SceneSelection::QuestScene );
+            }
+
+            mRenderer.spacing( 6.0f );
+
+            if( mRenderer.button( mLocalization.get( "menu.scene_race" ) ) )
+            {
+                if( mCallbacks.onStartScene )
+                    mCallbacks.onStartScene( SceneSelection::RaceScene );
+            }
+
+            mRenderer.spacing( 6.0f );
 
             if( mRenderer.button( mLocalization.get( "menu.scene_test" ) ) )
             {
                 if( mCallbacks.onStartScene )
                     mCallbacks.onStartScene( SceneSelection::TestScene );
-            }
-
-            mRenderer.spacing( 6.0f );
-
-            if( mRenderer.button( mLocalization.get( "menu.scene_quest" ) ) )
-            {
-                if( mCallbacks.onStartScene )
-                    mCallbacks.onStartScene( SceneSelection::RaceScene );
             }
 
             mRenderer.spacing( 14.0f );

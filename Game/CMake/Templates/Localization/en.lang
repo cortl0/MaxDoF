@@ -1,5 +1,6 @@
-menu.scene_test = Test Scene
 menu.scene_quest = Quest
+menu.scene_race = Race
+menu.scene_test = Test Scene
 menu.settings = Settings
 menu.exit = Exit
 settings.title = Settings

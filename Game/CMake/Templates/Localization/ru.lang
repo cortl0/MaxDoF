@@ -1,5 +1,6 @@
-menu.scene_test = Тестовая сцена
 menu.scene_quest = Квест
+menu.scene_race = Гонка
+menu.scene_test = Тестовая сцена
 menu.settings = Настройки
 menu.exit = Выход
 settings.title = Настройки

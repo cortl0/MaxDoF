@@ -14,9 +14,11 @@ namespace MaxDoF::Game::UI::Menu
 {
     enum class SceneSelection
     {
-        TestScene = 0,
-        RaceScene = 1
+        QuestScene = 0,
+        RaceScene  = 1,
+        TestScene  = 2
     };
+
 
     class MenuManager
     {
