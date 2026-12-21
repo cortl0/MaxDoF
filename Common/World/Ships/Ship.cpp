@@ -16,8 +16,10 @@
 
 namespace MaxDoF::Common::World::Ships
 {
-    Ship::Ship(World::Engine::Manager& worldManager)
+    Ship::Ship(World::Engine::Manager& worldManager, int initialBullets, int initialBuoys)
         : mWorldManager(worldManager)
+        , mNumBullets(std::max(0, initialBullets))
+        , mInitialBuoys(std::max(0, initialBuoys))
         , mEntity(createShipEntity())
 #ifdef MAXDOF_CLIENT_BUILD
         , mDashboard
@@ -30,12 +32,12 @@ namespace MaxDoF::Common::World::Ships
 #endif
     {
         auto& registry = mWorldManager.getBuoyRegistry();
-        for (int i = 0; i < cInitialBuoys; ++i)
+        for (int i = 0; i < mInitialBuoys; ++i)
         {
             const uint32_t nextNum = static_cast<uint32_t>(registry.GetTotalCount() + 1);
             char nameBuf[32];
             std::snprintf(nameBuf, sizeof(nameBuf), "Buoy #%u", nextNum);
-            registry.RegisterBuoy(nameBuf, Types::BuoyColor::Blue, Types::BuoyState::InHold, 0.25f, 5.0f);
+            registry.RegisterBuoy(nameBuf, Types::BuoyColor::Blue, Types::BuoyState::InHold, 0.25f, cBuoyMass);
         }
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -211,7 +213,7 @@ namespace MaxDoF::Common::World::Ships
                 {
                     JPH::MotionProperties* motionProperties = body.GetMotionProperties();
                     float mass = 1.0f / motionProperties->GetInverseMass();
-                    mass = std::max(100.0f, mass - projectileMass);
+                    mass = std::max(cBaseShipMass, mass - projectileMass);
                     motionProperties->ScaleToMass(mass);
                 }
             }
@@ -225,8 +227,10 @@ namespace MaxDoF::Common::World::Ships
 
     Types::Entity& Ship::createShipEntity()
     {
-        constexpr float cBaseShipMass = 1000.0f;
-        constexpr float cBuoyMass = 5.0f;
+        const float initialCargoMass =
+            static_cast<float>(mNumBullets) * cBulletMass +
+            static_cast<float>(mInitialBuoys) * cBuoyMass;
+
         return mWorldManager.createSphere(
             Types::Entity::Type::cShip,
             {
@@ -234,7 +238,7 @@ namespace MaxDoF::Common::World::Ships
                 .orientation = JPH::Quat{0.0f, 0.0f, 0.0f, 1.0f}.Normalized()
             },
             0.5f,
-            cBaseShipMass + static_cast<float>(cInitialBuoys) * cBuoyMass,
+            cBaseShipMass + initialCargoMass,
             true
         );
     }
@@ -354,7 +358,7 @@ namespace MaxDoF::Common::World::Ships
             {
                 JPH::MotionProperties* motionProperties = body.GetMotionProperties();
                 float mass = 1.0f / motionProperties->GetInverseMass();
-                mass = std::max(100.0f, mass - mCarriedArtifactMass);
+                mass = std::max(cBaseShipMass, mass - mCarriedArtifactMass);
                 motionProperties->ScaleToMass(mass);
             }
         }

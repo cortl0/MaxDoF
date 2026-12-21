@@ -30,6 +30,7 @@ namespace MaxDoF::Game::UI::Menu
         virtual bool button( const std::string &label, float width = -1.0f, float height = 40.0f ) = 0;
         virtual bool checkbox( const std::string &label, bool &value ) = 0;
         virtual bool combo( const std::string &label, const std::vector<std::string> &items, int &selectedIndex ) = 0;
+        virtual bool inputInt( const std::string &label, int &value, int minVal, int maxVal ) = 0;
         virtual bool sliderFloat( const std::string &label, float &value, float minVal, float maxVal ) = 0;
     };
 }

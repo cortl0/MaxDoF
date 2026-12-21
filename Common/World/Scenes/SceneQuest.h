@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/Types/QuestConfig.h"
 #include "Common/World/Maps/TopologyGraph.h"
 #include "Common/World/Scenes/Scene.h"
 
@@ -14,10 +15,15 @@ namespace MaxDoF::Common::World::Scenes
 
     class SceneQuest : public Scene
     {
+        Types::QuestConfig mConfig{};
         void spawnMissionObjectives(const Maps::GeneratedWorld& world);
 
     public:
-        SceneQuest(World::Engine::Manager&);
+        explicit SceneQuest
+        (
+            World::Engine::Manager&,
+            const Types::QuestConfig& config = {}
+        );
         ~SceneQuest() override;
         void createStaticLights();
         void CreateScene() override;

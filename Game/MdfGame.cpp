@@ -87,9 +87,9 @@ namespace MaxDoF::Game
             mLocalizationManager,
             mSettingsManager,
             UI::Menu::MenuManager::Callbacks{
-                .onStartScene = [this]( UI::Menu::SceneSelection selection )
+                .onStartScene = [this]( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig )
                 {
-                    startScene( selection );
+                    startScene( selection, questConfig );
                 },
                 .onExitApplication = [this]()
                 {
@@ -121,7 +121,7 @@ namespace MaxDoF::Game
         );
     }
 
-    void MdfGame::startScene( UI::Menu::SceneSelection selection )
+    void MdfGame::startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig )
     {
         unloadScene();
 
@@ -131,7 +131,7 @@ namespace MaxDoF::Game
         switch( selection )
         {
             case UI::Menu::SceneSelection::QuestScene:
-                mScene = std::make_unique<Common::World::Scenes::SceneQuest>( mWorldManager );
+                mScene = std::make_unique<Common::World::Scenes::SceneQuest>( mWorldManager, questConfig );
                 break;
 
             case UI::Menu::SceneSelection::RaceScene:

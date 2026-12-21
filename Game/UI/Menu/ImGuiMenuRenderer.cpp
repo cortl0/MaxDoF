@@ -71,6 +71,19 @@ namespace MaxDoF::Game::UI::Menu
         return changed;
     }
 
+    bool ImGuiMenuRenderer::inputInt( const std::string &label, int &value, int minVal, int maxVal )
+    {
+        ImGui::TextUnformatted( label.c_str() );
+        ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x );
+        const std::string hiddenLabel = "##" + label;
+        if( ImGui::InputInt( hiddenLabel.c_str(), &value, 1, 10 ) )
+        {
+            value = std::clamp( value, minVal, maxVal );
+            return true;
+        }
+        return false;
+    }
+
     void ImGuiMenuRenderer::beginFrame( float deltaTime )
     {
         mBackend.newFrame( deltaTime );
@@ -93,17 +106,22 @@ namespace MaxDoF::Game::UI::Menu
         const ImGuiViewport *viewport = ImGui::GetMainViewport();
         ImVec2 center = viewport->GetCenter();
         ImGui::SetNextWindowPos( center, ImGuiCond_Always, ImVec2( 0.5f, 0.5f ) );
-        ImGui::SetNextWindowSize( ImVec2( width * mUiScale, height * mUiScale ), ImGuiCond_Always );
+
+        const float scaledHeight = ( height > 0.0f ) ? ( height * mUiScale ) : 0.0f;
+        ImGui::SetNextWindowSize( ImVec2( width * mUiScale, scaledHeight ), ImGuiCond_Always );
 
         ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 16.0f * mUiScale, 16.0f * mUiScale ) );
         ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2( 8.0f * mUiScale, 8.0f * mUiScale ) );
 
-        constexpr ImGuiWindowFlags flags =
+        ImGuiWindowFlags flags =
             ImGuiWindowFlags_NoResize |
             ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoCollapse |
             ImGuiWindowFlags_NoSavedSettings |
             ImGuiWindowFlags_NoTitleBar;
+
+        if( height <= 0.0f )
+            flags |= ImGuiWindowFlags_AlwaysAutoResize;
 
         return ImGui::Begin( id.c_str(), nullptr, flags );
     }

@@ -6,6 +6,8 @@
 #pragma once
 
 #include <functional>
+
+#include "Common/Types/QuestConfig.h"
 #include "Game/System/Localization/LocalizationManager.h"
 #include "Game/System/Settings/SettingsManager.h"
 #include "Game/UI/Menu/IMenuRenderer.h"
@@ -19,20 +21,20 @@ namespace MaxDoF::Game::UI::Menu
         TestScene  = 2
     };
 
-
     class MenuManager
     {
     public:
         enum class Screen
         {
             Main,
+            QuestSetup,
             Settings,
             AudioSettings
         };
 
         struct Callbacks
         {
-            std::function<void( SceneSelection )> onStartScene;
+            std::function<void( SceneSelection, const Common::Types::QuestConfig& )> onStartScene;
             std::function<void()> onExitApplication;
             std::function<void( float reflectionBoost, bool fullReflectionHrtf )> onAudioSettingsChanged;
         };
@@ -44,10 +46,12 @@ namespace MaxDoF::Game::UI::Menu
         Callbacks mCallbacks;
         Screen mCurrentScreen{ Screen::Main };
 
+        Common::Types::QuestConfig mQuestConfig{};
         float mReflectionBoost{ 2.0f };
         bool mFullReflectionHrtf{ false };
 
         void renderMainScreen();
+        void renderQuestSetupScreen();
         void renderSettingsScreen();
         void renderAudioSettingsScreen();
 

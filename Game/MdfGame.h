@@ -11,6 +11,7 @@
 #include <OgrePrerequisites.h>
 #include <OgreString.h>
 
+#include "Common/Types/QuestConfig.h"
 #include "Common/World/Scenes/Scene.h"
 #include "Common/World/Engine/Manager.h"
 #include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
@@ -41,7 +42,7 @@ namespace MaxDoF::Game
         UI::BuoySelectorWindow mBuoySelectorWindow;
 
         void connectControllerToShip();
-        void startScene( UI::Menu::SceneSelection selection );
+        void startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig = {} );
         void unloadScene();
         void keyPressed( const SDL_KeyboardEvent &arg );
         bool keyReleased( const SDL_KeyboardEvent &arg );

@@ -31,6 +31,17 @@ namespace MaxDoF::Game::UI::Menu
 
         const std::string fullHrtfStr = mSettings.getString( "audio_full_reflection_hrtf", "false" );
         mFullReflectionHrtf = ( fullHrtfStr == "true" || fullHrtfStr == "1" );
+
+        try
+        {
+            mQuestConfig.maxRooms   = std::clamp( std::stoi( mSettings.getString( "quest_max_rooms", "15" ) ), 2, 200 );
+            mQuestConfig.numBullets = std::clamp( std::stoi( mSettings.getString( "quest_num_bullets", "250" ) ), 0, 5000 );
+            mQuestConfig.numBuoys   = std::clamp( std::stoi( mSettings.getString( "quest_num_buoys", "10" ) ), 0, 200 );
+        }
+        catch( ... )
+        {
+            mQuestConfig = Common::Types::QuestConfig{};
+        }
     }
 
     bool MenuManager::handleEscape()
@@ -40,7 +51,7 @@ namespace MaxDoF::Game::UI::Menu
             mCurrentScreen = Screen::Settings;
             return false;
         }
-        if( mCurrentScreen == Screen::Settings )
+        if( mCurrentScreen == Screen::Settings || mCurrentScreen == Screen::QuestSetup )
         {
             mCurrentScreen = Screen::Main;
             return false;
@@ -54,6 +65,8 @@ namespace MaxDoF::Game::UI::Menu
 
         if( mCurrentScreen == Screen::Main )
             renderMainScreen();
+        else if( mCurrentScreen == Screen::QuestSetup )
+            renderQuestSetupScreen();
         else if( mCurrentScreen == Screen::Settings )
             renderSettingsScreen();
         else
@@ -64,15 +77,14 @@ namespace MaxDoF::Game::UI::Menu
 
     void MenuManager::renderMainScreen()
     {
-        if( mRenderer.beginCenteredPanel( "MaxDoF_MainMenu", 360.0f, 390.0f ) )
+        if( mRenderer.beginCenteredPanel( "MaxDoF_MainMenu", 360.0f, 0.0f ) )
         {
             mRenderer.titleText( "MaxDoF" );
             mRenderer.spacing( 16.0f );
 
             if( mRenderer.button( mLocalization.get( "menu.scene_quest" ) ) )
             {
-                if( mCallbacks.onStartScene )
-                    mCallbacks.onStartScene( SceneSelection::QuestScene );
+                mCurrentScreen = Screen::QuestSetup;
             }
 
             mRenderer.spacing( 6.0f );
@@ -80,7 +92,7 @@ namespace MaxDoF::Game::UI::Menu
             if( mRenderer.button( mLocalization.get( "menu.scene_race" ) ) )
             {
                 if( mCallbacks.onStartScene )
-                    mCallbacks.onStartScene( SceneSelection::RaceScene );
+                    mCallbacks.onStartScene( SceneSelection::RaceScene, mQuestConfig );
             }
 
             mRenderer.spacing( 6.0f );
@@ -88,7 +100,7 @@ namespace MaxDoF::Game::UI::Menu
             if( mRenderer.button( mLocalization.get( "menu.scene_test" ) ) )
             {
                 if( mCallbacks.onStartScene )
-                    mCallbacks.onStartScene( SceneSelection::TestScene );
+                    mCallbacks.onStartScene( SceneSelection::TestScene, mQuestConfig );
             }
 
             mRenderer.spacing( 14.0f );
@@ -109,9 +121,53 @@ namespace MaxDoF::Game::UI::Menu
         mRenderer.endCenteredPanel();
     }
 
+    void MenuManager::renderQuestSetupScreen()
+    {
+        if( mRenderer.beginCenteredPanel( "MaxDoF_QuestSetupMenu", 400.0f, 0.0f ) )
+        {
+            mRenderer.titleText( mLocalization.get( "quest.title" ) );
+            mRenderer.spacing( 14.0f );
+
+            if( mRenderer.inputInt( mLocalization.get( "quest.rooms" ), mQuestConfig.maxRooms, 2, 200 ) )
+            {
+                mSettings.setUserString( "quest_max_rooms", std::to_string( mQuestConfig.maxRooms ) );
+            }
+
+            mRenderer.spacing( 8.0f );
+
+            if( mRenderer.inputInt( mLocalization.get( "quest.bullets" ), mQuestConfig.numBullets, 0, 5000 ) )
+            {
+                mSettings.setUserString( "quest_num_bullets", std::to_string( mQuestConfig.numBullets ) );
+            }
+
+            mRenderer.spacing( 8.0f );
+
+            if( mRenderer.inputInt( mLocalization.get( "quest.buoys" ), mQuestConfig.numBuoys, 0, 200 ) )
+            {
+                mSettings.setUserString( "quest_num_buoys", std::to_string( mQuestConfig.numBuoys ) );
+            }
+
+            mRenderer.spacing( 20.0f );
+
+            if( mRenderer.button( mLocalization.get( "quest.start" ) ) )
+            {
+                if( mCallbacks.onStartScene )
+                    mCallbacks.onStartScene( SceneSelection::QuestScene, mQuestConfig );
+            }
+
+            mRenderer.spacing( 6.0f );
+
+            if( mRenderer.button( mLocalization.get( "settings.back" ) ) )
+            {
+                mCurrentScreen = Screen::Main;
+            }
+        }
+        mRenderer.endCenteredPanel();
+    }
+
     void MenuManager::renderSettingsScreen()
     {
-        if( mRenderer.beginCenteredPanel( "MaxDoF_SettingsMenu", 380.0f, 290.0f ) )
+        if( mRenderer.beginCenteredPanel( "MaxDoF_SettingsMenu", 380.0f, 0.0f ) )
         {
             mRenderer.titleText( mLocalization.get( "settings.title" ) );
             mRenderer.spacing( 16.0f );
@@ -153,7 +209,7 @@ namespace MaxDoF::Game::UI::Menu
 
     void MenuManager::renderAudioSettingsScreen()
     {
-        if( mRenderer.beginCenteredPanel( "MaxDoF_AudioSettingsMenu", 420.0f, 290.0f ) )
+        if( mRenderer.beginCenteredPanel( "MaxDoF_AudioSettingsMenu", 420.0f, 0.0f ) )
         {
             mRenderer.titleText( mLocalization.get( "audio.title" ) );
             mRenderer.spacing( 16.0f );

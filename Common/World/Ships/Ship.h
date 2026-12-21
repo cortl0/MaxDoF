@@ -24,11 +24,15 @@ namespace MaxDoF::Common::World::Ships
 {
     class Ship
     {
-        static constexpr int cInitialBullets = 250;
-        static constexpr int cInitialBuoys   = 10;
+        static constexpr int cDefaultBullets   = 250;
+        static constexpr int cDefaultBuoys     = 10;
+        static constexpr float cBaseShipMass   = 1000.0f;
+        static constexpr float cBulletMass     = 1.0f;
+        static constexpr float cBuoyMass       = 5.0f;
 
         World::Engine::Manager& mWorldManager;
-        int mNumBullets{cInitialBullets};
+        int mNumBullets{cDefaultBullets};
+        int mInitialBuoys{cDefaultBuoys};
         float mFireCooldown{};
         bool mBuoyMode{};
         std::optional<JPH::uint32> mTargetedInteractable{};
@@ -44,7 +48,7 @@ namespace MaxDoF::Common::World::Ships
         void LaunchArtifact();
 #endif
     public:
-        Ship(World::Engine::Manager&);
+        Ship(World::Engine::Manager&, int initialBullets = cDefaultBullets, int initialBuoys = cDefaultBuoys);
         ~Ship();
 #ifdef MAXDOF_CLIENT_BUILD
         void connectCameraToShip(Ogre::Camera*);

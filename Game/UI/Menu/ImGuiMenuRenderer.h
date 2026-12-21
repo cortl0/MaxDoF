@@ -33,6 +33,7 @@ namespace MaxDoF::Game::UI::Menu
         bool button( const std::string &label, float width = -1.0f, float height = 40.0f ) override;
         bool checkbox( const std::string &label, bool &value ) override;
         bool combo( const std::string &label, const std::vector<std::string> &items, int &selectedIndex ) override;
+        bool inputInt( const std::string &label, int &value, int minVal, int maxVal ) override;
         void renderEmptyFrameIfNeeded() { mBackend.renderEmptyFrameIfNeeded(); }
         bool sliderFloat( const std::string &label, float &value, float minVal, float maxVal ) override;
     };

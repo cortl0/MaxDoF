@@ -262,8 +262,9 @@ namespace MaxDoF::Common::World::Scenes
         }
     }
 
-    SceneQuest::SceneQuest(World::Engine::Manager& worldManager) :
-        Scene(worldManager)
+    SceneQuest::SceneQuest(World::Engine::Manager& worldManager, const Common::Types::QuestConfig& questConfig ) :
+        Scene(worldManager),
+        mConfig(questConfig)
     {
     }
 
@@ -344,9 +345,10 @@ namespace MaxDoF::Common::World::Scenes
     void SceneQuest::CreateScene()
     {
         mWorldManager.getPhysicsSystem()->SetContactListener(&mBattleLogic.GetMyContactListener());
-
+        Maps::TopologyGenConfig genConfig;
+        genConfig.maxRooms = mConfig.maxRooms;
         Types::MeshData meshData;
-        Maps::GeneratedWorld world = Maps::Generators::AsteroidWorldGenerator::GenerateWorld(JPH::RVec3::sZero());
+        Maps::GeneratedWorld world = Maps::Generators::AsteroidWorldGenerator::GenerateWorld(JPH::RVec3::sZero(), genConfig);
         Maps::Meshes::MeshBuilder::CreateMeshData(meshData, world.lowLevelGraph);
 
         if (!mWorldManager.PhysicsHavePlace())
@@ -360,7 +362,7 @@ namespace MaxDoF::Common::World::Scenes
         if (!mWorldManager.PhysicsHavePlace())
             return;
 
-        mShip = std::make_unique<Ships::Ship>(mWorldManager);
+        mShip = std::make_unique<Ships::Ship>(mWorldManager, mConfig.numBullets, mConfig.numBuoys);
         SpawnTurretsAlongCorridors(mWorldManager, mBattleLogic.GetTurretSystem(), world.topologyGraph);
     }
 }
