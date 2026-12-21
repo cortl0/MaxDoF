@@ -33,15 +33,22 @@ namespace MaxDoF::Common::World::GameLogic
             float fireCooldown = 0.0f;
         };
 
+        JPH::RVec3 ComputeInterceptPoint(
+            const JPH::RVec3& turretPos,
+            const JPH::RVec3& shipPos,
+            const JPH::Vec3& shipVel
+        ) const noexcept;
+
         bool HasLineOfSightToShip(const JPH::RVec3& turretPos, const JPH::RVec3& shipPos) const;
-        void FireAtShip(const JPH::RVec3& turretPos, const JPH::RVec3& shipPos);
+        bool IsPathClearToPoint(const JPH::RVec3& turretPos, const JPH::RVec3& targetPos) const;
+        void FireAtPoint(const JPH::RVec3& turretPos, const JPH::RVec3& targetPos);
 
         World::Engine::Manager& mWorldManager;
         std::vector<TurretRecord> mTurrets;
 
         static constexpr float cTurretRadius       = 1.0f;
         static constexpr float cDetectionRange     = 100.0f;  // Дистанция обнаружения (м)
-        static constexpr float cReloadInterval     = 2.0f;   // Интервал между выстрелами (сек)
+        static constexpr float cReloadInterval     = 2.0f;    // Интервал между выстрелами (сек)
         static constexpr float cBulletRadius       = 0.1f;
         static constexpr float cBulletMass         = 10.0f;
         static constexpr float cBulletSpeed        = 100.0f;
