@@ -114,6 +114,14 @@ namespace MaxDoF::Common::World::Engine
             const Types::PhysPose&, const JPH::Vec3& halfSize,
             float mass, bool dynamic = true, bool onCCD = false
         );
+
+        Types::Entity& createMedkit
+        (
+            const Types::PhysPose& pose,
+            float radius = 0.35f,
+            float healPercent = 0.5f
+        );
+
         Types::Entity& createMesh(const Types::MeshData& meshData);
         Types::Entity& createSphere
         (

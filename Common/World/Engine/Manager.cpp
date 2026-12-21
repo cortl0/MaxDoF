@@ -43,6 +43,7 @@ namespace MaxDoF::Common::World::Engine
                 return
                     type != Types::Entity::Type::cArtifact &&
                     type != Types::Entity::Type::cBullet &&
+                    type != Types::Entity::Type::cMedkit &&
                     type != Types::Entity::Type::cNavBuoy &&
                     type != Types::Entity::Type::cShip &&
                     type != Types::Entity::Type::cTurret;
@@ -253,6 +254,43 @@ namespace MaxDoF::Common::World::Engine
             mGraphics.createCube(Game::Core::Utils::PhysPoseToGraphPose(pose), Game::Core::Utils::JphVec3ToOgreVector3(halfSize)),
 #endif
             mPhysics.createBox(userData, pose, halfSize, mass, dynamic, onCCD));
+    }
+
+    Types::Entity& Manager::createMedkit
+    (
+        const Types::PhysPose& pose,
+        float radius,
+        float healPercent
+    )
+    {
+        constexpr float cMedkitMass = 5.0f;
+
+        JPH::SphereShapeSettings shapeSettings(radius);
+        shapeSettings.mUserData = static_cast<JPH::uint64>(Types::Entity::Type::cMedkit);
+        const JPH::BodyID bodyId = mPhysics.setBodySettings(
+            Types::Entity::Type::cMedkit,
+            shapeSettings.Create(),
+            pose,
+            cMedkitMass,
+            true,  // dynamic = true (свободно парит в невесомости, реагирует на удары)
+            false  // onCCD = false (невысокая скорость движения)
+        );
+
+        auto& entity = createEntity(
+#ifdef MAXDOF_CLIENT_BUILD
+            mGraphics.createMedkitSphere(Game::Core::Utils::PhysPoseToGraphPose(pose), radius),
+#endif
+            bodyId
+        );
+
+        mInteractables[bodyId.GetIndex()] = Types::Interactable{
+            .physId = bodyId,
+            .payload = Types::MedkitData{
+                .radius = radius,
+                .healPercent = healPercent
+            }
+        };
+        return entity;
     }
 
     Types::Entity& Manager::createMesh(const Types::MeshData& meshData)

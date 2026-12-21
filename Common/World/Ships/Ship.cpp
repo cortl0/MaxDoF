@@ -133,9 +133,39 @@ namespace MaxDoF::Common::World::Ships
         if (mWorldManager.getBuoyRegistry().ArmBuoy(buoyNumber))
             mBuoyMode = true;
     }
+#endif
 
-    void Ship::update
-    (
+    void Ship::healPercent(float percent)
+    {
+        if (!isAlive())
+            return;
+
+        const float prevHp = mHp;
+        const float healAmount = cMaxShipHp * std::clamp(percent, 0.0f, 1.0f);
+        mHp = std::min(cMaxShipHp, mHp + healAmount);
+#ifdef MAXDOF_CLIENT_BUILD
+        const int restored = static_cast<int>(std::round(mHp - prevHp));
+        char msgBuf[96];
+        std::snprintf
+        (
+            msgBuf,
+            sizeof(msgBuf),
+            mWorldManager.tr("chat.medkit_used").c_str(),
+            restored
+        );
+        mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage
+        (
+            msgBuf,
+            Ogre::ColourValue(0.35f, 1.0f, 0.55f, 1.0f),
+            6.0f
+        );
+#else
+    (void)prevHp;
+#endif
+    }
+
+#ifdef MAXDOF_CLIENT_BUILD
+    void Ship::update(
         float timeSinceLastFrame,
         const Types::Telemetry& telemetry,
         const Game::World::Ships::ControllerData& mControllerData
@@ -381,21 +411,29 @@ namespace MaxDoF::Common::World::Ships
                         );
                     }
                 }
+                else if (const auto* medkit = std::get_if<Types::MedkitData>(&item->payload))
+                {
+                    healPercent(medkit->healPercent);
+                    picked = true;
+                }
 
                 if (picked)
                 {
                     mWorldManager.destroyEntity(targetIdx);
                     mTargetedInteractable.reset();
 
-                    JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
-                    if (lock.Succeeded())
+                    if (pickedMass > 0.0f)
                     {
-                        JPH::Body& body = lock.GetBody();
-                        if (body.IsDynamic())
+                        JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
+                        if (lock.Succeeded())
                         {
-                            JPH::MotionProperties* motionProperties = body.GetMotionProperties();
-                            const float mass = (1.0f / motionProperties->GetInverseMass()) + pickedMass;
-                            motionProperties->ScaleToMass(mass);
+                            JPH::Body& body = lock.GetBody();
+                            if (body.IsDynamic())
+                            {
+                                JPH::MotionProperties* motionProperties = body.GetMotionProperties();
+                                const float mass = (1.0f / motionProperties->GetInverseMass()) + pickedMass;
+                                motionProperties->ScaleToMass(mass);
+                            }
                         }
                     }
                 }
@@ -494,6 +532,12 @@ namespace MaxDoF::Common::World::Ships
                 {
                     hint = mWorldManager.tr("hint.pickup_artifact");
                     targetRadius = artifact->radius;
+                    hasTargetVisual = true;
+                }
+                else if (const auto* medkit = std::get_if<Types::MedkitData>(&item->payload))
+                {
+                    hint = mWorldManager.tr("hint.pickup_medkit");
+                    targetRadius = medkit->radius;
                     hasTargetVisual = true;
                 }
                 else if (const auto* receiver = std::get_if<Types::ReceiverData>(&item->payload))

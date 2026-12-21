@@ -54,3 +54,5 @@ chat.hull_damaged = [Warning]: Hull damaged (-%.0f HP).
 confirm.exit_mission = Are you sure you want to exit?
 common.yes = Yes
 common.no = No
+hint.pickup_medkit = [F] Pick up medkit
+chat.medkit_used = [Medical]: Hull repaired (+%d HP).

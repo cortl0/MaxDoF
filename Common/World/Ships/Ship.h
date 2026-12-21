@@ -66,6 +66,7 @@ namespace MaxDoF::Common::World::Ships
         const Types::Entity& getEntity() const { return mEntity; }
         float getHp() const noexcept { return mHp; }
         float getMaxHp() const noexcept { return cMaxShipHp; }
+        void healPercent(float percent);
         bool isAlive() const noexcept { return mHp > 0.0f; }
 
 #ifdef MAXDOF_CLIENT_BUILD

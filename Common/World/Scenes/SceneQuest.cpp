@@ -272,6 +272,65 @@ namespace MaxDoF::Common::World::Scenes
     {
     }
 
+    void SpawnMedkitsInCorridors
+    (
+        World::Engine::Manager& worldManager,
+        const Maps::TopologyGraph& topology
+    )
+    {
+        struct PoseSample
+        {
+            Types::PhysPose pose{};
+            float corridorRadius = 15.0f;
+        };
+
+        std::vector<PoseSample> allPoses;
+        constexpr double cMinDistFromSpawnSq = 30.0 * 30.0;
+
+        for (const auto& corridor : topology.corridors)
+        {
+            for (const auto& pose : corridor.pathPoses)
+            {
+                if (pose.position.LengthSq() >= cMinDistFromSpawnSq)
+                    allPoses.push_back(PoseSample{ .pose = pose, .corridorRadius = corridor.radius });
+            }
+        }
+
+        if (allPoses.empty())
+            return;
+
+        std::random_device rd;
+        std::mt19937 rng(rd());
+        std::shuffle(allPoses.begin(), allPoses.end(), rng);
+
+        // 2% от общего количества поз коридоров (минимум 1 при наличии поз)
+        const std::size_t targetCount = std::max<std::size_t>(1, (allPoses.size() * 2) / 100);
+        constexpr float cMedkitRadius = 0.35f;
+        constexpr float cHealPercent  = 0.50f;
+
+        std::uniform_real_distribution<float> angleDist(0.0f, 2.0f * JPH::JPH_PI);
+        std::uniform_real_distribution<float> radialFactorDist(0.0f, 0.35f);
+
+        for (std::size_t i = 0; i < targetCount && worldManager.PhysicsHavePlace(); ++i)
+        {
+            const auto& sample = allPoses[i];
+            const JPH::Vec3 right = sample.pose.orientation * JPH::Vec3::sAxisX();
+            const JPH::Vec3 up    = sample.pose.orientation * JPH::Vec3::sAxisY();
+
+            // Случайное смещение внутри вписанного радиуса сечения трубы, чтобы не пересекать стены
+            const float angle  = angleDist(rng);
+            const float offset = (sample.corridorRadius * 0.5f) * radialFactorDist(rng);
+            const JPH::Vec3 localOffset = (right * std::cos(angle) + up * std::sin(angle)) * offset;
+
+            const JPH::RVec3 medkitPos = sample.pose.position + JPH::RVec3(localOffset);
+            worldManager.createMedkit(
+                Types::PhysPose{ medkitPos, JPH::Quat::sIdentity() },
+                cMedkitRadius,
+                cHealPercent
+            );
+        }
+    }
+
     void SceneQuest::spawnMissionObjectives(const Maps::GeneratedWorld& world)
     {
 #ifdef MAXDOF_CLIENT_BUILD
@@ -365,5 +424,6 @@ namespace MaxDoF::Common::World::Scenes
         mShip = std::make_unique<Ships::Ship>(mWorldManager, mConfig.numBullets, mConfig.numBuoys);
         mBattleLogic.SetShip(mShip.get());
         SpawnTurretsAlongCorridors(mWorldManager, mBattleLogic.GetTurretSystem(), world.topologyGraph);
+        SpawnMedkitsInCorridors(mWorldManager, world.topologyGraph);
     }
 }

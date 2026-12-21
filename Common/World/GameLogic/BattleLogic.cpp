@@ -25,6 +25,7 @@ namespace MaxDoF::Common::World::GameLogic
         !(
             type == Types::Entity::Type::cArtifact ||
             type == Types::Entity::Type::cAsteroid ||
+            type == Types::Entity::Type::cMedkit ||
             type == Types::Entity::Type::cNavBuoy ||
             type == Types::Entity::Type::cReceiver ||
             type == Types::Entity::Type::cShip

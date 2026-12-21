@@ -162,6 +162,37 @@ namespace MaxDoF::Game::World::Engine
         return createShape(cOrtCylinderMeshName, pose, parent);
     }
 
+    Ogre::SceneNode* Graphics::createMedkitSphere
+    (
+        const Common::Types::GraphPose& pose,
+        float radius,
+        Ogre::SceneNode* parent
+    )
+    {
+        const Ogre::String matName = "MedkitMaterial_White";
+        auto* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        auto* hlmsUnlit = static_cast<Ogre::HlmsUnlit*>(hlmsManager->getHlms(Ogre::HLMS_UNLIT));
+        if (!hlmsUnlit->getDatablock(matName))
+        {
+            auto* unlitDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(
+                hlmsUnlit->createDatablock(matName, matName, Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec())
+            );
+            unlitDatablock->setUseColour(true);
+            unlitDatablock->setColour(Ogre::ColourValue(1.0f, 1.0f, 1.0f, 1.0f));
+        }
+
+        auto* node = createSphere(pose, radius, parent);
+        if (node && node->numAttachedObjects() > 0)
+        {
+            if (auto* item = dynamic_cast<Ogre::Item*>(node->getAttachedObject(0)))
+            {
+                item->setDatablock(matName);
+                item->setCastShadows(false);
+            }
+        }
+        return node;
+    }
+
     void createMaterials()
     {
         Ogre::Root* root = Ogre::Root::getSingletonPtr();

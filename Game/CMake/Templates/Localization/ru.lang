@@ -54,3 +54,5 @@ chat.hull_damaged = [Внимание]: Корпус повреждён (-%.0f H
 confirm.exit_mission = Точно выйти?
 common.yes = Да
 common.no = Нет
+hint.pickup_medkit = [F] Подобрать аптечку
+chat.medkit_used = [Медблок]: Корпус отремонтирован (+%d HP).

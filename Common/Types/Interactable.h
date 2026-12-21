@@ -48,12 +48,18 @@ namespace MaxDoF::Common::Types
         bool attachedToWall = true;
     };
 
+    struct MedkitData
+    {
+        float radius = 0.35f;
+        float healPercent = 0.5f;
+    };
+
     struct ReceiverData
     {
         float halfExtent = 1.0f;
     };
 
-    using InteractablePayload = std::variant<BuoyData, ArtifactData, ReceiverData>;
+    using InteractablePayload = std::variant<BuoyData, ArtifactData, MedkitData, ReceiverData>;
 
     struct Interactable
     {

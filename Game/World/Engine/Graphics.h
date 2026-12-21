@@ -71,6 +71,14 @@ namespace MaxDoF::Game::World::Engine
             const Common::Types::GraphPose& pose,
             Ogre::SceneNode* parent = nullptr
         );
+
+        Ogre::SceneNode* createMedkitSphere
+        (
+            const Common::Types::GraphPose& pose,
+            float radius,
+            Ogre::SceneNode* parent = nullptr
+        );
+
         Ogre::SceneNode* createMesh(const Common::Types::MeshData &meshData);
         Ogre::SceneNode* createPointLight(Ogre::Vector3 position);
         Ogre::SceneNode* createShape( const Ogre::String& meshName, const Common::Types::GraphPose&, Ogre::SceneNode* parent = nullptr);

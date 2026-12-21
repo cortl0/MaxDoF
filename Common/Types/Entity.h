@@ -23,6 +23,7 @@ namespace MaxDoF::Common::Types
             cArtifact,
             cAsteroid,
             cBullet,
+            cMedkit,
             cNavBuoy,
             cOtherObject,
             cReceiver,
