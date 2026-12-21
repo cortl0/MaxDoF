@@ -9,8 +9,11 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <OgreCamera.h>
+
+#include "Game/System/Localization/LocalizationManager.h"
 #include "Game/World/Ships/Dashboard.h"
 #endif
+
 
 #include "Common/Types/Interactable.h"
 #include "Common/Types/Telemetry.h"

@@ -13,6 +13,7 @@
 
 #include "Common/Types/Telemetry.h"
 #include "Common/World/Engine/BuoyRegistry.h"
+#include "Game/System/Localization/LocalizationManager.h"
 #include "Game/UI/BuoyHudIndicator.h"
 #include "Game/UI/EventChatLog.h"
 #include "Game/UI/ShipStatusHud.h"
@@ -23,6 +24,8 @@ namespace MaxDoF::Game::UI
     {
         EventChatLog mEventChatLog;
         ShipStatusHud mShipStatusHud;
+        const System::Localization::LocalizationManager* mLocalization{ nullptr };
+
     protected:
         Ogre::Root *mRoot;
         Ogre::String mHelpDescription;
@@ -51,10 +54,20 @@ namespace MaxDoF::Game::UI
             const Ogre::String& inputData
         );
         TextOverlayManager( const Ogre::String &helpDescription );
+
         virtual ~TextOverlayManager();
         void _notifyRoot( Ogre::Root *root );
         void createCrosshair();
         EventChatLog& getEventChatLog() noexcept { return mEventChatLog; }
+
+        const System::Localization::LocalizationManager*
+        getLocalization() const noexcept { return mLocalization; }
+
+        void setLocalization
+        (
+            const System::Localization::LocalizationManager* loc
+        ) noexcept { mLocalization = loc; }
+
         void setInteractHint( const Ogre::String& hint );
         void setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx );
         void updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry );
@@ -62,6 +75,6 @@ namespace MaxDoF::Game::UI
         void updateLayout( float screenHeightPx );
         
         void updateShipStatus(const ShipStatusSnapshot& status)
-        { mShipStatusHud.UpdateState(status); }
+        { mShipStatusHud.UpdateState(status, mLocalization); }
     };
 }

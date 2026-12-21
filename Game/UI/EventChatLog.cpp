@@ -38,7 +38,7 @@ namespace MaxDoF::Game::UI
                 overlayManager.createOverlayElement("TextArea", shadowName)
             );
             shadow->setMetricsMode(Ogre::v1::GMM_PIXELS);
-            shadow->setFontName("DebugFont");
+            shadow->setFontName("HudCyrillicFont");
             shadow->setAlignment(Ogre::v1::TextAreaOverlayElement::Left);
             shadow->setColour(Ogre::ColourValue::Black);
             shadow->hide();
@@ -48,7 +48,7 @@ namespace MaxDoF::Game::UI
                 overlayManager.createOverlayElement("TextArea", textName)
             );
             text->setMetricsMode(Ogre::v1::GMM_PIXELS);
-            text->setFontName("DebugFont");
+            text->setFontName("HudCyrillicFont");
             text->setAlignment(Ogre::v1::TextAreaOverlayElement::Left);
             text->hide();
 
@@ -143,13 +143,13 @@ namespace MaxDoF::Game::UI
                 const auto& entry = mEntries[i];
                 if (mLineTexts[i])
                 {
-                    mLineTexts[i]->setCaption(entry.text);
+                    mLineTexts[i]->setCaption(Ogre::v1::DisplayString(entry.text.c_str()));
                     mLineTexts[i]->setColour(entry.colour);
                     mLineTexts[i]->show();
                 }
                 if (mLineShadows[i])
                 {
-                    mLineShadows[i]->setCaption(entry.text);
+                    mLineShadows[i]->setCaption(Ogre::v1::DisplayString(entry.text.c_str()));
                     mLineShadows[i]->show();
                 }
             }

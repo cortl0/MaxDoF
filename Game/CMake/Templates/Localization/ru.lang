@@ -15,3 +15,39 @@ quest.rooms = Количество комнат
 quest.bullets = Количество снарядов
 quest.buoys = Количество маяков
 quest.start = Начать квест
+
+buoy.play_bearing = Воспроизводить пеленг буёв
+buoy.active_bearing = Активный пеленг: #%u (%s)
+buoy.active_none = Активный пеленг: Нет
+buoy.select_launch = Выбрать для запуска
+buoy.select_bearing = Выбрать для пеленга
+buoy.state.in_hold = В трюме
+buoy.state.armed = Взведён
+buoy.state.deployed = Развёрнут
+buoy.color.red = Красный
+buoy.color.blue = Синий
+buoy.color.green = Зелёный
+buoy.color.yellow = Жёлтый
+buoy.color.cyan = Бирюзовый
+buoy.hud.armed = Взведён: #%u %s [%s]
+buoy.default_name = Маяк #%u
+buoy.artifact_beacon = Маяк артефакта
+buoy.receiver_beacon = Маяк приёмника
+
+hud.hull = КОРПУС: %d / %d
+hud.ammo = Снаряды: %d
+hud.beacons = Маяки: %zu
+hud.cargo_empty = Груз: Пусто
+hud.cargo_artifact = Груз: Артефакт (+150 кг)
+
+hint.pickup_buoy = [F] Подобрать #%u %s
+hint.pickup_artifact = [F] Подобрать артефакт
+hint.deliver_artifact = [F] Доставить артефакт
+hint.artifact_required = Нужен артефакт
+
+chat.buoy_retrieved = [Груз]: Маяк #%u (%s) подобран (+%.0f кг).
+chat.artifact_secured = [Груз]: Неизвестный артефакт на борту (+150 кг).
+chat.receiver_required = [Приёмник]: Для доставки требуется артефакт.
+chat.quest_complete = [Миссия]: Артефакт доставлен! Квест выполнен. Свободный полёт (ESC — выход в меню).
+chat.hull_breach = [Тревога]: ПРОБОИНА КОРПУСА! Корабль уничтожен. Нажмите ESC для выхода в меню.
+chat.hull_damaged = [Внимание]: Корпус повреждён (-%.0f HP).

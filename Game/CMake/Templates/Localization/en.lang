@@ -15,3 +15,39 @@ quest.rooms = Rooms Count
 quest.bullets = Bullets Count
 quest.buoys = Beacons Count
 quest.start = Start Quest
+
+buoy.play_bearing = Play buoy bearing
+buoy.active_bearing = Active bearing: #%u (%s)
+buoy.active_none = Active bearing: None
+buoy.select_launch = Select for launch
+buoy.select_bearing = Select for bearing
+buoy.state.in_hold = In Hold
+buoy.state.armed = Armed
+buoy.state.deployed = Deployed
+buoy.color.red = Red
+buoy.color.blue = Blue
+buoy.color.green = Green
+buoy.color.yellow = Yellow
+buoy.color.cyan = Cyan
+buoy.hud.armed = Armed: #%u %s [%s]
+buoy.default_name = Beacon #%u
+buoy.artifact_beacon = Artifact Beacon
+buoy.receiver_beacon = Receiver Beacon
+
+hud.hull = HULL: %d / %d
+hud.ammo = Ammo: %d
+hud.beacons = Beacons: %zu
+hud.cargo_empty = Cargo: Empty
+hud.cargo_artifact = Cargo: Artifact (+150 kg)
+
+hint.pickup_buoy = [F] Pick up #%u %s
+hint.pickup_artifact = [F] Pick up artifact
+hint.deliver_artifact = [F] Deliver artifact
+hint.artifact_required = Artifact required
+
+chat.buoy_retrieved = [Cargo]: Beacon #%u (%s) retrieved (+%.0f kg).
+chat.artifact_secured = [Cargo]: Unknown artifact secured (+150 kg).
+chat.receiver_required = [Receiver]: Artifact required for delivery.
+chat.quest_complete = [Mission]: Artifact delivered! Quest complete. Free flight active (press ESC for menu).
+chat.hull_breach = [Alert]: HULL BREACH! Ship destroyed. Press ESC to return to menu.
+chat.hull_damaged = [Warning]: Hull damaged (-%.0f HP).

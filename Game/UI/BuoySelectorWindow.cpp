@@ -31,16 +31,16 @@ namespace MaxDoF::Game::UI
             return ImVec4(0.20f, 0.55f, 1.00f, 1.0f);
         }
 
-        const char* BuoyStateToText(Common::Types::BuoyState state) noexcept
+        const char* BuoyStateToKey(Common::Types::BuoyState state) noexcept
         {
             using Common::Types::BuoyState;
             switch (state)
             {
-                case BuoyState::InHold:   return "In Hold";
-                case BuoyState::Armed:    return "Armed";
-                case BuoyState::Deployed: return "Deployed";
+                case BuoyState::InHold:   return "buoy.state.in_hold";
+                case BuoyState::Armed:    return "buoy.state.armed";
+                case BuoyState::Deployed: return "buoy.state.deployed";
             }
-            return "";
+            return "buoy.state.in_hold";
         }
     }
 
@@ -48,6 +48,7 @@ namespace MaxDoF::Game::UI
     (
         Menu::ImGuiMenuRenderer& renderer,
         Common::World::Engine::BuoyRegistry& registry,
+        const System::Localization::LocalizationManager& loc,
         float deltaTime
     )
     {
@@ -66,7 +67,7 @@ namespace MaxDoF::Game::UI
         const float uiScale = UiScale::GetScale(screenHeight);
 
         ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-        ImGui::SetNextWindowSize(ImVec2(640.0f * uiScale, 195.0f * uiScale), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(680.0f * uiScale, 195.0f * uiScale), ImGuiCond_Always);
         ImGui::SetNextWindowBgAlpha(0.95f);
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f * uiScale, 14.0f * uiScale));
@@ -81,9 +82,8 @@ namespace MaxDoF::Game::UI
 
         if (ImGui::Begin("MaxDoF_BuoyControlPanel", nullptr, flags))
         {
-            // Верхняя строка: общий чекбокс воспроизведения пеленга и статус активного канала
             bool playBearing = registry.IsPlayBearingEnabled();
-            if (ImGui::Checkbox("Play buoy bearing", &playBearing))
+            if (ImGui::Checkbox(loc.get("buoy.play_bearing").c_str(), &playBearing))
                 registry.SetPlayBearingEnabled(playBearing);
 
             ImGui::SameLine();
@@ -91,15 +91,17 @@ namespace MaxDoF::Game::UI
             if (activeBearing.has_value())
             {
                 const auto* activeRec = registry.FindByNumber(activeBearing.value());
+                const std::string fmt = "  |  " + loc.get("buoy.active_bearing");
                 ImGui::TextDisabled(
-                    "  |  Active bearing: #%u (%s)",
+                    fmt.c_str(),
                     activeBearing.value(),
                     activeRec ? activeRec->name.c_str() : ""
                 );
             }
             else
             {
-                ImGui::TextDisabled("  |  Active bearing: None");
+                const std::string noneText = "  |  " + loc.get("buoy.active_none");
+                ImGui::TextDisabled("%s", noneText.c_str());
             }
 
             ImGui::Separator();
@@ -110,7 +112,6 @@ namespace MaxDoF::Game::UI
                                             record->state == Common::Types::BuoyState::Armed);
                 const bool isDeployed    = (record->state == Common::Types::BuoyState::Deployed);
 
-                // Строка 1: Декремент / Номер (выровнен по правому краю) / Инкремент / Имя / Цвет / Выбор к запуску
                 if (ImGui::Button("<", ImVec2(32.0f * uiScale, 0.0f)))
                     mSelectedNumber = (mSelectedNumber > 1) ? (mSelectedNumber - 1) : totalBuoys;
 
@@ -156,7 +157,7 @@ namespace MaxDoF::Game::UI
                 }
 
                 ImGui::SameLine();
-                if (ImGui::Button("Select for launch"))
+                if (ImGui::Button(loc.get("buoy.select_launch").c_str()))
                 {
                     if (registry.ArmBuoy(record->number))
                     {
@@ -166,16 +167,15 @@ namespace MaxDoF::Game::UI
                 }
                 ImGui::EndDisabled();
 
-                // Строка 2: Кнопка выбора для пеленга и статус буя
                 ImGui::BeginDisabled(!isDeployed);
-                if (ImGui::Button("Select for bearing"))
+                if (ImGui::Button(loc.get("buoy.select_bearing").c_str()))
                 {
                     registry.SelectForBearing(record->number);
                 }
                 ImGui::EndDisabled();
 
                 ImGui::SameLine();
-                ImGui::TextDisabled("[%s]", BuoyStateToText(record->state));
+                ImGui::TextDisabled("[%s]", loc.get(BuoyStateToKey(record->state)).c_str());
             }
         }
         ImGui::End();

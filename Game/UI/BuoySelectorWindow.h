@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "Common/World/Engine/BuoyRegistry.h"
+#include "Game/System/Localization/LocalizationManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 
 namespace MaxDoF::Game::UI
@@ -27,6 +28,7 @@ namespace MaxDoF::Game::UI
         (
             Menu::ImGuiMenuRenderer& renderer,
             Common::World::Engine::BuoyRegistry& registry,
+            const System::Localization::LocalizationManager& loc,
             float deltaTime
         );
 

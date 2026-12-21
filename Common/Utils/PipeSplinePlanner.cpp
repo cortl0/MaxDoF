@@ -62,6 +62,42 @@ namespace MaxDoF::Common::Utils
             JPH::Vec3 toPoint = JPH::Vec3(inPoint - inPose.position);
             return forward.Dot(toPoint) < 0.0f;
         }
+
+        Types::PhysPose EvaluatePoseAtArc(
+            double targetArc,
+            const std::vector<double>& arcTable,
+            const std::vector<JPH::Quat>& rotTable,
+            const JPH::RVec3& p0, const JPH::RVec3& p1,
+            const JPH::RVec3& p2, const JPH::RVec3& p3,
+            const JPH::Vec3& flowA,
+            float totalTwistAngle)
+        {
+            const int cSamples = static_cast<int>(arcTable.size()) - 1;
+            const double clampedArc = std::clamp(targetArc, 0.0, arcTable.back());
+
+            auto it = std::lower_bound(arcTable.begin(), arcTable.end(), clampedArc);
+            int s = static_cast<int>(std::distance(arcTable.begin(), it));
+            s = std::clamp(s, 1, cSamples);
+
+            const double aPrev = arcTable[s - 1];
+            const double aCurr = arcTable[s];
+            const double span  = aCurr - aPrev;
+            const double frac  = (span > 1e-9) ? std::clamp((clampedArc - aPrev) / span, 0.0, 1.0) : 0.0;
+
+            const double uPrev = static_cast<double>(s - 1) / static_cast<double>(cSamples);
+            const double uCurr = static_cast<double>(s) / static_cast<double>(cSamples);
+            const double u     = uPrev + frac * (uCurr - uPrev);
+
+            const JPH::RVec3 pos = EvalBezierPos(p0, p1, p2, p3, u);
+            const JPH::Vec3 dir  = RVec3_To_Vec3(EvalBezierDeriv(p0, p1, p2, p3, u)).NormalizedOr(flowA);
+
+            const JPH::Quat q0 = rotTable[s - 1];
+            const JPH::Quat q1 = (q0.Dot(rotTable[s]) < 0.0f) ? -rotTable[s] : rotTable[s];
+            const JPH::Quat baseRot  = q0.SLERP(q1, static_cast<float>(frac)).Normalized();
+            const JPH::Quat twistRot = JPH::Quat::sRotation(dir, totalTwistAngle * static_cast<float>(u));
+
+            return {pos, (twistRot * baseRot).Normalized()};
+        }
     }
 
     std::optional<std::vector<Types::PhysPose>> PipeSplinePlanner::Plan
@@ -145,6 +181,7 @@ namespace MaxDoF::Common::Utils
         const double totalCombinedAngle = cumAngleTable.back() + absTotalTwist;
 
         std::vector<Types::PhysPose> poses;
+        std::vector<double> placedArcs;
         int numSegments = static_cast<int>(std::ceil(totalCombinedAngle / maxStepRad));
 
         const double minRingLength = minRingLengthFactor * avgDiameter;
@@ -185,8 +222,27 @@ namespace MaxDoF::Common::Utils
                 const JPH::Quat twistRot = JPH::Quat::sRotation(dir, totalTwistAngle * static_cast<float>(u));
 
                 poses.push_back({pos, (twistRot * baseRot).Normalized()});
+                placedArcs.push_back(arcTable[s - 1] + frac * (arcTable[s] - arcTable[s - 1]));
                 ++placed;
                 nextTargetAngle = actualStepRad * static_cast<double>(placed + 1);
+            }
+        }
+
+        // Выравниваем два последних сегмента перед целевым треугольником,
+        // если финальный сегмент получился короче предпоследнего
+        if (!poses.empty())
+        {
+            const JPH::RVec3 prevPos = (poses.size() >= 2) ? poses[poses.size() - 2].position : p0;
+            const double prevSegLen  = (poses.back().position - prevPos).Length();
+            const double lastSegLen  = (p3 - poses.back().position).Length();
+
+            if (lastSegLen < prevSegLen)
+            {
+                const double prevArc = (placedArcs.size() >= 2) ? placedArcs[placedArcs.size() - 2] : 0.0;
+                const double midArc  = 0.5 * (prevArc + arcTable.back());
+                poses.back() = EvaluatePoseAtArc(
+                    midArc, arcTable, rotTable, p0, p1, p2, p3, flowA, totalTwistAngle
+                );
             }
         }
 

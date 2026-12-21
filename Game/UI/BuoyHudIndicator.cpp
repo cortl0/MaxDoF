@@ -56,6 +56,20 @@ namespace MaxDoF::Game::UI
             }
             return matName;
         }
+
+        const char* ColorKey(Common::Types::BuoyColor color) noexcept
+        {
+            using Common::Types::BuoyColor;
+            switch (color)
+            {
+                case BuoyColor::Red:    return "buoy.color.red";
+                case BuoyColor::Blue:   return "buoy.color.blue";
+                case BuoyColor::Green:  return "buoy.color.green";
+                case BuoyColor::Yellow: return "buoy.color.yellow";
+                case BuoyColor::Cyan:   return "buoy.color.cyan";
+            }
+            return "buoy.color.blue";
+        }
     }
 
     void BuoyHudIndicator::Create(Ogre::v1::OverlayContainer* parentRoot)
@@ -71,7 +85,7 @@ namespace MaxDoF::Game::UI
             overlayManager.createOverlayElement("TextArea", "ArmedBuoyHudShadow")
         );
         mLabelShadow->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        mLabelShadow->setFontName("DebugFont");
+        mLabelShadow->setFontName("HudCyrillicFont");
         mLabelShadow->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
         mLabelShadow->setColour(Ogre::ColourValue::Black);
         mLabelShadow->hide();
@@ -80,7 +94,7 @@ namespace MaxDoF::Game::UI
             overlayManager.createOverlayElement("TextArea", "ArmedBuoyHudText")
         );
         mLabelText->setMetricsMode(Ogre::v1::GMM_PIXELS);
-        mLabelText->setFontName("DebugFont");
+        mLabelText->setFontName("HudCyrillicFont");
         mLabelText->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
         mLabelText->setColour(Ogre::ColourValue(0.95f, 0.95f, 0.95f, 1.0f));
         mLabelText->hide();
@@ -117,7 +131,11 @@ namespace MaxDoF::Game::UI
         }
     }
 
-    void BuoyHudIndicator::UpdateState(const Common::World::Engine::BuoyRegistry& registry)
+    void BuoyHudIndicator::UpdateState
+    (
+        const Common::World::Engine::BuoyRegistry& registry,
+        const System::Localization::LocalizationManager* loc
+    )
     {
         const auto armedNum = registry.GetArmedBuoyNumber();
         const auto* rec = armedNum.has_value() ? registry.FindByNumber(armedNum.value()) : nullptr;
@@ -134,21 +152,21 @@ namespace MaxDoF::Game::UI
             return;
         }
 
-        if (!mVisible || mLastNumber != rec->number || mLastName != rec->name || mLastColor != rec->color)
+        const std::string langCode = loc ? loc->getCurrentLanguageCode() : "en";
+        if (!mVisible || mLastNumber != rec->number || mLastName != rec->name || mLastColor != rec->color || mLastLangCode != langCode)
         {
             mVisible = true;
             mLastNumber = rec->number;
             mLastName = rec->name;
             mLastColor = rec->color;
+            mLastLangCode = langCode;
 
-            char buf[160];
-            std::snprintf(
-                buf, sizeof(buf),
-                "Armed: #%u %s [%s]",
-                rec->number,
-                rec->name.c_str(),
-                Common::World::Engine::BuoyRegistry::ColorToString(rec->color)
-            );
+            const std::string& fmt = loc ? loc->get("buoy.hud.armed") : std::string("Armed: #%u %s [%s]");
+            const std::string& colName = loc ? loc->get(ColorKey(rec->color))
+                : std::string(Common::World::Engine::BuoyRegistry::ColorToString(rec->color));
+
+            char buf[192];
+            std::snprintf(buf, sizeof(buf), fmt.c_str(), rec->number, rec->name.c_str(), colName.c_str());
 
             if (mColorSwatch)
             {
@@ -157,12 +175,12 @@ namespace MaxDoF::Game::UI
             }
             if (mLabelText)
             {
-                mLabelText->setCaption(buf);
+                mLabelText->setCaption(Ogre::v1::DisplayString(buf));
                 mLabelText->show();
             }
             if (mLabelShadow)
             {
-                mLabelShadow->setCaption(buf);
+                mLabelShadow->setCaption(Ogre::v1::DisplayString(buf));
                 mLabelShadow->show();
             }
         }

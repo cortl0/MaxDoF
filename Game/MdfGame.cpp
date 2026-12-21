@@ -45,10 +45,19 @@ namespace MaxDoF::Game
     void MdfGame::initializeMenu()
     {
         mSettingsManager.load();
-        mLocalizationManager.initialize(
+        mLocalizationManager.initialize
+        (
             mSettingsManager.getDefaultLanguage(),
             mSettingsManager.getCurrentLanguage()
         );
+        mWorldManager.setTranslator
+        (
+            [this](const std::string& key) -> const std::string&
+            {
+                return mLocalizationManager.get(key);
+            }
+        );
+        mWorldManager.getGraphics().getTextOverlayManager().setLocalization(&mLocalizationManager);
 
         mWorldManager.initialize( mMaxBodiesLimit );
         const std::string reflHrtfStr = mSettingsManager.getString( "audio_full_reflection_hrtf", "false" );
@@ -321,8 +330,12 @@ namespace MaxDoF::Game
             data.leftMouseButtonPressed = false;
             data.rightMouseButtonPressed = false;
 
-            const auto renderRes = mBuoySelectorWindow.Render(
-                mMenuRenderer, mWorldManager.getBuoyRegistry(), timeSinceLast
+            const auto renderRes = mBuoySelectorWindow.Render
+            (
+                mMenuRenderer,
+                mWorldManager.getBuoyRegistry(),
+                mLocalizationManager,
+                timeSinceLast
             );
             if (renderRes.armedForLaunchNumber.has_value() && mScene)
                 mScene->GetShip().armBuoyFromMenu(renderRes.armedForLaunchNumber.value());

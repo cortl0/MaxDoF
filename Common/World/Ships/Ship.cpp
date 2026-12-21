@@ -35,8 +35,14 @@ namespace MaxDoF::Common::World::Ships
         for (int i = 0; i < mInitialBuoys; ++i)
         {
             const uint32_t nextNum = static_cast<uint32_t>(registry.GetTotalCount() + 1);
-            char nameBuf[32];
-            std::snprintf(nameBuf, sizeof(nameBuf), "Buoy #%u", nextNum);
+            char nameBuf[64];
+            std::snprintf
+            (
+                nameBuf,
+                sizeof(nameBuf),
+                mWorldManager.tr("buoy.default_name").c_str(),
+                nextNum
+            );
             registry.RegisterBuoy(nameBuf, Types::BuoyColor::Blue, Types::BuoyState::InHold, 0.25f, cBuoyMass);
         }
 
@@ -93,7 +99,7 @@ namespace MaxDoF::Common::World::Ships
             const JPH::RVec3 shipPos = mWorldManager.getBodyInterface()->GetPosition(mEntity.physId);
             mWorldManager.CreateSound(shipPos, Game::World::Engine::Audio::Sounds::cExplosion);
             textOverlay.getEventChatLog().PushMessage(
-            "[Alert]: HULL BREACH! Ship destroyed. Press ESC to return to menu.",
+            mWorldManager.tr("chat.hull_breach"),
             Ogre::ColourValue(1.0f, 0.25f, 0.25f, 1.0f),
             60.0f
             );
@@ -101,7 +107,7 @@ namespace MaxDoF::Common::World::Ships
         else
         {
             char dmgBuf[96];
-            std::snprintf(dmgBuf, sizeof(dmgBuf), "[Warning]: Hull damaged (-%.0f HP).", amount);
+            std::snprintf(dmgBuf, sizeof(dmgBuf), mWorldManager.tr("chat.hull_damaged").c_str(), amount);
             textOverlay.getEventChatLog().PushMessage(
             dmgBuf,
             Ogre::ColourValue(1.0f, 0.55f, 0.15f, 1.0f),
@@ -346,7 +352,7 @@ namespace MaxDoF::Common::World::Ships
                     char msgBuf[128];
                     std::snprintf(
                         msgBuf, sizeof(msgBuf),
-                        "[Cargo]: Beacon #%u (%s) retrieved (+%.0f kg).",
+                        mWorldManager.tr("chat.buoy_retrieved").c_str(),
                         buoy->buoyNumber,
                         rec ? rec->name.c_str() : "Buoy",
                         buoy->mass
@@ -369,7 +375,7 @@ namespace MaxDoF::Common::World::Ships
                         picked = true;
                         mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage
                         (
-                            "[Cargo]: Unknown artifact secured (+150 kg).",
+                            mWorldManager.tr("chat.artifact_secured"),
                             Ogre::ColourValue(0.35f, 0.90f, 1.0f, 1.0f),
                             10.0f
                         );
@@ -473,14 +479,20 @@ namespace MaxDoF::Common::World::Ships
                     const auto* rec = mWorldManager.getBuoyRegistry().FindByNumber(buoy->buoyNumber);
                     const char* buoyName = rec ? rec->name.c_str() : "Buoy";
                     char hintBuf[96];
-                    std::snprintf(hintBuf, sizeof(hintBuf), "[F] Pick up #%u %s", buoy->buoyNumber, buoyName);
+                    std::snprintf
+                    (
+                        hintBuf,
+                        sizeof(hintBuf),
+                        mWorldManager.tr("hint.pickup_buoy").c_str(),
+                        buoy->buoyNumber, buoyName
+                    );
                     hint = hintBuf;
                     targetRadius = buoy->radius;
                     hasTargetVisual = true;
                 }
                 else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
                 {
-                    hint = "[F] Pick up artifact";
+                    hint = mWorldManager.tr("hint.pickup_artifact");
                     targetRadius = artifact->radius;
                     hasTargetVisual = true;
                 }
@@ -488,16 +500,16 @@ namespace MaxDoF::Common::World::Ships
                 {
                     if (mHasArtifact)
                     {
-                        hint = "[F] Deliver artifact";
+                        hint = mWorldManager.tr("hint.deliver_artifact");
                     }
                     else
                     {
-                        hint = "Artifact required";
+                        hint = mWorldManager.tr("hint.artifact_required");
                         if (mReceiverHintCooldown <= 0.0f)
                         {
                             mReceiverHintCooldown = 5.0f;
                             textOverlay.getEventChatLog().PushMessage(
-                                "[Receiver]: Artifact required for delivery.",
+                                mWorldManager.tr("chat.receiver_required"),
                                 Ogre::ColourValue(1.0f, 0.78f, 0.25f, 1.0f),
                                 10.0f
                             );

@@ -10,11 +10,11 @@
 #include <sstream>
 #include <string>
 
+#include <OgreFontManager.h>
 #include <OgreFrameStats.h>
 #include <OgreOverlay.h>
 #include <OgreOverlayContainer.h>
 #include <OgreOverlayManager.h>
-
 #include <OgreHlmsManager.h>
 #include <OgreHlmsUnlit.h>
 #include <OgreHlmsUnlitDatablock.h>
@@ -138,6 +138,19 @@ namespace MaxDoF::Game::UI
 
     void TextOverlayManager::createCrosshair()
     {
+        auto& fontMgr = Ogre::FontManager::getSingleton();
+        if (!fontMgr.getByName("HudCyrillicFont"))
+        {
+            Ogre::FontPtr font = fontMgr.create("HudCyrillicFont", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            font->setType(Ogre::FT_TRUETYPE);
+            font->setSource("Fonts/DejaVuSans.ttf");
+            font->setTrueTypeSize(32);
+            font->setTrueTypeResolution(96);
+            font->addCodePointRange(Ogre::Font::CodePointRange(32, 126));
+            font->addCodePointRange(Ogre::Font::CodePointRange(0x0400, 0x04FF));
+            font->load();
+        }
+
         Ogre::Root* root = mRoot ? mRoot : Ogre::Root::getSingletonPtr();
         Ogre::HlmsManager* hlmsManager = root->getHlmsManager();
 
@@ -225,7 +238,7 @@ namespace MaxDoF::Game::UI
                 overlayManager.createOverlayElement("TextArea", "CrosshairInteractHintShadow")
             );
             mInteractHintShadow->setMetricsMode(Ogre::v1::GMM_PIXELS);
-            mInteractHintShadow->setFontName("DebugFont");
+            mInteractHintShadow->setFontName("HudCyrillicFont");
             mInteractHintShadow->setCharHeight(20.0f);
             mInteractHintShadow->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
             mInteractHintShadow->setColour(Ogre::ColourValue::Black);
@@ -235,7 +248,7 @@ namespace MaxDoF::Game::UI
                 overlayManager.createOverlayElement("TextArea", "CrosshairInteractHintText")
             );
             mInteractHintText->setMetricsMode(Ogre::v1::GMM_PIXELS);
-            mInteractHintText->setFontName("DebugFont");
+            mInteractHintText->setFontName("HudCyrillicFont");
             mInteractHintText->setCharHeight(20.0f);
             mInteractHintText->setAlignment(Ogre::v1::TextAreaOverlayElement::Center);
             mInteractHintText->setColour(Ogre::ColourValue(0.3f, 1.0f, 0.5f, 1.0f));
@@ -264,9 +277,9 @@ namespace MaxDoF::Game::UI
         mLastHint = hint;
 
         if (mInteractHintText)
-            mInteractHintText->setCaption(hint);
+            mInteractHintText->setCaption(Ogre::v1::DisplayString(hint.c_str()));
         if (mInteractHintShadow)
-            mInteractHintShadow->setCaption(hint);
+            mInteractHintShadow->setCaption(Ogre::v1::DisplayString(hint.c_str()));
     }
 
     void TextOverlayManager::setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx )
@@ -324,7 +337,7 @@ namespace MaxDoF::Game::UI
 
     void TextOverlayManager::updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry )
     {
-        mBuoyHudIndicator.UpdateState(registry);
+        mBuoyHudIndicator.UpdateState(registry, mLocalization);
     }
 
     void TextOverlayManager::updateLayout( float screenHeightPx )

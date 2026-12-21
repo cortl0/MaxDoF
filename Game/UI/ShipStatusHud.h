@@ -11,6 +11,8 @@
 #include <OgreOverlayElement.h>
 #include <OgreTextAreaOverlayElement.h>
 
+#include "Game/System/Localization/LocalizationManager.h"
+
 namespace MaxDoF::Game::UI
 {
     struct ShipStatusSnapshot
@@ -27,8 +29,11 @@ namespace MaxDoF::Game::UI
     public:
         void Create(Ogre::v1::Overlay* parentOverlay);
         void UpdateLayout(float screenHeightPx);
-        void UpdateState(const ShipStatusSnapshot& status);
-
+        void UpdateState
+        (
+            const ShipStatusSnapshot&,
+            const System::Localization::LocalizationManager*
+        );
     private:
         enum class HealthZone
         {
@@ -50,5 +55,6 @@ namespace MaxDoF::Game::UI
         HealthZone mLastZone{ HealthZone::None };
         ShipStatusSnapshot mLastSnapshot{};
         bool mHasLastSnapshot{ false };
+        std::string mLastLangCode{};
     };
 }

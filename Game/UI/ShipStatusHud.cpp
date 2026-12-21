@@ -81,7 +81,7 @@ namespace MaxDoF::Game::UI
                 overlayManager.createOverlayElement("TextArea", name)
             );
             elem->setMetricsMode(Ogre::v1::GMM_PIXELS);
-            elem->setFontName("DebugFont");
+            elem->setFontName("HudCyrillicFont");
             elem->setAlignment(Ogre::v1::TextAreaOverlayElement::Right);
             elem->setColour(col);
             return elem;
@@ -154,7 +154,11 @@ namespace MaxDoF::Game::UI
         }
     }
 
-    void ShipStatusHud::UpdateState(const ShipStatusSnapshot& status)
+    void ShipStatusHud::UpdateState
+    (
+        const ShipStatusSnapshot& status,
+        const System::Localization::LocalizationManager* loc
+    )
     {
         const float ratio = (status.maxHp > 0.0f) ? std::clamp(status.hp / status.maxHp, 0.0f, 1.0f) : 0.0f;
         const HealthZone zone = (ratio > 0.60f) ? HealthZone::High
@@ -186,8 +190,10 @@ namespace MaxDoF::Game::UI
             }
         }
 
+        const std::string langCode = loc ? loc->getCurrentLanguageCode() : "en";
         const bool textChanged =
             !mHasLastSnapshot ||
+            mLastLangCode != langCode ||
             static_cast<int>(std::ceil(status.hp)) != static_cast<int>(std::ceil(mLastSnapshot.hp)) ||
             status.bullets != mLastSnapshot.bullets ||
             status.beaconsInHold != mLastSnapshot.beaconsInHold ||
@@ -197,26 +203,30 @@ namespace MaxDoF::Game::UI
             return;
 
         mLastSnapshot = status;
+        mLastLangCode = langCode;
         mHasLastSnapshot = true;
 
-        char hpBuf[64];
-        std::snprintf(hpBuf, sizeof(hpBuf), "HULL: %d / %d",
+        const std::string& hullFmt = loc ? loc->get("hud.hull") : std::string("HULL: %d / %d");
+        char hpBuf[96];
+        std::snprintf(hpBuf, sizeof(hpBuf), hullFmt.c_str(),
             static_cast<int>(std::ceil(std::max(0.0f, status.hp))),
             static_cast<int>(std::ceil(status.maxHp)));
 
-        if (mHpText)   mHpText->setCaption(hpBuf);
-        if (mHpShadow) mHpShadow->setCaption(hpBuf);
+        if (mHpText)   mHpText->setCaption(Ogre::v1::DisplayString(hpBuf));
+        if (mHpShadow) mHpShadow->setCaption(Ogre::v1::DisplayString(hpBuf));
 
-        char detailsBuf[160];
-        std::snprintf(
-            detailsBuf, sizeof(detailsBuf),
-            "Ammo: %d\nBeacons: %zu\nCargo: %s",
-            status.bullets,
-            status.beaconsInHold,
-            status.hasArtifact ? "Artifact (+150 kg)" : "Empty"
-        );
+        const std::string& ammoFmt    = loc ? loc->get("hud.ammo") : std::string("Ammo: %d");
+        const std::string& beaconsFmt = loc ? loc->get("hud.beacons") : std::string("Beacons: %zu");
+        const std::string& cargoStr   = loc
+            ? loc->get(status.hasArtifact ? "hud.cargo_artifact" : "hud.cargo_empty")
+            : std::string(status.hasArtifact ? "Cargo: Artifact (+150 kg)" : "Cargo: Empty");
 
-        if (mDetailsText)   mDetailsText->setCaption(detailsBuf);
-        if (mDetailsShadow) mDetailsShadow->setCaption(detailsBuf);
+        char line1[64], line2[64], detailsBuf[256];
+        std::snprintf(line1, sizeof(line1), ammoFmt.c_str(), status.bullets);
+        std::snprintf(line2, sizeof(line2), beaconsFmt.c_str(), status.beaconsInHold);
+        std::snprintf(detailsBuf, sizeof(detailsBuf), "%s\n%s\n%s", line1, line2, cargoStr.c_str());
+
+        if (mDetailsText)   mDetailsText->setCaption(Ogre::v1::DisplayString(detailsBuf));
+        if (mDetailsShadow) mDetailsShadow->setCaption(Ogre::v1::DisplayString(detailsBuf));
     }
 }

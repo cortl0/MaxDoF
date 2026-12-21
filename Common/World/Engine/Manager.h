@@ -6,6 +6,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <unordered_map>
 
 #include "Common/World/Engine/Entities.h"
@@ -125,7 +126,24 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
         void setFullReflectionHrtf(bool enabled) { mAudioSystem.SetFullReflectionHrtf(enabled); }
         void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
+        
+        void setTranslator(std::function<const std::string&(const std::string&)> fn)
+        { mTranslateFn = std::move(fn); }
+        
         void StopSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
+#endif
+        const std::string& tr(const std::string& key) const
+        {
+#ifdef MAXDOF_CLIENT_BUILD
+            return mTranslateFn ? mTranslateFn(key) : key;
+#else
+            return key;
+#endif
+        }
+
+        private:
+#ifdef MAXDOF_CLIENT_BUILD
+      std::function<const std::string&(const std::string&)> mTranslateFn;
 #endif
     };
 }

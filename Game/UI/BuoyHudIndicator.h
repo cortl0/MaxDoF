@@ -10,6 +10,7 @@
 #include <OgreTextAreaOverlayElement.h>
 
 #include "Common/World/Engine/BuoyRegistry.h"
+#include "Game/System/Localization/LocalizationManager.h"
 
 namespace MaxDoF::Game::UI
 {
@@ -18,12 +19,16 @@ namespace MaxDoF::Game::UI
     public:
         void Create(Ogre::v1::OverlayContainer* parentRoot);
         void UpdateLayout(float screenHeightPx);
-        void UpdateState(const Common::World::Engine::BuoyRegistry& registry);
-
+        void UpdateState
+        (
+            const Common::World::Engine::BuoyRegistry&,
+            const System::Localization::LocalizationManager*
+        );
     private:
         Ogre::v1::OverlayElement* mColorSwatch{ nullptr };
         Ogre::v1::TextAreaOverlayElement* mLabelText{ nullptr };
         Ogre::v1::TextAreaOverlayElement* mLabelShadow{ nullptr };
+        std::string mLastLangCode{};
 
         bool mVisible{ false };
         uint32_t mLastNumber{ 0 };

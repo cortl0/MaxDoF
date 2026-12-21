@@ -127,8 +127,8 @@ namespace MaxDoF::Common::World::GameLogic
                     otherType != Types::Entity::Type::cNavBuoy &&
                     otherType != Types::Entity::Type::cArtifact)
                 {
-                    constexpr float cSafeImpactSpeed = 12.0f;
-                    constexpr float cImpactDamageScale = 2.0f;
+                    constexpr float cSafeImpactSpeed = 10.0f;
+                    constexpr float cImpactDamageScale = 0.5f;
                     if (contact.impactSpeed > cSafeImpactSpeed)
                     {
                         const float impactDamage = (contact.impactSpeed - cSafeImpactSpeed) * cImpactDamageScale;
@@ -167,7 +167,7 @@ namespace MaxDoF::Common::World::GameLogic
             #ifdef MAXDOF_CLIENT_BUILD
                     mWorldManager.CreateSound(shipPos, Game::World::Engine::Audio::Sounds::cVictory);
                     mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage(
-                        "[Mission]: Artifact delivered! Quest complete. Free flight active (press ESC for menu).",
+                        mWorldManager.tr("chat.quest_complete"),
                         Ogre::ColourValue(0.35f, 1.0f, 0.45f, 1.0f),
                         30.0f
                     );

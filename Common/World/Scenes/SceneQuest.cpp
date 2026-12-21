@@ -297,7 +297,7 @@ namespace MaxDoF::Common::World::Scenes
                     artifactRoom,
                     cappedPorts[0],
                     Types::BuoyColor::Yellow,
-                    "Artifact Beacon"
+                    mWorldManager.tr("buoy.artifact_beacon")
                 );
             if (cappedPorts.size() >= 2)
                 SpawnArtifactOnCap(mWorldManager, world, artifactRoom, cappedPorts[1]);
@@ -317,7 +317,7 @@ namespace MaxDoF::Common::World::Scenes
                     dropOffRoom,
                     cappedPorts[0],
                     Types::BuoyColor::Cyan,
-                    "Receiver Beacon"
+                    mWorldManager.tr("buoy.receiver_beacon")
                 );
             if (cappedPorts.size() >= 2)
                 SpawnReceiverOnCap(mWorldManager, world, dropOffRoom, cappedPorts[1]);
