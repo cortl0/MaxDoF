@@ -51,3 +51,6 @@ chat.receiver_required = [Receiver]: Artifact required for delivery.
 chat.quest_complete = [Mission]: Artifact delivered! Quest complete. Free flight active (press ESC for menu).
 chat.hull_breach = [Alert]: HULL BREACH! Ship destroyed. Press ESC to return to menu.
 chat.hull_damaged = [Warning]: Hull damaged (-%.0f HP).
+confirm.exit_mission = Are you sure you want to exit?
+common.yes = Yes
+common.no = No

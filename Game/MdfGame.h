@@ -21,6 +21,7 @@
 #include "Game/Core/Input/MouseController.h"
 #include "Game/System/Settings/SettingsManager.h"
 #include "Game/UI/BuoySelectorWindow.h"
+#include "Game/UI/ConfirmDialogWindow.h"
 #include "Game/UI/TextOverlayManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
 #include "Game/UI/Menu/MenuManager.h"
@@ -40,6 +41,8 @@ namespace MaxDoF::Game
         bool mQuitRequested{ false };
         bool mBuoySelectorOpen{ false };
         UI::BuoySelectorWindow mBuoySelectorWindow;
+        UI::Menu::SceneSelection mCurrentSceneSelection{ UI::Menu::SceneSelection::QuestScene };
+        bool mExitConfirmOpen{ false };
 
         void connectControllerToShip();
         void startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig = {} );
@@ -71,6 +74,7 @@ namespace MaxDoF::Game
         void _notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem );
         void initializeMenu();
         bool isQuitRequested() const noexcept { return mQuitRequested; }
+        void setExitConfirmOpen( bool open );
         void toggleBuoySelector();
         void update( float timeSinceLast );
         bool handleEvent( const SDL_Event &evt );

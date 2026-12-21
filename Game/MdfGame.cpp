@@ -132,6 +132,8 @@ namespace MaxDoF::Game
 
     void MdfGame::startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig )
     {
+        mCurrentSceneSelection = selection;
+        mCurrentSceneSelection = selection;
         unloadScene();
 
         mBuoySelectorOpen = false;
@@ -177,6 +179,8 @@ namespace MaxDoF::Game
     {
         if( !mScene )
             return;
+
+        mExitConfirmOpen = false;
 
         Ogre::Camera *camera = mGraphicsSystem ? mGraphicsSystem->getCamera() : nullptr;
         if( mGraphicsSystem && camera )
@@ -293,6 +297,27 @@ namespace MaxDoF::Game
         return s;
     }
 
+    void MdfGame::setExitConfirmOpen( bool open )
+    {
+        if (mExitConfirmOpen == open)
+            return;
+
+        mExitConfirmOpen = open;
+        if (mExitConfirmOpen)
+        {
+            mKeyboardController.reset();
+            mMouseController.reset();
+            if (mGraphicsSystem)
+                mGraphicsSystem->getWindowManager().setRelativeMouseMode(false);
+        }
+        else
+        {
+            mMenuRenderer.setActive(false);
+            if (mGraphicsSystem)
+                mGraphicsSystem->getWindowManager().setRelativeMouseMode(true);
+        }
+    }
+
     void MdfGame::toggleBuoySelector()
     {
         mBuoySelectorOpen = !mBuoySelectorOpen;
@@ -347,6 +372,30 @@ namespace MaxDoF::Game
             mMenuRenderer.renderEmptyFrameIfNeeded();
         }
 
+        if (mExitConfirmOpen)
+        {
+            data.mouse_dx = 0.0f;
+            data.mouse_dy = 0.0f;
+            data.leftMouseButtonPressed = false;
+            data.rightMouseButtonPressed = false;
+
+            const auto res = UI::ConfirmDialogWindow::Render(
+                mMenuRenderer,
+                mLocalizationManager,
+                mLocalizationManager.get("confirm.exit_mission"),
+                timeSinceLast
+            );
+            if (res == UI::ConfirmDialogWindow::Result::Yes)
+            {
+                unloadScene();
+                return;
+            }
+            if (res == UI::ConfirmDialogWindow::Result::No)
+            {
+                setExitConfirmOpen(false);
+            }
+        }
+
         if (!mScene->GetShip().isAlive())
         {
             data = World::Ships::ControllerData{};
@@ -399,6 +448,16 @@ namespace MaxDoF::Game
             return false;
         }
 
+        if (mState == GameState::InGame && mExitConfirmOpen)
+        {
+            mMenuRenderer.processEvent(evt);
+
+            if (evt.type == SDL_KEYUP && evt.key.keysym.scancode == SDL_SCANCODE_ESCAPE)
+                setExitConfirmOpen(false);
+
+            return false;
+        }
+
         if (mState == GameState::InGame && mBuoySelectorOpen)
         {
             mMenuRenderer.processEvent(evt);
@@ -444,7 +503,10 @@ namespace MaxDoF::Game
     {
         if( arg.keysym.scancode == SDL_SCANCODE_ESCAPE )
         {
-            unloadScene();
+            if (mCurrentSceneSelection == UI::Menu::SceneSelection::QuestScene && mScene->GetShip().isAlive())
+                setExitConfirmOpen(true);
+            else
+                unloadScene();
             return false;
         }
         else if( arg.keysym.scancode == SDL_SCANCODE_TAB )

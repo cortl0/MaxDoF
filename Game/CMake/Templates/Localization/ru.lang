@@ -51,3 +51,6 @@ chat.receiver_required = [Приёмник]: Для доставки требу�
 chat.quest_complete = [Миссия]: Артефакт доставлен! Квест выполнен. Свободный полёт (ESC — выход в меню).
 chat.hull_breach = [Тревога]: ПРОБОИНА КОРПУСА! Корабль уничтожен. Нажмите ESC для выхода в меню.
 chat.hull_damaged = [Внимание]: Корпус повреждён (-%.0f HP).
+confirm.exit_mission = Точно выйти?
+common.yes = Да
+common.no = Нет
