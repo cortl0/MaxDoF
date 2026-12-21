@@ -5,8 +5,8 @@
 
 #include "ConfigFactory.h"
 
-#include <array>
 #include <algorithm>
+#include <array>
 
 #include "Common/Utils/SystemUtils.h"
 
@@ -23,62 +23,72 @@ namespace MaxDoF::Game::Core::Textures
 
     Config ConfigFactory::CreateRandom(uint32_t sizePower, uint32_t seed)
     {
-        // Нарушение теоретического минимума (2^1 = 2) или переполнение uint32_t
         if (sizePower < 1u || sizePower >= 31u)
             MaxDoF_LOG_AND_ABORT("bad data")
 
-        std::mt19937 rng;
-        if(seed == 0)
-            rng = make_seeded_rng();
-        else
-            rng = std::mt19937(seed);
+        std::mt19937 rng = (seed == 0) ? make_seeded_rng() : std::mt19937(seed);
 
-        // Показатель степени двойки: 8 -> 2^8 = 256. Диапазон: [1 .. 30]
-        std::uniform_int_distribution<uint32_t> sizePowerDist(1u, sizePower);
-
-        // 4 формулы: [0 .. 3]
         std::uniform_int_distribution<uint32_t> formulaDist(0u, 3u);
-
-        // Смещение от 0 до 2^(sizePower - 1)
         const uint32_t maxOffset = 1u << (sizePower - 1u);
         std::uniform_int_distribution<uint32_t> offsetDist(0u, maxOffset);
 
-        const uint32_t minShift = 0u;
-        const uint32_t maxShift = sizePower - 1u;
-        std::uniform_int_distribution<uint32_t> shiftDist(minShift, maxShift);
-
-        std::uniform_int_distribution<int32_t> hueDist(0, 359);
-        std::uniform_int_distribution<int32_t> stepDist(-180, 180);
-
-        // Full random
         Config cfg;
-        cfg.size_power  = sizePowerDist(rng);
+        cfg.size_power  = sizePower;
         cfg.formula     = static_cast<FormulaType>(formulaDist(rng));
         cfg.offset_a    = offsetDist(rng);
         cfg.offset_b    = offsetDist(rng);
-        cfg.quant_shift = shiftDist(rng);
-        cfg.base_hue    = hueDist(rng);
-        cfg.hue_step    = stepDist(rng);
+        cfg.quant_shift = (sizePower >= 2u) ? std::min<uint32_t>(6u, sizePower - 1u) : 0u;
 
-        // My choice
-        cfg.size_power  = sizePower;
-        // cfg.formula    = FormulaType::XOR_CRYSTAL;
-        cfg.quant_shift = 6;
-        cfg.base_hue    = 0;
-        cfg.hue_step    = 25;
+#if MAXDOF_TEXTURE_PALETTE_MODE == 1
+        // Вариант 1: Гармонический HSV (полный круг + аналоговый шаг +-12..40 градусов)
+        std::uniform_int_distribution<int32_t> hueDist(0, 359);
+        std::uniform_int_distribution<int32_t> stepMagDist(12, 40);
+        std::uniform_int_distribution<int32_t> signDist(0, 1);
+
+        cfg.base_hue = hueDist(rng);
+        const int32_t sign = (signDist(rng) == 0) ? -1 : 1;
+        cfg.hue_step = sign * stepMagDist(rng);
+
+#elif MAXDOF_TEXTURE_PALETTE_MODE == 2
+        // Вариант 2: Кураторские минеральные биомы (базальт, медь, песчаник, сланец, лёд, терракота, малахит, титан)
+        struct BiomeHueRange
+        {
+            int32_t minHue;
+            int32_t maxHue;
+            int32_t minStep;
+            int32_t maxStep;
+        };
+
+        constexpr std::array<BiomeHueRange, 8> cMineralBiomes{{
+            {  15,  32,  -12,  16 }, // Ржавый базальт / охра
+            {  34,  48,  -14,  14 }, // Песчаник / золото
+            { 150, 175,  -16,  18 }, // Окисленная медь / патина
+            { 185, 205,  -15,  15 }, // Ледяной кварц
+            { 208, 228,  -16,  16 }, // Синий сланец / титан
+            { 255, 278,  -18,  15 }, // Аметистовый обсидиан
+            {   4,  16,  -10,  14 }, // Красная терракота / марсианский грунт
+            {  95, 130,  -18,  16 }  // Тёмный малахит / оливин
+        }};
+
+        std::uniform_int_distribution<std::size_t> biomeDist(0, cMineralBiomes.size() - 1);
+        const auto& biome = cMineralBiomes[biomeDist(rng)];
+
+        std::uniform_int_distribution<int32_t> hueDist(biome.minHue, biome.maxHue);
+        std::uniform_int_distribution<int32_t> stepDist(biome.minStep, biome.maxStep);
+
+        cfg.base_hue = hueDist(rng);
+        cfg.hue_step = stepDist(rng);
+
+#elif MAXDOF_TEXTURE_PALETTE_MODE == 3
+        // Вариант 3 (по умолчанию): Комбинированный ограниченный аналоговый HSV
+        std::uniform_int_distribution<int32_t> hueDist(0, 359);
+        std::uniform_int_distribution<int32_t> stepDist(-35, 35);
+
+        cfg.base_hue = hueDist(rng);
+        cfg.hue_step = stepDist(rng);
+#endif
 
         cfg.Print();
-
         return cfg;
     }
 }
-
-// {
-//   size_power  : 8 (256x256)
-//   formula     : DIAGONAL_SLICE (3)
-//   offset_a    : 63
-//   offset_b    : 63
-//   quant_shift : 6
-//   base_hue    : 0
-//   hue_step    : 25
-// }

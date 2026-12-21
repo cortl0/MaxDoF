@@ -360,7 +360,7 @@ namespace MaxDoF::Game::World::Engine
         Game::Core::Textures::Generator generator;
         const Ogre::String dataPath = Core::Graphics::PlatformPaths::getDataPath();
 
-        for (uint32_t i = 0; i < 1; ++i)
+        for (uint32_t i = 0; i < 10; ++i)
         {
             auto cfg = Game::Core::Textures::ConfigFactory::CreateRandom(8);
             generator.SaveToPng(cfg, dataPath + "Textures/asteroid_" + std::to_string(i) + ".png");

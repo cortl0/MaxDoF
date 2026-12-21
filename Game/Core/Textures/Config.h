@@ -8,6 +8,10 @@
 #include <cstdint>
 #include <iostream>
 
+#ifndef MAXDOF_TEXTURE_PALETTE_MODE
+#define MAXDOF_TEXTURE_PALETTE_MODE 1
+#endif
+
 namespace MaxDoF::Game::Core::Textures
 {
     struct RGBA

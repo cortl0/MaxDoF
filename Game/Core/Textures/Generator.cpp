@@ -146,11 +146,40 @@ namespace MaxDoF::Game::Core::Textures
 
     std::array<RGBA, 4> Generator::BuildPalette(int32_t baseHue, int32_t hueStep) const
     {
-        const RGBA bg     = HsvToRgba(baseHue,               75, 18);
-        const RGBA mid    = HsvToRgba(baseHue + hueStep,     65, 55);
-        const RGBA accent = HsvToRgba(baseHue + hueStep * 2, 45, 95);
+        const int32_t h0 = (baseHue % 360 + 360) % 360;
+
+#if MAXDOF_TEXTURE_PALETTE_MODE == 1
+        // Вариант 1: Гармонический HSV с компенсацией воспринимаемой яркости в сине-фиолетовом секторе
+        const int32_t bluePurpleBoost = (h0 >= 200 && h0 <= 295) ? 10 : 0;
+        const int32_t yellowGreenTrim = (h0 >= 45 && h0 <= 165) ? -4 : 0;
+        const int32_t vShift = bluePurpleBoost + yellowGreenTrim;
+
+        const RGBA bg     = HsvToRgba(h0,               34, 20 + vShift);
+        const RGBA mid    = HsvToRgba(h0 + hueStep,     28, 48 + vShift / 2);
+        const RGBA accent = HsvToRgba(h0 + hueStep * 2, 22, 76);
 
         return { bg, bg, mid, accent };
+
+#elif MAXDOF_TEXTURE_PALETTE_MODE == 2
+        // Вариант 2: Минеральные биомы (приглушённая каменная насыщенность, благородные оттенки)
+        const int32_t darkBoost = (h0 >= 205 && h0 <= 285) ? 8 : 0;
+
+        const RGBA bg     = HsvToRgba(h0,               26, 22 + darkBoost);
+        const RGBA mid    = HsvToRgba(h0 + hueStep,     22, 46 + darkBoost / 2);
+        const RGBA accent = HsvToRgba(h0 + hueStep * 2, 16, 72);
+
+        return { bg, bg, mid, accent };
+
+#elif MAXDOF_TEXTURE_PALETTE_MODE == 3
+        // Вариант 3: Комбинированный (ограниченный аналоговый HSV + мягкий контраст)
+        const int32_t darkBoost = (h0 >= 200 && h0 <= 295) ? 8 : 0;
+
+        const RGBA bg     = HsvToRgba(h0,               32, 22 + darkBoost);
+        const RGBA mid    = HsvToRgba(h0 + hueStep,     28, 46 + darkBoost / 2);
+        const RGBA accent = HsvToRgba(h0 + hueStep * 2, 20, 74);
+
+        return { bg, bg, mid, accent };
+#endif
     }
 
     RGBA Generator::HsvToRgba(int32_t h, int32_t s, int32_t v) const
