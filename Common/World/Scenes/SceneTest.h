@@ -28,6 +28,6 @@ namespace MaxDoF::Common::World::Scenes
         SceneTest(World::Engine::Manager&);
         ~SceneTest() override;
         void CreateScene() override;
-        void Update() override;
+        void Update(float timeSinceLast) override;
     };
 }

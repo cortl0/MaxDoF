@@ -188,11 +188,11 @@ namespace MaxDoF::Common::World::Engine
         return mBodyInterface->CreateAndAddBody(bodySettings, JPH::EActivation::Activate);
     }
 
-    JPH::BodyID Physics::createSphere(Types::Entity::Type userData, const Types::PhysPose& pose, float radius, float mass, bool onCCD)
+    JPH::BodyID Physics::createSphere(Types::Entity::Type userData, const Types::PhysPose& pose, float radius, float mass, bool onCCD, bool dynamic)
     {
         JPH::SphereShapeSettings shapeSettings(radius);
         shapeSettings.mUserData = static_cast<JPH::uint64>(userData);
-        return setBodySettings(userData, shapeSettings.Create(), pose, mass, true, onCCD);
+        return setBodySettings(userData, shapeSettings.Create(), pose, mass, dynamic, onCCD);
     }
 
     void Physics::update(float timeSinceLast)

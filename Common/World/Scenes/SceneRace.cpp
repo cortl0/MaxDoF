@@ -5,11 +5,14 @@
 
 #include "Common/World/Scenes/SceneRace.h"
 
-#ifdef MAXDOF_CLIENT_BUILD
 #include <algorithm>
 #include <random>
 #include <vector>
-#endif
+
+#include <Jolt/Physics/Body/BodyFilter.h>
+#include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 
 #include "Common/World/Maps/Generators/AsteroidWorldGenerator.h"
 #include "Common/World/Maps/Meshes/MeshBuilder.h"
@@ -145,7 +148,7 @@ namespace MaxDoF::Common::World::Scenes
             if (!worldManager.PhysicsHavePlace())
                 return;
 
-            constexpr float cReceiverHalfExtent = 0.65f;
+            constexpr float cReceiverHalfExtent = 1.0f;
             constexpr float cReceiverMass       = 1000.0f;
 
             const JPH::RVec3 receiverPos = CalculatePointOnCapWithOffset(
@@ -160,6 +163,104 @@ namespace MaxDoF::Common::World::Scenes
         }
     }
 #endif
+
+    namespace
+    {
+        struct CorridorPoseSample
+        {
+            Types::PhysPose pose{};
+            float corridorRadius = 7.5f;
+        };
+
+        std::vector<CorridorPoseSample> CollectCandidateCorridorPoses(const Maps::TopologyGraph& topology)
+        {
+            std::vector<CorridorPoseSample> samples;
+            constexpr double cMinDistFromSpawnSq = 20.0 * 20.0;
+
+            for (const auto& corridor : topology.corridors)
+            {
+                for (const auto& pose : corridor.pathPoses)
+                {
+                    if (pose.position.LengthSq() >= cMinDistFromSpawnSq)
+                        samples.push_back(CorridorPoseSample{ .pose = pose, .corridorRadius = corridor.radius });
+                }
+            }
+            return samples;
+        }
+
+        void SpawnTurretsAlongCorridors
+        (
+            World::Engine::Manager& worldManager,
+            GameLogic::TurretSystem& turretSystem,
+            const Maps::TopologyGraph& topology
+        )
+        {
+            const auto* physSys = worldManager.getPhysicsSystem();
+            if (!physSys)
+                return;
+
+            std::vector<CorridorPoseSample> candidates = CollectCandidateCorridorPoses(topology);
+            if (candidates.empty())
+                return;
+
+            std::random_device rd;
+            std::mt19937 rng(rd());
+            std::shuffle(candidates.begin(), candidates.end(), rng);
+
+            const std::size_t targetCount = std::max<std::size_t>(1, candidates.size() / 10);
+            constexpr float cTurretRadius = 0.5f;
+            constexpr float cTurretMass   = 500.0f;
+            std::uniform_real_distribution<float> rollDist(0.0f, 2.0f * JPH::JPH_PI);
+
+            const JPH::BroadPhaseLayerFilter bpFilter;
+            const JPH::ObjectLayerFilter objFilter;
+            const JPH::BodyFilter bodyFilter;
+
+            std::size_t spawned = 0;
+            for (const auto& sample : candidates)
+            {
+                if (spawned >= targetCount || !worldManager.PhysicsHavePlace())
+                    break;
+
+                const JPH::Vec3 tunnelAxis = (sample.pose.orientation * (-JPH::Vec3::sAxisZ())).Normalized();
+                const JPH::Vec3 baseRadial = (sample.pose.orientation * JPH::Vec3::sAxisY()).Normalized();
+                const JPH::Quat rollRot    = JPH::Quat::sRotation(tunnelAxis, rollDist(rng));
+                const JPH::Vec3 radialDir  = (rollRot * baseRadial).Normalized();
+
+                const double maxRayLen = static_cast<double>(sample.corridorRadius) * 2.5;
+                const JPH::RRayCast ray(sample.pose.position, radialDir * static_cast<float>(maxRayLen));
+                JPH::RayCastResult hit;
+
+                if (!physSys->GetNarrowPhaseQuery().CastRay(ray, hit, bpFilter, objFilter, bodyFilter))
+                    continue;
+
+                const JPH::RVec3 hitPos = sample.pose.position + JPH::RVec3(radialDir) * (hit.mFraction * maxRayLen);
+                JPH::Vec3 wallNormal = -radialDir;
+                {
+                    JPH::BodyLockRead lock(physSys->GetBodyLockInterfaceNoLock(), hit.mBodyID);
+                    if (lock.Succeeded())
+                    {
+                        wallNormal = lock.GetBody().GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, hitPos);
+                        if (wallNormal.Dot(radialDir) > 0.0f)
+                            wallNormal = -wallNormal;
+                    }
+                }
+
+                const JPH::RVec3 turretPos = hitPos + JPH::RVec3(wallNormal) * static_cast<double>(cTurretRadius);
+                auto& turretEntity = worldManager.createSphere(
+                    Types::Entity::Type::cTurret,
+                    Types::PhysPose{ turretPos, JPH::Quat::sIdentity() },
+                    cTurretRadius,
+                    cTurretMass,
+                    false,
+                    false
+                );
+
+                turretSystem.RegisterTurret(turretEntity.physId);
+                ++spawned;
+            }
+        }
+    }
 
     SceneRace::SceneRace(World::Engine::Manager& worldManager) :
         Scene(worldManager)
@@ -260,5 +361,6 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mShip = std::make_unique<Ships::Ship>(mWorldManager);
+        SpawnTurretsAlongCorridors(mWorldManager, mBattleLogic.GetTurretSystem(), world.topologyGraph);
     }
 }

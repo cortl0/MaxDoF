@@ -87,12 +87,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(64);
+        mVoices.reserve(72);
         CreateVoice(Sounds::cShipEngine);
         for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
         for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cLaunch);
-        for (int i = 0; i < 8;  ++i) CreateVoice(Sounds::cMusic);
+        for (int i = 0; i < 16; ++i) CreateVoice(Sounds::cMusic);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyPing);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyRadio);
     }
@@ -521,6 +521,30 @@ namespace MaxDoF::Game::World::Engine::Audio
         chosen->faust.SetParam("gate", 1.0f);
     }
 
+    void AudioEngine::StopWorldEvent(Sounds sound, const AudioVec3& worldPos)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        constexpr double cMatchEpsSq = 0.05 * 0.05;
+
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            Voice& v = mVoices[i];
+            if (v.type != sound || v.timeLeft <= 0.0f)
+                continue;
+
+            const double dx = v.worldPos.x - worldPos.x;
+            const double dy = v.worldPos.y - worldPos.y;
+            const double dz = v.worldPos.z - worldPos.z;
+            if ((dx * dx + dy * dy + dz * dz) <= cMatchEpsSq)
+            {
+                v.timeLeft = 0.0f;
+                v.numBounces = 0;
+                v.faust.SetParam("engage", 0.0f);
+                break;
+            }
+        }
+    }
+
     void AudioEngine::PlayWorldEvent(Sounds sound, const AudioVec3& worldPos)
     {
         if (sound == Sounds::cBuoyRadio)
@@ -667,7 +691,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             size_t numBounces = 0;
         };
 
-        std::array<VoiceSnapshot, 64> snapshots{};
+        std::array<VoiceSnapshot, 80> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
         AudioVec3 listenerPos{};
         AudioQuat listenerRot{};

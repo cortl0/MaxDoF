@@ -7,6 +7,7 @@
 
 #include "Common/World/Engine/ContactListener.h"
 #include "Common/World/Engine/Manager.h"
+#include "Common/World/GameLogic/TurretSystem.h"
 
 namespace MaxDoF::Common::World::GameLogic
 {
@@ -14,7 +15,7 @@ namespace MaxDoF::Common::World::GameLogic
     {
         World::Engine::Manager& mWorldManager;
         World::Engine::MyContactListener mMyContactListener;
-
+        TurretSystem mTurretSystem;
     public:
         BattleLogic(World::Engine::Manager&);
         ~BattleLogic();
@@ -28,6 +29,7 @@ namespace MaxDoF::Common::World::GameLogic
         );
 #endif
         World::Engine::MyContactListener& GetMyContactListener(){ return mMyContactListener; }
-        void Update();
+        TurretSystem& GetTurretSystem() noexcept { return mTurretSystem; }
+        void Update(float timeSinceLast);
     };
 }

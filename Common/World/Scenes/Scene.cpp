@@ -17,9 +17,9 @@ namespace MaxDoF::Common::World::Scenes
     {
     }
 
-    void Scene::Update()
+    void Scene::Update(float timeSinceLast)
     {
-        mBattleLogic.Update();
+        mBattleLogic.Update(timeSinceLast);
     }
 
     void Scene::createBoxes(JPH::RVec3 offset)

@@ -86,4 +86,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (mEngine)
             mEngine->SetReflectionBoost(boost);
     }
-}
+
+    void AudioSystem::StopEvent(Sounds sound, const AudioVec3& worldPos)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->StopWorldEvent(sound, worldPos);
+    }
+} // namespace MaxDoF::Game::World::Engine::Audio

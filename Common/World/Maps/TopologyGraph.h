@@ -21,7 +21,7 @@ namespace MaxDoF::Common::World::Maps
     struct TopologyGenConfig
     {
         int maxRooms                      = 7;
-        float pipeDiameter                = 15.0f;
+        float pipeDiameter                = 30.0f;
 
         int minBranchSegments             = 2;
         int maxBranchSegments             = 5;

@@ -344,7 +344,7 @@ namespace MaxDoF::Game
         }
 
         mWorldManager.update( timeSinceLast, mScene->GetShip().getEntity().physId );
-        mScene->Update();
+        mScene->Update(timeSinceLast);
 
 #ifdef MAXDOF_CLIENT_BUILD
         auto telemetry = mShipController->getTelemetry( timeSinceLast );

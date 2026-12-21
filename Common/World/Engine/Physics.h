@@ -44,7 +44,17 @@ namespace MaxDoF::Common::World::Engine
 
         JPH::BodyID createBox(Types::Entity::Type userData, const Types::PhysPose& pose, const JPH::Vec3& halfSize, float mass, bool dynamic, bool onCCD);
         JPH::BodyID createMesh(const Types::MeshData&);
-        JPH::BodyID createSphere(Types::Entity::Type userData, const Types::PhysPose& pose, float radius, float mass, bool onCCD);
+
+        JPH::BodyID createSphere
+        (
+            Types::Entity::Type userData,
+            const Types::PhysPose& pose,
+            float radius,
+            float mass,
+            bool onCCD,
+            bool dynamic = true
+        );
+
         void destroyBody(JPH::BodyID);
         JPH::BodyInterface* getBodyInterface() noexcept { return mBodyInterface; }
         JPH::PhysicsSystem* getPhysicsSystem() const noexcept { return mPhysicsSystem; }

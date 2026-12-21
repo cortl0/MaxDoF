@@ -35,6 +35,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active);
         void SetHrtfProfile(const Hrtf::Profile& profile);
         void SetReflectionBoost(float boost);
+        void StopEvent(Sounds sound, const AudioVec3& worldPos);
 
     private:
         std::unique_ptr<AudioEngine> mEngine;

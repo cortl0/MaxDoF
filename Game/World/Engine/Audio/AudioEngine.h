@@ -49,6 +49,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             float gain = 0.06f
         );
 
+        void StopWorldEvent(Sounds sound, const AudioVec3& worldPos);
+
     private:
         struct Voice
         {

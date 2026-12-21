@@ -26,6 +26,6 @@ namespace MaxDoF::Common::World::Scenes
 
         virtual void CreateScene() = 0;
         Ships::Ship& GetShip() { return *mShip; }
-        virtual void Update();
+        virtual void Update(float timeSinceLast);
     };
 }

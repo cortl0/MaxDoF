@@ -13,8 +13,8 @@
 #ifdef MAXDOF_CLIENT_BUILD
 #include "Game/World/Engine/Graphics.h"
 #include "Game/World/Engine/Audio/AudioSystem.h"
+#include "Game/World/Engine/Audio/Sounds.h"
 #endif
-
 #include "Common/World/Engine/BuoyRegistry.h"
 #include "Common/World/Engine/Physics.h"
 #include "Common/Types/Interactable.h"
@@ -114,14 +114,18 @@ namespace MaxDoF::Common::World::Engine
             float mass, bool dynamic = true, bool onCCD = false
         );
         Types::Entity& createMesh(const Types::MeshData& meshData);
-        Types::Entity& createSphere(
+        Types::Entity& createSphere
+        (
             Types::Entity::Type userData,
-            const Types::PhysPose&, float radius, float mass, bool onCCD = false
+            const Types::PhysPose&,
+            float radius, float mass, bool onCCD = false,
+            bool dynamic = true
         );
 
 #ifdef MAXDOF_CLIENT_BUILD
         void setFullReflectionHrtf(bool enabled) { mAudioSystem.SetFullReflectionHrtf(enabled); }
         void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
+        void StopSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
 #endif
     };
 }

@@ -26,7 +26,8 @@ namespace MaxDoF::Common::Types
             cNavBuoy,
             cOtherObject,
             cReceiver,
-            cShip
+            cShip,
+            cTurret
         };
 
         Entity(const JPH::BodyID& physId

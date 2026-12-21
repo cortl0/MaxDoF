@@ -43,8 +43,9 @@ namespace MaxDoF::Common::World::Engine
                 return
                     type != Types::Entity::Type::cArtifact &&
                     type != Types::Entity::Type::cBullet &&
+                    type != Types::Entity::Type::cNavBuoy &&
                     type != Types::Entity::Type::cShip &&
-                    type != Types::Entity::Type::cNavBuoy;
+                    type != Types::Entity::Type::cTurret;
             }
 
         private:
@@ -76,6 +77,13 @@ namespace MaxDoF::Common::World::Engine
         initAudio();
 #endif
     }
+
+#ifdef MAXDOF_CLIENT_BUILD
+    void Manager::StopSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds soundId)
+    {
+        mAudioSystem.StopEvent(soundId, {position.GetX(), position.GetY(), position.GetZ()});
+    }
+#endif
 
     void Manager::update(float timeSinceLast, const JPH::BodyID& shipBodyId)
     {
@@ -256,16 +264,18 @@ namespace MaxDoF::Common::World::Engine
             mPhysics.createMesh(meshData));
     }
 
-    Types::Entity& Manager::createSphere(
+    Types::Entity& Manager::createSphere
+    (
         Types::Entity::Type userData,
-        const Types::PhysPose& pose, float radius, float mass, bool onCCD
+        const Types::PhysPose& pose, float radius, float mass,
+        bool onCCD, bool dynamic
     )
     {
         return createEntity(
-#ifdef MAXDOF_CLIENT_BUILD
+    #ifdef MAXDOF_CLIENT_BUILD
             mGraphics.createSphere(Game::Core::Utils::PhysPoseToGraphPose(pose), radius),
-#endif
-            mPhysics.createSphere(userData, pose, radius, mass, onCCD));
+    #endif
+            mPhysics.createSphere(userData, pose, radius, mass, onCCD, dynamic));
     }
 
 #ifdef MAXDOF_CLIENT_BUILD

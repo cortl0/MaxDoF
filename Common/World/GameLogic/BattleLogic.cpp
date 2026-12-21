@@ -8,12 +8,15 @@
 
 namespace MaxDoF::Common::World::GameLogic
 {
-    BattleLogic::BattleLogic(World::Engine::Manager& worldManager) : mWorldManager(worldManager)
+    BattleLogic::BattleLogic(World::Engine::Manager& worldManager) :
+        mWorldManager(worldManager),
+        mTurretSystem(worldManager)
     {
     }
 
     BattleLogic::~BattleLogic()
     {
+        mTurretSystem.Clear();
     }
 
     bool BulletWith(const Types::Entity::Type type)
@@ -79,7 +82,7 @@ namespace MaxDoF::Common::World::GameLogic
         return {false, false};
     }
 
-    void BattleLogic::Update()
+    void BattleLogic::Update(float timeSinceLast)
     {
         std::vector<JPH::uint32> explodedBullets;
 #ifdef MAXDOF_CLIENT_BUILD
@@ -116,11 +119,6 @@ namespace MaxDoF::Common::World::GameLogic
                     explodedBullets.push_back(index2);
             }
 #endif
-            if (needDestroy.first)
-                mWorldManager.destroyEntity(index1);
-
-            if (needDestroy.second)
-                mWorldManager.destroyEntity(index2);
 
             auto tryAttachBuoy = [&](JPH::uint32 buoyIdx, Types::Entity::Type buoyType, Types::Entity::Type otherType)
             {
@@ -153,6 +151,21 @@ namespace MaxDoF::Common::World::GameLogic
             checkArtifactDelivery(index1, type1, type2);
             checkArtifactDelivery(index2, type2, type1);
 
+            if (needDestroy.first)
+            {
+                if (type1 == Types::Entity::Type::cTurret)
+                    mTurretSystem.RemoveTurret(index1);
+                mWorldManager.destroyEntity(index1);
+            }
+
+            if (needDestroy.second)
+            {
+                if (type2 == Types::Entity::Type::cTurret)
+                    mTurretSystem.RemoveTurret(index2);
+                mWorldManager.destroyEntity(index2);
+            }
         }
+
+        mTurretSystem.Update(timeSinceLast);
     }
 }

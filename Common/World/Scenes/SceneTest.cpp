@@ -244,9 +244,9 @@ namespace MaxDoF::Common::World::Scenes
         mWorldManager.getPhysicsSystem()->OptimizeBroadPhase();
     }
 
-    void SceneTest::Update()
+    void SceneTest::Update(float timeSinceLast)
     {
-        Scene::Update();
+        Scene::Update(timeSinceLast);
 #ifdef MAXDOF_CLIENT_BUILD
         const JPH::RVec3 shipPos = mWorldManager.getBodyInterface()->GetPosition(mWorldManager.getShipBodyId());
         for (size_t i = 0; i < mAudioTestSpheres.size(); ++i)
