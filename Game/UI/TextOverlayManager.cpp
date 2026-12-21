@@ -122,12 +122,12 @@ namespace MaxDoF::Game::UI
             telemetryBuffer, sizeof(telemetryBuffer),
             "Position:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
             "Direction:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
-            "Velocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
-            "Angular\nVelocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
+            "Velocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
+            //"Angular\nVelocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
             telemetry.position.x, telemetry.position.y, telemetry.position.z,
             telemetry.direction.x, telemetry.direction.y, telemetry.direction.z,
-            telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z,
-            telemetry.localAngularVelocity.x, telemetry.localAngularVelocity.y, telemetry.localAngularVelocity.z
+            telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z//,
+            // telemetry.localAngularVelocity.x, telemetry.localAngularVelocity.y, telemetry.localAngularVelocity.z
         );
         finalText += telemetryBuffer;
 #endif
@@ -254,7 +254,9 @@ namespace MaxDoF::Game::UI
         updateLayout(initialHeight);
         crosshairOverlay->show();
         mEventChatLog.Create(crosshairOverlay);
+        mShipStatusHud.Create(crosshairOverlay);
     }
+
     void TextOverlayManager::setInteractHint( const Ogre::String& hint )
     {
         if (mLastHint == hint)
@@ -378,5 +380,6 @@ namespace MaxDoF::Game::UI
         }
         mBuoyHudIndicator.UpdateLayout(screenHeightPx);
         mEventChatLog.UpdateLayout(screenHeightPx);
+        mShipStatusHud.UpdateLayout(screenHeightPx);
     }
 }

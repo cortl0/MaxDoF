@@ -75,6 +75,42 @@ namespace MaxDoF::Common::World::Ships
 #endif
     }
 
+    void Ship::applyDamage(float amount)
+    {
+        if(!isAlive())
+            return;
+        mHp = std::max(0.0f, mHp - amount);
+#ifdef MAXDOF_CLIENT_BUILD
+        auto& textOverlay = mWorldManager.getGraphics().getTextOverlayManager();
+        if (mHp <= 0.0f)
+        {
+            mWorldManager.CreateSound(JPH::RVec3::sZero(), Game::World::Engine::Audio::Sounds::cShipEngine);
+            mWorldManager.getBuoyRegistry().DisarmToHold();
+            mBuoyMode = false;
+            mTargetedInteractable.reset();
+            textOverlay.setInteractHint("");
+            textOverlay.setTargetBrackets(false, 0.0f, 0.0f, 0.0f);
+            const JPH::RVec3 shipPos = mWorldManager.getBodyInterface()->GetPosition(mEntity.physId);
+            mWorldManager.CreateSound(shipPos, Game::World::Engine::Audio::Sounds::cExplosion);
+            textOverlay.getEventChatLog().PushMessage(
+            "[Alert]: HULL BREACH! Ship destroyed. Press ESC to return to menu.",
+            Ogre::ColourValue(1.0f, 0.25f, 0.25f, 1.0f),
+            60.0f
+            );
+        }
+        else
+        {
+            char dmgBuf[96];
+            std::snprintf(dmgBuf, sizeof(dmgBuf), "[Warning]: Hull damaged (-%.0f HP).", amount);
+            textOverlay.getEventChatLog().PushMessage(
+            dmgBuf,
+            Ogre::ColourValue(1.0f, 0.55f, 0.15f, 1.0f),
+            5.0f
+            );
+        }
+#endif
+    }
+
 #ifdef MAXDOF_CLIENT_BUILD
     void Ship::connectCameraToShip(Ogre::Camera* camera)
     {
@@ -99,6 +135,18 @@ namespace MaxDoF::Common::World::Ships
         const Game::World::Ships::ControllerData& mControllerData
     )
     {
+        auto& textOverlay = mWorldManager.getGraphics().getTextOverlayManager();
+        textOverlay.updateShipStatus(Game::UI::ShipStatusSnapshot{
+            .hp = mHp,
+            .maxHp = cMaxShipHp,
+            .bullets = mNumBullets,
+            .beaconsInHold = mWorldManager.getBuoyRegistry().CountInHold(),
+            .hasArtifact = mHasArtifact
+        });
+
+        if (!isAlive())
+            return;
+
         mDashboard.update(telemetry);
 
         JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
@@ -121,6 +169,8 @@ namespace MaxDoF::Common::World::Ships
 
     void Ship::CreateBullet(float timeSinceLast, bool needCreate)
     {
+        if (!isAlive())
+            return;
         if (mFireCooldown > 0.0f)
             mFireCooldown -= timeSinceLast;
 
@@ -317,14 +367,13 @@ namespace MaxDoF::Common::World::Ships
                         mCarriedArtifactMass = artifact->mass;
                         mCarriedArtifactValue = artifact->value;
                         picked = true;
+                        mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage
+                        (
+                            "[Cargo]: Unknown artifact secured (+150 kg).",
+                            Ogre::ColourValue(0.35f, 0.90f, 1.0f, 1.0f),
+                            10.0f
+                        );
                     }
-
-                    mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage
-                    (
-                        "[Cargo]: Unknown artifact secured (+150 kg).",
-                        Ogre::ColourValue(0.35f, 0.90f, 1.0f, 1.0f),
-                        10.0f
-                    );
                 }
 
                 if (picked)

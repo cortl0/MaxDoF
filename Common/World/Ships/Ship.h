@@ -31,6 +31,8 @@ namespace MaxDoF::Common::World::Ships
         static constexpr float cBuoyMass       = 5.0f;
 
         float mReceiverHintCooldown{ 0.0f };
+        static constexpr float cMaxShipHp = 100.0f;
+        float mHp{cMaxShipHp};
 
         World::Engine::Manager& mWorldManager;
         int mNumBullets{cDefaultBullets};
@@ -52,11 +54,17 @@ namespace MaxDoF::Common::World::Ships
     public:
         Ship(World::Engine::Manager&, int initialBullets = cDefaultBullets, int initialBuoys = cDefaultBuoys);
         ~Ship();
+
+        void applyDamage(float amount);
 #ifdef MAXDOF_CLIENT_BUILD
         void connectCameraToShip(Ogre::Camera*);
         void armBuoyFromMenu(uint32_t buoyNumber);
 #endif
         const Types::Entity& getEntity() const { return mEntity; }
+        float getHp() const noexcept { return mHp; }
+        float getMaxHp() const noexcept { return cMaxShipHp; }
+        bool isAlive() const noexcept { return mHp > 0.0f; }
+
 #ifdef MAXDOF_CLIENT_BUILD
         void update(float timeSinceLastFrame, const Types::Telemetry&, const Game::World::Ships::ControllerData&);
 #endif

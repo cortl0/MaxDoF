@@ -334,6 +334,13 @@ namespace MaxDoF::Game
             mMenuRenderer.renderEmptyFrameIfNeeded();
         }
 
+        if (!mScene->GetShip().isAlive())
+        {
+            data = World::Ships::ControllerData{};
+            if (mBuoySelectorOpen)
+                toggleBuoySelector();
+        }
+
         if( mShipController )
         {
             if (const auto& window = mGraphicsSystem->getRenderWindow())

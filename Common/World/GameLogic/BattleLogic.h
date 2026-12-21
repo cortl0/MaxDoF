@@ -8,6 +8,7 @@
 #include "Common/World/Engine/ContactListener.h"
 #include "Common/World/Engine/Manager.h"
 #include "Common/World/GameLogic/TurretSystem.h"
+#include "Common/World/Ships/Ship.h"
 
 namespace MaxDoF::Common::World::GameLogic
 {
@@ -16,6 +17,8 @@ namespace MaxDoF::Common::World::GameLogic
         World::Engine::Manager& mWorldManager;
         World::Engine::MyContactListener mMyContactListener;
         TurretSystem mTurretSystem;
+        Ships::Ship* mShipPtr{ nullptr };
+
     public:
         BattleLogic(World::Engine::Manager&);
         ~BattleLogic();
@@ -30,6 +33,7 @@ namespace MaxDoF::Common::World::GameLogic
 #endif
         World::Engine::MyContactListener& GetMyContactListener(){ return mMyContactListener; }
         TurretSystem& GetTurretSystem() noexcept { return mTurretSystem; }
+        void SetShip(Ships::Ship* ship) noexcept { mShipPtr = ship; }
         void Update(float timeSinceLast);
     };
 }

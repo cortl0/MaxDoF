@@ -363,6 +363,7 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mShip = std::make_unique<Ships::Ship>(mWorldManager, mConfig.numBullets, mConfig.numBuoys);
+        mBattleLogic.SetShip(mShip.get());
         SpawnTurretsAlongCorridors(mWorldManager, mBattleLogic.GetTurretSystem(), world.topologyGraph);
     }
 }

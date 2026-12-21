@@ -27,6 +27,7 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mShip = std::make_unique<Ships::Ship>(mWorldManager);
+        mBattleLogic.SetShip(mShip.get());
 
         Types::Graph graph;
         Maps::Generators::RaceGenerator::GenerateGraph(graph, JPH::RVec3::sZero());

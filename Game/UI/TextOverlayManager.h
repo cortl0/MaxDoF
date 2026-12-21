@@ -15,12 +15,14 @@
 #include "Common/World/Engine/BuoyRegistry.h"
 #include "Game/UI/BuoyHudIndicator.h"
 #include "Game/UI/EventChatLog.h"
+#include "Game/UI/ShipStatusHud.h"
 
 namespace MaxDoF::Game::UI
 {
     class TextOverlayManager
     {
         EventChatLog mEventChatLog;
+        ShipStatusHud mShipStatusHud;
     protected:
         Ogre::Root *mRoot;
         Ogre::String mHelpDescription;
@@ -58,5 +60,8 @@ namespace MaxDoF::Game::UI
         void updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry );
         void updateChat(float deltaTime) { mEventChatLog.Update(deltaTime); }
         void updateLayout( float screenHeightPx );
+        
+        void updateShipStatus(const ShipStatusSnapshot& status)
+        { mShipStatusHud.UpdateState(status); }
     };
 }

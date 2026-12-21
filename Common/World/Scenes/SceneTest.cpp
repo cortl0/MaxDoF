@@ -181,6 +181,7 @@ namespace MaxDoF::Common::World::Scenes
             return;
 
         mShip = std::make_unique<Ships::Ship>(mWorldManager);
+        mBattleLogic.SetShip(mShip.get());
 
         // createMapBoundaries();
 

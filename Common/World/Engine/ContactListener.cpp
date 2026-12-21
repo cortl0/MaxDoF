@@ -91,8 +91,13 @@ namespace MaxDoF::Common::World::Engine
             inBody1.GetUserData(),
             inBody2.GetUserData(),
             worldPoint,
-            normal
+            normal,
+            .impactSpeed =
+                (inBody1.GetLinearVelocity() -
+                inBody2.GetLinearVelocity()).Length()
         });
+
+        // const float impactSpeed = (inBody1.GetLinearVelocity() - inBody2.GetLinearVelocity()).Length();
     }
 
     void optimize(std::vector<ContactData>& data)

@@ -120,6 +120,23 @@ namespace MaxDoF::Common::World::GameLogic
             }
 #endif
 
+            if (mShipPtr && (type1 == Types::Entity::Type::cShip || type2 == Types::Entity::Type::cShip))
+            {
+                const Types::Entity::Type otherType = (type1 == Types::Entity::Type::cShip) ? type2 : type1;
+                if (otherType != Types::Entity::Type::cBullet &&
+                    otherType != Types::Entity::Type::cNavBuoy &&
+                    otherType != Types::Entity::Type::cArtifact)
+                {
+                    constexpr float cSafeImpactSpeed = 12.0f;
+                    constexpr float cImpactDamageScale = 2.0f;
+                    if (contact.impactSpeed > cSafeImpactSpeed)
+                    {
+                        const float impactDamage = (contact.impactSpeed - cSafeImpactSpeed) * cImpactDamageScale;
+                        mShipPtr->applyDamage(impactDamage);
+                    }
+                }
+            }
+
             auto tryAttachBuoy = [&](JPH::uint32 buoyIdx, Types::Entity::Type buoyType, Types::Entity::Type otherType)
             {
                 if (buoyType != Types::Entity::Type::cNavBuoy || otherType != Types::Entity::Type::cAsteroid)
@@ -174,8 +191,16 @@ namespace MaxDoF::Common::World::GameLogic
                     mTurretSystem.RemoveTurret(index2);
                 mWorldManager.destroyEntity(index2);
             }
+                if (mShipPtr &&
+                    ((type1 == Types::Entity::Type::cBullet && type2 == Types::Entity::Type::cShip) ||
+                    (type2 == Types::Entity::Type::cBullet && type1 == Types::Entity::Type::cShip)))
+                {
+                    mShipPtr->applyDamage(20.0f);
+                }
+
         }
 
-        mTurretSystem.Update(timeSinceLast);
+        if (!mShipPtr || mShipPtr->isAlive())
+            mTurretSystem.Update(timeSinceLast);
     }
 }

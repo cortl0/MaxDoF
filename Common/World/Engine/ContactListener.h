@@ -21,6 +21,7 @@ namespace MaxDoF::Common::World::Engine
         uint64_t userData2;
         JPH::RVec3 contactPoint{JPH::RVec3::sZero()};
         JPH::Vec3 contactNormal{JPH::Vec3::sAxisY()};
+        float impactSpeed{};
 
         bool operator<(const ContactData& other) const {
             return std::tie(body1, body2) < std::tie(other.body1, other.body2);
