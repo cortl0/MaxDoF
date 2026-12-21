@@ -29,7 +29,8 @@ namespace MaxDoF::Common::Utils
             const Types::Graph::TriangleVertices& endTri,
             double turnAndTwistDeg = cDefaultTurnAndTwistDeg,
             double minRingLengthFactor = cDefaultMinRingLengthFactor,
-            double minSegmentLengthFactor = cDefaultMinSegmentLengthFactor
+            double minSegmentLengthFactor = cDefaultMinSegmentLengthFactor,
+            bool enforceCurvature = false
         );
     };
 }

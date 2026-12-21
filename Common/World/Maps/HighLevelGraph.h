@@ -27,6 +27,7 @@ namespace MaxDoF::Common::World::Maps
             double minRingLengthFactor       = Utils::PipeSplinePlanner::cDefaultMinRingLengthFactor;
             double minSegmentLengthFactor    = Utils::PipeSplinePlanner::cDefaultMinSegmentLengthFactor;
             bool flipNormals                 = false;
+            bool enforceCurvature            = false;
         };
 
         struct GraphSlice

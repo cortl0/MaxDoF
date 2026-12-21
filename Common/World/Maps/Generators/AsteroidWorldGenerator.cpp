@@ -263,6 +263,7 @@ namespace MaxDoF::Common::World::Maps::Generators
         hlConfig.defaultTurnAndTwistDeg = static_cast<double>(config.maxAngleDeg);
         hlConfig.minSegmentLengthFactor = config.minSegmentLengthFactor;
         hlConfig.flipNormals            = config.flipNormals;
+        hlConfig.enforceCurvature       = true;
 
         GeneratedWorld world(hlConfig);
         world.topologyGraph.config = config;

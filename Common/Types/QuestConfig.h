@@ -10,7 +10,7 @@ namespace MaxDoF::Common::Types
     struct QuestConfig
     {
         int maxRooms   = 15;
-        int numBullets = 250;
-        int numBuoys   = 10;
+        int numBullets = 150;
+        int numBuoys   = 15;
     };
 }

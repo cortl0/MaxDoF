@@ -220,7 +220,8 @@ namespace MaxDoF::Common::World::Maps
             endTri,
             mConfig.defaultTurnAndTwistDeg,
             mConfig.minRingLengthFactor,
-            mConfig.minSegmentLengthFactor
+            mConfig.minSegmentLengthFactor,
+            mConfig.enforceCurvature
         );
     }
 
