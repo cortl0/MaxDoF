@@ -115,7 +115,7 @@ namespace MaxDoF::Game::UI
         const float pad = 2.0f * scale;
         const float shadowOffset = std::max(1.0f, 2.0f * scale);
 
-        const float detailsBlockHeight = (fontHeight + 4.0f * scale) * 3.0f;
+        const float detailsBlockHeight = (fontHeight + 4.0f * scale) * 4.0f;
         const float barTop = -(bottomMargin + detailsBlockHeight + barHeight + 8.0f * scale);
         const float hpTextTop = barTop - fontHeight - 4.0f * scale;
         const float detailsTop = -(bottomMargin + detailsBlockHeight);
@@ -190,11 +190,15 @@ namespace MaxDoF::Game::UI
             }
         }
 
+        const int currMassInt = static_cast<int>(std::round(status.massKg));
+        const int prevMassInt = static_cast<int>(std::round(mLastSnapshot.massKg));
+
         const std::string langCode = loc ? loc->getCurrentLanguageCode() : "en";
         const bool textChanged =
             !mHasLastSnapshot ||
             mLastLangCode != langCode ||
             static_cast<int>(std::ceil(status.hp)) != static_cast<int>(std::ceil(mLastSnapshot.hp)) ||
+            currMassInt != prevMassInt ||
             status.bullets != mLastSnapshot.bullets ||
             status.beaconsInHold != mLastSnapshot.beaconsInHold ||
             status.hasArtifact != mLastSnapshot.hasArtifact;
@@ -217,14 +221,16 @@ namespace MaxDoF::Game::UI
 
         const std::string& ammoFmt    = loc ? loc->get("hud.ammo") : std::string("Ammo: %d");
         const std::string& beaconsFmt = loc ? loc->get("hud.beacons") : std::string("Beacons: %zu");
+        const std::string& massFmt    = loc ? loc->get("hud.mass") : std::string("Mass: %d kg");
         const std::string& cargoStr   = loc
             ? loc->get(status.hasArtifact ? "hud.cargo_artifact" : "hud.cargo_empty")
             : std::string(status.hasArtifact ? "Cargo: Artifact (+150 kg)" : "Cargo: Empty");
 
-        char line1[64], line2[64], detailsBuf[256];
+        char line1[64], line2[64], line3[64], detailsBuf[320];
         std::snprintf(line1, sizeof(line1), ammoFmt.c_str(), status.bullets);
         std::snprintf(line2, sizeof(line2), beaconsFmt.c_str(), status.beaconsInHold);
-        std::snprintf(detailsBuf, sizeof(detailsBuf), "%s\n%s\n%s", line1, line2, cargoStr.c_str());
+        std::snprintf(line3, sizeof(line3), massFmt.c_str(), currMassInt);
+        std::snprintf(detailsBuf, sizeof(detailsBuf), "%s\n%s\n%s\n%s", line1, line2, line3, cargoStr.c_str());
 
         if (mDetailsText)   mDetailsText->setCaption(Ogre::v1::DisplayString(detailsBuf));
         if (mDetailsShadow) mDetailsShadow->setCaption(Ogre::v1::DisplayString(detailsBuf));

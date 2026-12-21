@@ -133,7 +133,6 @@ namespace MaxDoF::Game
     void MdfGame::startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig )
     {
         mCurrentSceneSelection = selection;
-        mCurrentSceneSelection = selection;
         unloadScene();
 
         mBuoySelectorOpen = false;

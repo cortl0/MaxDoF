@@ -36,6 +36,7 @@ namespace MaxDoF::Common::World::Ships
         float mReceiverHintCooldown{ 0.0f };
         static constexpr float cMaxShipHp = 100.0f;
         float mHp{cMaxShipHp};
+        float mTotalMass{cBaseShipMass};
 
         World::Engine::Manager& mWorldManager;
         int mNumBullets{cDefaultBullets};
@@ -66,6 +67,7 @@ namespace MaxDoF::Common::World::Ships
         const Types::Entity& getEntity() const { return mEntity; }
         float getHp() const noexcept { return mHp; }
         float getMaxHp() const noexcept { return cMaxShipHp; }
+        float getTotalMass() const noexcept { return mTotalMass; }
         void healPercent(float percent);
         bool isAlive() const noexcept { return mHp > 0.0f; }
 
@@ -79,6 +81,7 @@ namespace MaxDoF::Common::World::Ships
 #ifdef MAXDOF_CLIENT_BUILD
         void HandleEquipmentInput(const Game::World::Ships::ControllerData&);
 #endif
+        void updateShipMass(float deltaMass);
         void UpdateTargetHighlight();
     };
 }

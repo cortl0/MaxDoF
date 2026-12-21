@@ -19,6 +19,7 @@ namespace MaxDoF::Game::UI
     {
         float hp = 100.0f;
         float maxHp = 100.0f;
+        float massKg = 1000.0f;
         int bullets = 0;
         std::size_t beaconsInHold = 0;
         bool hasArtifact = false;

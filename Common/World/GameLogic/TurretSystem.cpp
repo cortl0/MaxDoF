@@ -133,7 +133,10 @@ namespace MaxDoF::Common::World::GameLogic
         if (t <= 0.0 || t > maxLeadTime)
             return shipPos;
 
-        return shipPos + JPH::RVec3(vx * t, vy * t, vz * t);
+        constexpr double cLeadFactor = 0.5; // 0.0 = без упреждения, 1.0 = полное упреждение
+        const double effectiveLeadTime = t * cLeadFactor;
+
+        return shipPos + JPH::RVec3(vx * effectiveLeadTime, vy * effectiveLeadTime, vz * effectiveLeadTime);
     }
 
     bool TurretSystem::HasLineOfSightToShip(const JPH::RVec3& turretPos, const JPH::RVec3& shipPos) const

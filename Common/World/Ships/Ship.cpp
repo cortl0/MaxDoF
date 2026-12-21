@@ -175,6 +175,7 @@ namespace MaxDoF::Common::World::Ships
         textOverlay.updateShipStatus(Game::UI::ShipStatusSnapshot{
             .hp = mHp,
             .maxHp = cMaxShipHp,
+            .massKg = mTotalMass,
             .bullets = mNumBullets,
             .beaconsInHold = mWorldManager.getBuoyRegistry().CountInHold(),
             .hasArtifact = mHasArtifact
@@ -291,20 +292,7 @@ namespace MaxDoF::Common::World::Ships
             bodyInterface->AddImpulse(bullet.physId, projectileImpulse);
         }
 
-        {
-            JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
-            if (lock.Succeeded())
-            {
-                JPH::Body& body = lock.GetBody();
-                if (body.IsDynamic())
-                {
-                    JPH::MotionProperties* motionProperties = body.GetMotionProperties();
-                    float mass = 1.0f / motionProperties->GetInverseMass();
-                    mass = std::max(cBaseShipMass, mass - projectileMass);
-                    motionProperties->ScaleToMass(mass);
-                }
-            }
-        }
+        updateShipMass(-projectileMass);
 
         bodyInterface->AddImpulse(mEntity.physId, -projectileImpulse);
 #ifdef MAXDOF_CLIENT_BUILD
@@ -317,6 +305,7 @@ namespace MaxDoF::Common::World::Ships
         const float initialCargoMass =
             static_cast<float>(mNumBullets) * cBulletMass +
             static_cast<float>(mInitialBuoys) * cBuoyMass;
+        mTotalMass = cBaseShipMass + initialCargoMass;
 
         return mWorldManager.createSphere(
             Types::Entity::Type::cShip,
@@ -423,19 +412,7 @@ namespace MaxDoF::Common::World::Ships
                     mTargetedInteractable.reset();
 
                     if (pickedMass > 0.0f)
-                    {
-                        JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
-                        if (lock.Succeeded())
-                        {
-                            JPH::Body& body = lock.GetBody();
-                            if (body.IsDynamic())
-                            {
-                                JPH::MotionProperties* motionProperties = body.GetMotionProperties();
-                                const float mass = (1.0f / motionProperties->GetInverseMass()) + pickedMass;
-                                motionProperties->ScaleToMass(mass);
-                            }
-                        }
-                    }
+                        if (pickedMass > 0.0f) updateShipMass(pickedMass);
                 }
             }
         }
@@ -466,24 +443,24 @@ namespace MaxDoF::Common::World::Ships
         const JPH::Vec3 throwImpulse = shipVelocity + (globalForwardDirection * mCarriedArtifactMass * cArtifactThrowSpeed);
         bodyInterface->AddImpulse(artifactEntity.physId, throwImpulse);
         bodyInterface->AddImpulse(mEntity.physId, -throwImpulse);
+        updateShipMass(-mCarriedArtifactMass);
+        mHasArtifact = false;
+        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
+    }
+#endif
+
+    void Ship::updateShipMass(float deltaMass)
+    {
+        mTotalMass = std::max(cBaseShipMass, mTotalMass + deltaMass);
 
         JPH::BodyLockWrite lock(mWorldManager.getPhysicsSystem()->GetBodyLockInterfaceNoLock(), mEntity.physId);
         if (lock.Succeeded())
         {
             JPH::Body& body = lock.GetBody();
             if (body.IsDynamic())
-            {
-                JPH::MotionProperties* motionProperties = body.GetMotionProperties();
-                float mass = 1.0f / motionProperties->GetInverseMass();
-                mass = std::max(cBaseShipMass, mass - mCarriedArtifactMass);
-                motionProperties->ScaleToMass(mass);
-            }
+                body.GetMotionProperties()->ScaleToMass(mTotalMass);
         }
-
-        mHasArtifact = false;
-        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
     }
-#endif
 
     void Ship::UpdateTargetHighlight()
     {

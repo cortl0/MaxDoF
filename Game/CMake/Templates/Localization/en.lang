@@ -56,3 +56,4 @@ common.yes = Yes
 common.no = No
 hint.pickup_medkit = [F] Pick up medkit
 chat.medkit_used = [Medical]: Hull repaired (+%d HP).
+hud.mass = Mass: %d kg
