@@ -145,7 +145,17 @@ namespace MaxDoF::Common::World::GameLogic
             auto checkArtifactDelivery = [&](JPH::uint32 artifactIdx, Types::Entity::Type tA, Types::Entity::Type tB)
             {
                 if (tA == Types::Entity::Type::cArtifact && tB == Types::Entity::Type::cReceiver)
+                {
                     mWorldManager.destroyEntity(artifactIdx);
+            #ifdef MAXDOF_CLIENT_BUILD
+                    mWorldManager.CreateSound(shipPos, Game::World::Engine::Audio::Sounds::cVictory);
+                    mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage(
+                        "[Mission]: Artifact delivered! Quest complete. Free flight active (press ESC for menu).",
+                        Ogre::ColourValue(0.35f, 1.0f, 0.45f, 1.0f),
+                        30.0f
+                    );
+            #endif
+                }
             };
 
             checkArtifactDelivery(index1, type1, type2);

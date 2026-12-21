@@ -13,9 +13,10 @@ namespace MaxDoF::Game::World::Engine::Audio
         cBarrel,
         cBuoyPing,
         cBuoyRadio,
-        cShipEngine,
         cExplosion,
         cLaunch,
-        cMusic
+        cMusic,
+        cShipEngine,
+        cVictory
     };
 }

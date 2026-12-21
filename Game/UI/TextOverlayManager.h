@@ -14,11 +14,13 @@
 #include "Common/Types/Telemetry.h"
 #include "Common/World/Engine/BuoyRegistry.h"
 #include "Game/UI/BuoyHudIndicator.h"
+#include "Game/UI/EventChatLog.h"
 
 namespace MaxDoF::Game::UI
 {
     class TextOverlayManager
     {
+        EventChatLog mEventChatLog;
     protected:
         Ogre::Root *mRoot;
         Ogre::String mHelpDescription;
@@ -50,9 +52,11 @@ namespace MaxDoF::Game::UI
         virtual ~TextOverlayManager();
         void _notifyRoot( Ogre::Root *root );
         void createCrosshair();
+        EventChatLog& getEventChatLog() noexcept { return mEventChatLog; }
         void setInteractHint( const Ogre::String& hint );
         void setTargetBrackets( bool visible, float centerX, float centerY, float halfSizePx );
         void updateBuoyHud( const Common::World::Engine::BuoyRegistry& registry );
+        void updateChat(float deltaTime) { mEventChatLog.Update(deltaTime); }
         void updateLayout( float screenHeightPx );
     };
 }

@@ -30,6 +30,8 @@ namespace MaxDoF::Common::World::Ships
         static constexpr float cBulletMass     = 1.0f;
         static constexpr float cBuoyMass       = 5.0f;
 
+        float mReceiverHintCooldown{ 0.0f };
+
         World::Engine::Manager& mWorldManager;
         int mNumBullets{cDefaultBullets};
         int mInitialBuoys{cDefaultBuoys};

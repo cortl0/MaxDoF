@@ -253,6 +253,7 @@ namespace MaxDoF::Game::UI
 
         updateLayout(initialHeight);
         crosshairOverlay->show();
+        mEventChatLog.Create(crosshairOverlay);
     }
     void TextOverlayManager::setInteractHint( const Ogre::String& hint )
     {
@@ -376,5 +377,6 @@ namespace MaxDoF::Game::UI
             mInteractHintShadow->setPosition(shadowOffset, offsetY + shadowOffset);
         }
         mBuoyHudIndicator.UpdateLayout(screenHeightPx);
+        mEventChatLog.UpdateLayout(screenHeightPx);
     }
 }

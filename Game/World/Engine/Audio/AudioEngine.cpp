@@ -20,6 +20,7 @@
 #include "Launch.h"
 #include "Music.h"
 #include "ShipEngine.h"
+#include "Victory.h"
 
 namespace MaxDoF::Game::World::Engine::Audio
 {
@@ -87,7 +88,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(72);
+        mVoices.reserve(74);
         CreateVoice(Sounds::cShipEngine);
         for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
@@ -95,6 +96,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         for (int i = 0; i < 16; ++i) CreateVoice(Sounds::cMusic);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyPing);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyRadio);
+        for (int i = 0; i < 2; ++i) CreateVoice(Sounds::cVictory);
     }
 
     AudioEngine::~AudioEngine()
@@ -115,6 +117,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             case Sounds::cShipEngine:   dspInstance = std::make_unique<ShipEngine>(); break;
             case Sounds::cBuoyPing:
             case Sounds::cBuoyRadio:    dspInstance = std::make_unique<BuoyPing>(); break;
+            case Sounds::cVictory:      dspInstance = std::make_unique<Victory>(); break;
             default: return;
         }
 
@@ -550,6 +553,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (sound == Sounds::cBuoyRadio)
         {
             PlayHeadphoneCue(sound, worldPos, AcousticConfig::cBuoyRadioGain);
+            return;
+        }
+
+        if (sound == Sounds::cVictory)
+        {
+            PlayHeadphoneCue(sound, worldPos, AcousticConfig::cVictoryGain);
             return;
         }
 

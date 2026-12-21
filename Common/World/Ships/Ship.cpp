@@ -99,7 +99,6 @@ namespace MaxDoF::Common::World::Ships
         const Game::World::Ships::ControllerData& mControllerData
     )
     {
-        (void) timeSinceLastFrame;
         mDashboard.update(telemetry);
 
         JPH::Vec3 localForward{mControllerData.moveDir.x, mControllerData.moveDir.y, mControllerData.moveDir.z};
@@ -115,6 +114,8 @@ namespace MaxDoF::Common::World::Ships
 
         HandleEquipmentInput(mControllerData);
         UpdateTargetHighlight();
+        if (mReceiverHintCooldown > 0.0f)
+            mReceiverHintCooldown -= timeSinceLastFrame;
     }
 #endif
 
@@ -289,6 +290,22 @@ namespace MaxDoF::Common::World::Ships
                 {
                     pickedMass = buoy->mass;
                     picked = true;
+
+
+                    const auto* rec = mWorldManager.getBuoyRegistry().FindByNumber(buoy->buoyNumber);
+                    char msgBuf[128];
+                    std::snprintf(
+                        msgBuf, sizeof(msgBuf),
+                        "[Cargo]: Beacon #%u (%s) retrieved (+%.0f kg).",
+                        buoy->buoyNumber,
+                        rec ? rec->name.c_str() : "Buoy",
+                        buoy->mass
+                    );
+                    mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage(
+                        msgBuf,
+                        Ogre::ColourValue(0.65f, 0.85f, 1.0f, 1.0f),
+                        10.0f
+                    );
                 }
                 else if (const auto* artifact = std::get_if<Types::ArtifactData>(&item->payload))
                 {
@@ -301,6 +318,13 @@ namespace MaxDoF::Common::World::Ships
                         mCarriedArtifactValue = artifact->value;
                         picked = true;
                     }
+
+                    mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().PushMessage
+                    (
+                        "[Cargo]: Unknown artifact secured (+150 kg).",
+                        Ogre::ColourValue(0.35f, 0.90f, 1.0f, 1.0f),
+                        10.0f
+                    );
                 }
 
                 if (picked)
@@ -414,7 +438,22 @@ namespace MaxDoF::Common::World::Ships
                 else if (const auto* receiver = std::get_if<Types::ReceiverData>(&item->payload))
                 {
                     if (mHasArtifact)
+                    {
                         hint = "[F] Deliver artifact";
+                    }
+                    else
+                    {
+                        hint = "Artifact required";
+                        if (mReceiverHintCooldown <= 0.0f)
+                        {
+                            mReceiverHintCooldown = 5.0f;
+                            textOverlay.getEventChatLog().PushMessage(
+                                "[Receiver]: Artifact required for delivery.",
+                                Ogre::ColourValue(1.0f, 0.78f, 0.25f, 1.0f),
+                                10.0f
+                            );
+                        }
+                    }
                     targetRadius = receiver->halfExtent * 1.414f;
                     hasTargetVisual = true;
                 }

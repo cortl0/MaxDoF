@@ -85,6 +85,7 @@ add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Engine.dsp" "ShipEngine")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Explosion.dsp" "Explosion")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Launch.dsp" "Launch")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Music.dsp" "Music")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Victory.dsp" "Victory")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/CMake/UiSystem.cmake")
 setup_ui_system(${PROJECT_NAME} ${MAXDOF_PATH_DEPENDENCIES})

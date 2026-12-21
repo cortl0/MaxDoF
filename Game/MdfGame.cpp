@@ -204,6 +204,7 @@ namespace MaxDoF::Game
         mWorldManager.getGraphics().getTextOverlayManager().setInteractHint( "" );
         mWorldManager.getGraphics().getTextOverlayManager().setTargetBrackets( false, 0.0f, 0.0f, 0.0f );
         mBuoySelectorOpen = false;
+        mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().Clear();
     }
 
     Ogre::String GetKeysString(const World::Ships::ControllerData& d)
@@ -360,6 +361,7 @@ namespace MaxDoF::Game
             mTextOverlayManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
         }
         mScene->GetShip().update( timeSinceLast, telemetry, data );
+        mWorldManager.getGraphics().getTextOverlayManager().updateChat(timeSinceLast);
 #endif
     }
 
