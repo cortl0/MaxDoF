@@ -251,7 +251,12 @@ namespace MaxDoF::Common::World::Engine
     {
         return createEntity(
 #ifdef MAXDOF_CLIENT_BUILD
-            mGraphics.createCube(Game::Core::Utils::PhysPoseToGraphPose(pose), Game::Core::Utils::JphVec3ToOgreVector3(halfSize)),
+            mGraphics.createCube(
+                Game::Core::Utils::PhysPoseToGraphPose(pose),
+                Game::Core::Utils::JphVec3ToOgreVector3(halfSize),
+                nullptr,
+                userData
+            ),
 #endif
             mPhysics.createBox(userData, pose, halfSize, mass, dynamic, onCCD));
     }
@@ -309,12 +314,20 @@ namespace MaxDoF::Common::World::Engine
         bool onCCD, bool dynamic
     )
     {
-        return createEntity(
-    #ifdef MAXDOF_CLIENT_BUILD
-            mGraphics.createSphere(Game::Core::Utils::PhysPoseToGraphPose(pose), radius),
-    #endif
-            mPhysics.createSphere(userData, pose, radius, mass, onCCD, dynamic));
+        return createEntity
+        (
+#ifdef MAXDOF_CLIENT_BUILD
+            mGraphics.createSphere(
+                Game::Core::Utils::PhysPoseToGraphPose(pose),
+                radius,
+                nullptr,
+                userData
+            ),
+#endif
+            mPhysics.createSphere(userData, pose, radius, mass, onCCD, dynamic)
+        );
     }
+
 
 #ifdef MAXDOF_CLIENT_BUILD
     void Manager::CreateSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds soundId)

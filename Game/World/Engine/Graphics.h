@@ -5,11 +5,13 @@
 
 #pragma once
 
+#include "Common/Types/Entity.h"
 #include "Common/Types/Interactable.h"
 #include "Common/Types/MeshData.h"
 #include "Common/Types/Poses.h"
 #include "Game/Core/Graphics/MaxDoFGraphicsSystem.h"
 #include "Game/UI/TextOverlayManager.h"
+#include "Game/World/Engine/MaterialLibrary.h"
 
 namespace MaxDoF::Game::World::Engine
 {
@@ -17,6 +19,7 @@ namespace MaxDoF::Game::World::Engine
     {
     protected:
         UI::TextOverlayManager mTextOverlayManager;
+        MaterialLibrary mMaterialLibrary;
         Core::Graphics::MaxDoFGraphicsSystem* mGraphicsSystem{ nullptr };
         Ogre::SceneNode* globalStaticNode{ nullptr };
 
@@ -27,7 +30,7 @@ namespace MaxDoF::Game::World::Engine
         const Ogre::String cOrtCylinderMeshName{"MyV2Cylinder"};
         const Ogre::String cOrtSphereMeshName{"MyV2Sphere"};
 
-        Graphics( const Ogre::String &helpDescription );
+        explicit Graphics(const Ogre::String& helpDescription);
         ~Graphics();
 
         Core::Graphics::MaxDoFGraphicsSystem* getGraphicsSystem() noexcept { return mGraphicsSystem; }
@@ -35,7 +38,9 @@ namespace MaxDoF::Game::World::Engine
         void destroyAllObjects(Ogre::SceneNode*);
         void destroyNodeRecursively(Ogre::SceneNode*);
         void initialize();
-        void changeTexture(Ogre::Item *, const Ogre::String &newTextureFileName);
+        void regenerateSceneTextures() { mMaterialLibrary.regenerateSceneTextures(); }
+
+        void changeTexture(Ogre::Item*, const Ogre::String& newTextureFileName);
         void changeUniqueTexture(Ogre::Item*, const Ogre::String& newTextureFileName, const Ogre::String& uniqueMaterialName);
 
         Ogre::SceneNode* createArtifactSphere
@@ -63,7 +68,8 @@ namespace MaxDoF::Game::World::Engine
         (
             const Common::Types::GraphPose&,
             const Ogre::Vector3& halfSize,
-            Ogre::SceneNode* parent = nullptr
+            Ogre::SceneNode* parent = nullptr,
+            Common::Types::Entity::Type entityType = Common::Types::Entity::Type::cOtherObject
         );
 
         Ogre::SceneNode* createCylinder
@@ -79,16 +85,25 @@ namespace MaxDoF::Game::World::Engine
             Ogre::SceneNode* parent = nullptr
         );
 
-        Ogre::SceneNode* createMesh(const Common::Types::MeshData &meshData);
+        Ogre::SceneNode* createMesh(const Common::Types::MeshData& meshData);
         Ogre::SceneNode* createPointLight(Ogre::Vector3 position);
-        Ogre::SceneNode* createShape( const Ogre::String& meshName, const Common::Types::GraphPose&, Ogre::SceneNode* parent = nullptr);
-        Ogre::SceneNode* createSphere(const Common::Types::GraphPose&, float radius, Ogre::SceneNode* parent = nullptr);
-        void GenerateBatch();
+
+        Ogre::SceneNode* createShape(
+            const Ogre::String& meshName,
+            const Common::Types::GraphPose&,
+            Ogre::SceneNode* parent = nullptr,
+            MaterialLibrary::TextureSlot slot = MaterialLibrary::TextureSlot::LevelMesh
+        );
+
+        Ogre::SceneNode* createSphere(
+            const Common::Types::GraphPose&,
+            float radius,
+            Ogre::SceneNode* parent = nullptr,
+            Common::Types::Entity::Type entityType = Common::Types::Entity::Type::cOtherObject
+        );
+
         UI::TextOverlayManager& getTextOverlayManager() noexcept { return mTextOverlayManager; }
         void setPositionOfGlobalStaticNode(const Ogre::Vector3&);
         void printAllMaterials();
-
-    private:
-        Ogre::String getBuoyMaterialName(Common::Types::BuoyColor color) const;
     };
 }

@@ -134,7 +134,7 @@ namespace MaxDoF::Game
     {
         mCurrentSceneSelection = selection;
         unloadScene();
-
+        mWorldManager.getGraphics().regenerateSceneTextures();
         mBuoySelectorOpen = false;
         mBuoySelectorWindow.ResetSelection();
 

@@ -52,7 +52,7 @@ namespace MaxDoF::Common::World::Ships
         mLightNode->setPosition(Ogre::Vector3(0.0f, 0.0f, -0.2f));
         mLight = mSceneMgr->createLight();
         mLight->setType(Ogre::Light::LT_SPOTLIGHT);
-        mLight->setPowerScale(25.0f);
+        mLight->setPowerScale(40.0f);
         constexpr float lightRadius = 500.0f;
         mLight->setAttenuation(lightRadius, 1.0f, 0.0f, 0.01f);
         mLight->setSpotlightRange(Ogre::Degree(0), Ogre::Degree(70));
