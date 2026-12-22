@@ -68,7 +68,7 @@ namespace MaxDoF::Game
         std::unique_ptr<UI::Menu::MenuManager> mMenuManager;
 
     public:
-        explicit MdfGame( const Ogre::String &helpDescription );
+        explicit MdfGame();
         ~MdfGame();
 
         void _notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem );

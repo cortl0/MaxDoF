@@ -56,9 +56,6 @@ namespace MaxDoF::Common::World::Engine
 #endif
 
     Manager::Manager()
-#ifdef MAXDOF_CLIENT_BUILD
-        : mGraphics("")
-#endif
     {
     }
 

@@ -24,18 +24,23 @@
 #include "version.h"
 namespace MaxDoF::Game::UI
 {
-    TextOverlayManager::TextOverlayManager( const Ogre::String &helpDescription ) :
-        mRoot( nullptr ),
-        mHelpDescription( helpDescription ),
-        mDebugText( nullptr ),
-        mDebugTextShadow( nullptr ),
-        mDisplayHelpMode( 1 ),
-        mNumDisplayHelpModes( 2 )
+    namespace
     {
-    }
-
-    TextOverlayManager::~TextOverlayManager()
-    {
+        void EnsureHudCyrillicFont()
+        {
+            auto& fontMgr = Ogre::FontManager::getSingleton();
+            if (!fontMgr.getByName("HudCyrillicFont"))
+            {
+                Ogre::FontPtr font = fontMgr.create("HudCyrillicFont", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+                font->setType(Ogre::FT_TRUETYPE);
+                font->setSource("Fonts/DejaVuSans.ttf");
+                font->setTrueTypeSize(32);
+                font->setTrueTypeResolution(96);
+                font->addCodePointRange(Ogre::Font::CodePointRange(32, 126));
+                font->addCodePointRange(Ogre::Font::CodePointRange(0x0400, 0x04FF));
+                font->load();
+            }
+        }
     }
 
     void TextOverlayManager::_notifyRoot( Ogre::Root *root )
@@ -45,6 +50,8 @@ namespace MaxDoF::Game::UI
 
     void TextOverlayManager::createDebugTextOverlay()
     {
+        EnsureHudCyrillicFont();
+
         Ogre::v1::OverlayManager &overlayManager = Ogre::v1::OverlayManager::getSingleton();
         Ogre::v1::Overlay *overlay = overlayManager.create( "DebugText" );
 
@@ -52,12 +59,12 @@ namespace MaxDoF::Game::UI
             overlayManager.createOverlayElement( "Panel", "DebugPanel" ) );
         mDebugText = static_cast<Ogre::v1::TextAreaOverlayElement *>(
             overlayManager.createOverlayElement( "TextArea", "DebugText" ) );
-        mDebugText->setFontName( "DebugFont" );
+        mDebugText->setFontName( "HudCyrillicFont" );
         mDebugText->setCharHeight( 0.025f );
 
         mDebugTextShadow = static_cast<Ogre::v1::TextAreaOverlayElement *>(
             overlayManager.createOverlayElement( "TextArea", "0DebugTextShadow" ) );
-        mDebugTextShadow->setFontName( "DebugFont" );
+        mDebugTextShadow->setFontName( "HudCyrillicFont" );
         mDebugTextShadow->setCharHeight( 0.025f );
         mDebugTextShadow->setColour( Ogre::ColourValue::Black );
         mDebugTextShadow->setPosition( 0.002f, 0.002f );
@@ -76,21 +83,27 @@ namespace MaxDoF::Game::UI
     )
     {
         Ogre::String finalText;
-        // finalText += "                                                            Doppler effect and 3D sound test\n";
         finalText += "MaxDoF Version: ";
         finalText += MaxDoF_VERSION_STRING;
         finalText += "\n\n";
 
-        if( mDisplayHelpMode == 0 )
+        if( mOverlayMode == DebugOverlayMode::Hidden )
         {
-            finalText += mHelpDescription;
-            finalText += "\n\nPress F1 to toggle help";
-            finalText +=
-                "\n\nProtip: Ctrl+F1 will reload PBS shaders (for real time template editing).\n"
-                "Ctrl+F2 reloads Unlit shaders.\n"
-                "Ctrl+F3 reloads Compute shaders.\n"
-                "Note: If the modified templates produce invalid shader code, "
-                "crashes or exceptions can happen.\n";
+            if( mLocalization )
+            {
+                finalText += mLocalization->get( "help.hotkeys_bar" );
+                finalText += "\n";
+            }
+        }
+        else if( mOverlayMode == DebugOverlayMode::SceneObjectives && mLocalization )
+        {
+            finalText += mLocalization->get( mSceneObjectivesKey );
+            finalText += "\n";
+        }
+        else if( mOverlayMode == DebugOverlayMode::Controls && mLocalization )
+        {
+            finalText += mLocalization->get( "help.controls.body" );
+            finalText += "\n";
         }
         else
         {
@@ -109,31 +122,26 @@ namespace MaxDoF::Game::UI
                 frameStats->getRollingAverageFps()
             );
             finalText += buffer;
+            finalText += "\n\n";
+            finalText += inputData;
+            finalText += "\n\n";
+
+            char telemetryBuffer[512];
+            std::snprintf
+            (
+                telemetryBuffer, sizeof(telemetryBuffer),
+                "Position:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
+                "Direction:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
+                "Velocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
+                telemetry.position.x, telemetry.position.y, telemetry.position.z,
+                telemetry.direction.x, telemetry.direction.y, telemetry.direction.z,
+                telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z
+            );
+            finalText += telemetryBuffer;
         }
 
-        finalText += "\n\n";
-        finalText += inputData;
-        finalText += "\n\n";
-
-#if(true)
-        char telemetryBuffer[512];
-        std::snprintf
-        (
-            telemetryBuffer, sizeof(telemetryBuffer),
-            "Position:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
-            "Direction:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n"
-            "Velocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
-            //"Angular\nVelocity:\nx[%07.3f]\ny[%07.3f]\nz[%07.3f]\n\n",
-            telemetry.position.x, telemetry.position.y, telemetry.position.z,
-            telemetry.direction.x, telemetry.direction.y, telemetry.direction.z,
-            telemetry.localVelocity.x, telemetry.localVelocity.y, telemetry.localVelocity.z//,
-            // telemetry.localAngularVelocity.x, telemetry.localAngularVelocity.y, telemetry.localAngularVelocity.z
-        );
-        finalText += telemetryBuffer;
-#endif
-
-        mDebugText->setCaption( finalText );
-        mDebugTextShadow->setCaption( finalText );
+        mDebugText->setCaption( Ogre::v1::DisplayString( finalText.c_str() ) );
+        mDebugTextShadow->setCaption( Ogre::v1::DisplayString( finalText.c_str() ) );
     }
 
     void TextOverlayManager::createCrosshair()

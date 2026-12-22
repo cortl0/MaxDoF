@@ -26,10 +26,10 @@ namespace MaxDoF::Game::Core
         shutdown();
     }
 
-    void Application::initialize( const Ogre::String &windowTitle, const Ogre::String &helpDescription )
+    void Application::initialize(const Ogre::String& windowTitle)
     {
         mGraphicsSystem = std::make_unique<Graphics::MaxDoFGraphicsSystem>();
-        mGame = std::make_unique<MdfGame>( helpDescription );
+        mGame = std::make_unique<MdfGame>();
 
         mGame->_notifyGraphicsSystem( mGraphicsSystem.get() );
         mGraphicsSystem->initialize( windowTitle );
@@ -63,13 +63,13 @@ namespace MaxDoF::Game::Core
         }
     }
 
-    void Application::run( const Ogre::String &windowTitle, const Ogre::String &helpDescription )
+    void Application::run(const Ogre::String &windowTitle)
     {
 #ifdef MaxDoF_PROFILER_APPLICATION
     auto tApp = profiler.Measure("Application::run");
 #endif
 
-        initialize( windowTitle, helpDescription );
+        initialize(windowTitle);
 
         constexpr double cMinDeltaTime = 1e-6;
         constexpr double cMaxDeltaTime = 0.1;

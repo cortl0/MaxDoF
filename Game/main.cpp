@@ -28,7 +28,7 @@ int main( int argc, char *argv[] )
         }
 
         MaxDoF::Game::Core::Application app;
-        app.run( "MaxDoF", "MaxDoF Client" );
+        app.run("MaxDoF");
     }
     catch( const Ogre::Exception &e )
     {

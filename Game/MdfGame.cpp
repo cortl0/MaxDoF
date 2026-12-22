@@ -21,8 +21,8 @@
 
 namespace MaxDoF::Game
 {
-    MdfGame::MdfGame( const Ogre::String &helpDescription )
-        : mTextOverlayManager( helpDescription )
+    MdfGame::MdfGame()
+        : mTextOverlayManager()
     {
     }
 
@@ -58,7 +58,7 @@ namespace MaxDoF::Game
             }
         );
         mWorldManager.getGraphics().getTextOverlayManager().setLocalization(&mLocalizationManager);
-
+        mTextOverlayManager.setLocalization(&mLocalizationManager);
         mWorldManager.initialize( mMaxBodiesLimit );
         const std::string reflHrtfStr = mSettingsManager.getString( "audio_full_reflection_hrtf", "false" );
         const bool fullReflHrtf = ( reflHrtfStr == "true" || reflHrtfStr == "1" );
@@ -158,6 +158,7 @@ namespace MaxDoF::Game
         }
 
         mScene->CreateScene();
+        mTextOverlayManager.setSceneObjectivesKey( mScene->GetObjectivesLocalizationKey() );
         mScene->GetShip().connectCameraToShip( mGraphicsSystem->getCamera() );
         connectControllerToShip();
 
@@ -167,6 +168,8 @@ namespace MaxDoF::Game
         mState = GameState::InGame;
         mMenuRenderer.setActive( false );
         mGraphicsSystem->getWindowManager().setRelativeMouseMode( true );
+
+        mTextOverlayManager.setOverlayMode( UI::TextOverlayManager::DebugOverlayMode::Hidden );
 
         if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "CrosshairOverlay" ) )
             ov->show();
@@ -423,11 +426,12 @@ namespace MaxDoF::Game
 
 #ifdef MAXDOF_CLIENT_BUILD
         auto telemetry = mShipController->getTelemetry( timeSinceLast );
-        if( mTextOverlayManager.mDisplayHelpMode != 0 )
-        {
-            Ogre::String keyPressed = GetKeysString( data );
-            mTextOverlayManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
-        }
+        using OverlayMode = UI::TextOverlayManager::DebugOverlayMode;
+        Ogre::String keyPressed = ( mTextOverlayManager.getOverlayMode() == OverlayMode::TelemetryOnly )
+            ? GetKeysString( data )
+            : Ogre::String{};
+        mTextOverlayManager.generateDebugText( timeSinceLast, telemetry, keyPressed );
+
         mScene->GetShip().update( timeSinceLast, telemetry, data );
         mWorldManager.getGraphics().getTextOverlayManager().updateChat(timeSinceLast);
 #endif
@@ -513,18 +517,43 @@ namespace MaxDoF::Game
             toggleBuoySelector();
             return false;
         }
-        else if( arg.keysym.scancode == SDL_SCANCODE_F1 &&
-                 ( arg.keysym.mod & ~( KMOD_NUM | KMOD_CAPS ) ) == 0 )
+        else if
+        (
+            (
+                arg.keysym.scancode == SDL_SCANCODE_F1 ||
+                arg.keysym.scancode == SDL_SCANCODE_F2 ||
+                arg.keysym.scancode == SDL_SCANCODE_F3
+            ) &&
+            ( arg.keysym.mod & ~( KMOD_NUM | KMOD_CAPS ))
+            == 0
+        )
         {
 #ifdef MAXDOF_CLIENT_BUILD
-            if( mShipController )
+        if( mShipController )
+        {
+            using OverlayMode = UI::TextOverlayManager::DebugOverlayMode;
+            OverlayMode targetMode = OverlayMode::TelemetryOnly;
+
+            if( arg.keysym.scancode == SDL_SCANCODE_F1 )
+                targetMode = OverlayMode::SceneObjectives;
+            else if( arg.keysym.scancode == SDL_SCANCODE_F2 )
+                targetMode = OverlayMode::Controls;
+            else if( arg.keysym.scancode == SDL_SCANCODE_F3 )
+                targetMode = OverlayMode::TelemetryOnly;
+
+            const OverlayMode currentMode = mTextOverlayManager.getOverlayMode();
+            const OverlayMode nextMode = ( currentMode == targetMode ) ? OverlayMode::Hidden : targetMode;
+            mTextOverlayManager.setOverlayMode( nextMode );
+
+            auto telemetry = mShipController->getTelemetry( 0.0f );
+            mTextOverlayManager.generateDebugText( 0.0f, telemetry, {} );
+
+            if( nextMode != OverlayMode::Hidden )
             {
-                mTextOverlayManager.mDisplayHelpMode =
-                    ( mTextOverlayManager.mDisplayHelpMode + 1 ) % mTextOverlayManager.mNumDisplayHelpModes;
-                const float timeSinceLast = 0.0f;
-                auto telemetry = mShipController->getTelemetry( timeSinceLast );
-                mTextOverlayManager.generateDebugText(timeSinceLast, telemetry, {});
+                auto telemetry = mShipController->getTelemetry( 0.0f );
+                mTextOverlayManager.generateDebugText( 0.0f, telemetry, {} );
             }
+        }
 #endif
         }
         else

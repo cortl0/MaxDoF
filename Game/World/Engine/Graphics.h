@@ -30,7 +30,7 @@ namespace MaxDoF::Game::World::Engine
         const Ogre::String cOrtCylinderMeshName{"MyV2Cylinder"};
         const Ogre::String cOrtSphereMeshName{"MyV2Sphere"};
 
-        explicit Graphics(const Ogre::String& helpDescription);
+        explicit Graphics();
         ~Graphics();
 
         Core::Graphics::MaxDoFGraphicsSystem* getGraphicsSystem() noexcept { return mGraphicsSystem; }

@@ -27,5 +27,6 @@ namespace MaxDoF::Common::World::Scenes
         ~SceneQuest() override;
         void createStaticLights();
         void CreateScene() override;
+        const char* GetObjectivesLocalizationKey() const noexcept override { return "help.scene.quest"; }
     };
 }

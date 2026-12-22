@@ -34,8 +34,8 @@ namespace MaxDoF::Game::World::Engine
         }
     }
 
-    Graphics::Graphics(const Ogre::String& helpDescription)
-        : mTextOverlayManager(helpDescription)
+    Graphics::Graphics()
+        : mTextOverlayManager()
     {
     }
 

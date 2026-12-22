@@ -25,6 +25,7 @@ namespace MaxDoF::Common::World::Scenes
         virtual ~Scene();
 
         virtual void CreateScene() = 0;
+        virtual const char* GetObjectivesLocalizationKey() const noexcept { return "help.scene.test"; }
         Ships::Ship& GetShip() { return *mShip; }
         virtual void Update(float timeSinceLast);
     };

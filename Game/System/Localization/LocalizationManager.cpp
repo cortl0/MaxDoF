@@ -97,7 +97,13 @@ namespace MaxDoF::Game::System::Localization
                 continue;
 
             const std::string key = trim( line.substr( 0, eqPos ) );
-            const std::string val = trim( line.substr( eqPos + 1 ) );
+            std::string val = trim( line.substr( eqPos + 1 ) );
+            std::size_t pos = 0;
+            while ((pos = val.find("\\n", pos)) != std::string::npos)
+            {
+                val.replace(pos, 2, "\n");
+                pos += 1;
+            }
             if( !key.empty() )
                 target[key] = val;
         }

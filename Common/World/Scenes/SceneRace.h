@@ -15,5 +15,6 @@ namespace MaxDoF::Common::World::Scenes
         explicit SceneRace(World::Engine::Manager&);
         ~SceneRace() override;
         void CreateScene() override;
+        const char* GetObjectivesLocalizationKey() const noexcept override { return "help.scene.race"; }
     };
 }

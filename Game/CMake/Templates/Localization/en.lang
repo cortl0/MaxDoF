@@ -57,3 +57,12 @@ common.no = No
 hint.pickup_medkit = [F] Pick up medkit
 chat.medkit_used = [Medical]: Hull repaired (+%d HP).
 hud.mass = Mass: %d kg
+
+help.hotkeys_bar = [F1] Scene Objectives\n[F2] Controls\n[F3] Debug HUD\n[ESC] Exit
+help.controls.title = Ship Controls
+help.controls.body = SHIP CONTROLS:\n\nFLIGHT (6DoF ZERO-G):\n- [W / A / S / D] Forward / Left / Back / Right thrusters\n- [Space / LShift] Up / Down thrusters\n- [Mouse] Pitch / Yaw | [RMB + Mouse] Roll\n\nWEAPONS & BEACONS:\n- [LMB] Fire cannon / Launch armed beacon\n- [5] Arm beacon from hold / Cycle beacon color\n- [Mouse Wheel Up] Switch back to primary cannon\n- [Tab] Tactical Beacon Control Panel\n- [F] Pick up object / Deliver artifact
+help.scene.title = Mission Briefing
+help.scene.quest = QUEST OBJECTIVES:\n1. Locate the black Artifact sphere near the Yellow beacon and pick it up with [F].\n2. Deliver the Artifact to the Receiver cube near the Cyan beacon ([F] to launch it into the cube).\n3. After delivery, you may remain in free flight as long as you wish.\n\nHAZARDS & PICKUPS:\n- Wall turrets emit music and lead their shots (destroyed in 1 hit).\n- White glowing spheres restore 50% hull integrity.
+help.scene.race = RACE OBJECTIVES:\n- Navigate the figure-eight tunnel track in full zero-gravity.
+help.scene.test = TEST SANDBOX:\n- Experiment with zero-G inertia, 3D raytraced acoustics, weapons, and beacons.\n- Press [ESC] at any time to return to the main menu.
+help.close_hint = Press the same key or ESC to close

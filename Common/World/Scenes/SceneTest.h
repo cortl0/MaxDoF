@@ -21,13 +21,13 @@ namespace MaxDoF::Common::World::Scenes
         void createAudioHelixSpheres();
         void createStaticLights();
 #endif
-
         void createMapBoundaries();
 
     public:
         SceneTest(World::Engine::Manager&);
         ~SceneTest() override;
         void CreateScene() override;
+        const char* GetObjectivesLocalizationKey() const noexcept override { return "help.scene.test"; }
         void Update(float timeSinceLast) override;
     };
 }

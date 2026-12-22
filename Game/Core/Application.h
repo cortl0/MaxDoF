@@ -19,9 +19,9 @@ namespace MaxDoF::Game::Core
         std::unique_ptr<Graphics::MaxDoFGraphicsSystem> mGraphicsSystem;
         std::unique_ptr<MdfGame> mGame;
         Ogre::Timer mTimer;
-        bool mQuit{ false };
+        bool mQuit{};
 
-        void initialize( const Ogre::String &windowTitle, const Ogre::String &helpDescription );
+        void initialize(const Ogre::String& windowTitle);
         void shutdown();
         void processEvents();
 
@@ -29,6 +29,6 @@ namespace MaxDoF::Game::Core
         Application() = default;
         ~Application();
 
-        void run( const Ogre::String &windowTitle, const Ogre::String &helpDescription );
+        void run(const Ogre::String& windowTitle);
     };
 }
