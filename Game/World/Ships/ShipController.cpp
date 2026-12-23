@@ -119,8 +119,8 @@ namespace MaxDoF::Game::World::Ships
         const JPH::BodyID& shipBodyID
     )
     {
-        float mCameraYaw = -mControllerData.mouse_dx;
-        float mCameraPitch = -mControllerData.mouse_dy;
+        float mCameraYaw = -mControllerData.mouse_dx * mMouseSensitivityScale;
+        float mCameraPitch = -mControllerData.mouse_dy * mMouseSensitivityScale;
         mShip.CreateBullet(timeSinceLast, mControllerData.leftMouseButtonPressed);
 
         if(mCameraYaw != 0.0f || mCameraPitch != 0.0f)

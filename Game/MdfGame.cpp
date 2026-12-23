@@ -73,6 +73,16 @@ namespace MaxDoF::Game
         {
             reflBoost = 2.0f;
         }
+
+        try
+        {
+            mMouseSensitivity = std::clamp( std::stof( mSettingsManager.getString( "mouse_sensitivity", "1.0" ) ), 0.1f, 10.0f );
+        }
+        catch( ... )
+        {
+            mMouseSensitivity = 1.0f;
+        }
+
         mWorldManager.setReflectionBoost( reflBoost );
 
 #ifdef MAXDOF_CLIENT_BUILD
@@ -108,6 +118,12 @@ namespace MaxDoF::Game
                 {
                     mWorldManager.setReflectionBoost( reflectionBoost );
                     mWorldManager.setFullReflectionHrtf( fullReflectionHrtf );
+                },
+                .onMouseSensitivityChanged = [this]( float sensitivity )
+                {
+                    mMouseSensitivity = sensitivity;
+                    if( mShipController )
+                        mShipController->setMouseSensitivity( mMouseSensitivity );
                 }
             }
         );
@@ -128,6 +144,7 @@ namespace MaxDoF::Game
         mShipController = std::make_unique<World::Ships::ShipController>(
             mScene->GetShip(), mWorldManager.getBodyInterface()
         );
+        mShipController->setMouseSensitivity( mMouseSensitivity );
     }
 
     void MdfGame::startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig )

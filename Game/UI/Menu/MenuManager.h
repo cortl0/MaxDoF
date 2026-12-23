@@ -37,6 +37,7 @@ namespace MaxDoF::Game::UI::Menu
             std::function<void( SceneSelection, const Common::Types::QuestConfig& )> onStartScene;
             std::function<void()> onExitApplication;
             std::function<void( float reflectionBoost, bool fullReflectionHrtf )> onAudioSettingsChanged;
+            std::function<void( float sensitivity )> onMouseSensitivityChanged;
         };
 
     private:
@@ -49,6 +50,8 @@ namespace MaxDoF::Game::UI::Menu
         Common::Types::QuestConfig mQuestConfig{};
         float mReflectionBoost{ 2.0f };
         bool mFullReflectionHrtf{ false };
+        float mMouseSensitivity{ 1.0f };
+
 
         void renderMainScreen();
         void renderQuestSetupScreen();

@@ -42,6 +42,15 @@ namespace MaxDoF::Game::UI::Menu
         {
             mQuestConfig = Common::Types::QuestConfig{};
         }
+
+        try
+        {
+            mMouseSensitivity = std::clamp( std::stof( mSettings.getString( "mouse_sensitivity", "1.0" ) ), 0.1f, 10.0f );
+        }
+        catch( ... )
+        {
+            mMouseSensitivity = 1.0f;
+        }
     }
 
     bool MenuManager::handleEscape()
@@ -188,6 +197,17 @@ namespace MaxDoF::Game::UI::Menu
                 const std::string &newCode = langs[currentIndex].code;
                 mLocalization.setLanguage( newCode );
                 mSettings.setCurrentLanguage( newCode );
+            }
+
+            mRenderer.spacing( 12.0f );
+
+            if( mRenderer.sliderFloat( mLocalization.get( "settings.mouse_sensitivity" ), mMouseSensitivity, 0.1f, 10.0f ) )
+            {
+                char buf[32];
+                std::snprintf( buf, sizeof( buf ), "%.2f", mMouseSensitivity );
+                mSettings.setUserString( "mouse_sensitivity", buf );
+                if( mCallbacks.onMouseSensitivityChanged )
+                    mCallbacks.onMouseSensitivityChanged( mMouseSensitivity );
             }
 
             mRenderer.spacing( 12.0f );

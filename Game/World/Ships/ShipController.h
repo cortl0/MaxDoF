@@ -33,6 +33,8 @@ namespace MaxDoF::Game::World::Ships
 
         JPH::Vec3 mShipPreviousPosition{-JPH::Vec3::sZero()};
         JPH::Quat mShipPreviousOrientation{JPH::Quat::sIdentity()};
+        float mMouseSensitivityScale{ 1.0f };
+
         const float CalculateMaxEngineForce(float radius, float mass) noexcept;
         bool updateMouse
         (
@@ -51,6 +53,7 @@ namespace MaxDoF::Game::World::Ships
 
     public:
         ShipController(Common::World::Ships::Ship&, JPH::BodyInterface* bodyInterface);
+        void setMouseSensitivity(float scale) noexcept { mMouseSensitivityScale = scale; }
         Common::Types::Telemetry getTelemetry(float timeDelta);
         bool update(float timeSinceLast, const ControllerData &mControllerData);
     };

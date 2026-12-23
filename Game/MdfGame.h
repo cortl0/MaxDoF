@@ -43,6 +43,7 @@ namespace MaxDoF::Game
         UI::BuoySelectorWindow mBuoySelectorWindow;
         UI::Menu::SceneSelection mCurrentSceneSelection{ UI::Menu::SceneSelection::QuestScene };
         bool mExitConfirmOpen{ false };
+        float mMouseSensitivity{ 1.0f };
 
         void connectControllerToShip();
         void startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig = {} );
