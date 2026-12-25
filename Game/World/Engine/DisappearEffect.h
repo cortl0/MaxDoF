@@ -18,7 +18,13 @@ namespace MaxDoF::Game::World::Engine
     class DisappearEffect
     {
     public:
-        static void spawn(Common::World::Engine::Manager& manager, const JPH::RVec3& worldPos, float maxRadius = 1.2f);
+        static void spawn
+        (
+            Common::World::Engine::Manager& manager,
+            const JPH::RVec3& worldPos,
+            float maxRadius = 50.0f
+        );
+
         static void clear();
     };
 }

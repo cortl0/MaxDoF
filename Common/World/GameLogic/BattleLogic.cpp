@@ -190,7 +190,8 @@ namespace MaxDoF::Common::World::GameLogic
                 (needDestroy.second && type2 == Types::Entity::Type::cBullet)
             )
             {
-                Game::World::Engine::DisappearEffect::spawn(mWorldManager, contact.contactPoint, 1.5f);
+                Game::World::Engine::DisappearEffect::spawn(
+                    mWorldManager, contact.contactPoint);
             }
 #endif 
 }

@@ -5,6 +5,7 @@
 
 #include "Game/World/Engine/DisappearEffect.h"
 
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -14,7 +15,9 @@
 #include <OgreHlmsUnlit.h>
 #include <OgreHlmsUnlitDatablock.h>
 #include <OgreItem.h>
+#include <OgreLight.h>
 #include <OgreRoot.h>
+#include <OgreSceneManager.h>
 
 #include "Common/World/Engine/Manager.h"
 #include "Game/World/Engine/Graphics.h"
@@ -24,15 +27,19 @@ namespace MaxDoF::Game::World::Engine
     namespace
     {
         constexpr float cBlue = 12.0f;
-        constexpr float cRefFps = 60.0f;
-        constexpr float cDecayPerRefFrame = 0.94f;
+        constexpr float cDecay = -41.5888f;
+        constexpr float cInitialLightPower = 25.0f;
+        constexpr float cLightRadius = 20.0f;
+        constexpr std::size_t cMaxBlastLights = 6;
 
         struct Blast
         {
-            Ogre::SceneNode* node;
-            Ogre::HlmsUnlitDatablock* db;
+            Ogre::SceneNode* node{ nullptr };
+            Ogre::HlmsUnlitDatablock* db{ nullptr };
+            Ogre::Light* light{ nullptr };
             JPH::RVec3 pos;
-            float growSpeed;
+            float growSpeed{ 0.0f };
+            float lightPower{ 0.0f };
         };
 
         auto* unlit()
@@ -44,25 +51,98 @@ namespace MaxDoF::Game::World::Engine
         {
             Common::World::Engine::Manager* mgr{ nullptr };
             std::vector<Blast> blasts;
+            std::array<Ogre::Light*, cMaxBlastLights> lightPool{};
             uint32_t nextId{ 0 };
 
+            void detachLightFromBlast(Blast& b)
+            {
+                if (!b.light)
+                    return;
+
+                if (b.light->getParentSceneNode())
+                    b.light->getParentSceneNode()->detachObject(b.light);
+                b.light->setPowerScale(0.0f);
+                b.light->setVisible(false);
+                b.light = nullptr;
+            }
+
+            Ogre::Light* acquireLight()
+            {
+                if (!mgr)
+                    return nullptr;
+
+                auto* gfxSys = mgr->getGraphics().getGraphicsSystem();
+                auto* sceneMgr = gfxSys ? gfxSys->getSceneManager() : nullptr;
+                if (!sceneMgr)
+                    return nullptr;
+
+                for (Ogre::Light*& slot : lightPool)
+                {
+                    if (!slot)
+                    {
+                        slot = sceneMgr->createLight();
+                        slot->setType(Ogre::Light::LT_POINT);
+                        slot->setCastShadows(false);
+                        slot->setDiffuseColour(0.2f, 0.6f, 1.0f);
+                        slot->setSpecularColour(0.2f, 0.6f, 1.0f);
+                        slot->setAttenuation(cLightRadius, 1.0f, 0.2f, 0.05f);
+                        slot->setVisible(false);
+                    }
+
+                    if (!slot->getParentSceneNode())
+                        return slot;
+                }
+
+                // Все источники пула заняты: забираем свет у самой тусклой активной вспышки
+                Blast* dimmest = nullptr;
+                for (auto& b : blasts)
+                {
+                    if (b.light && (!dimmest || b.lightPower < dimmest->lightPower))
+                        dimmest = &b;
+                }
+
+                if (dimmest)
+                {
+                    Ogre::Light* reused = dimmest->light;
+                    detachLightFromBlast(*dimmest);
+                    return reused;
+                }
+
+                return nullptr;
+            }
             void clearAll()
             {
                 if (!mgr)
                 {
                     blasts.clear();
+                    lightPool.fill(nullptr);
                     return;
                 }
 
                 auto* hlms = unlit();
                 for (auto& b : blasts)
                 {
+                    detachLightFromBlast(b);
                     if (b.node)
                         mgr->getGraphics().destroyNodeRecursively(b.node);
                     if (b.db && hlms)
                         hlms->destroyDatablock(b.db->getName());
                 }
                 blasts.clear();
+
+                auto* gfxSys = mgr->getGraphics().getGraphicsSystem();
+                auto* sceneMgr = gfxSys ? gfxSys->getSceneManager() : nullptr;
+                for (Ogre::Light*& slot : lightPool)
+                {
+                    if (slot)
+                    {
+                        if (slot->getParentSceneNode())
+                            slot->getParentSceneNode()->detachObject(slot);
+                        if (sceneMgr)
+                            sceneMgr->destroyLight(slot);
+                        slot = nullptr;
+                    }
+                }
             }
 
             bool frameRenderingQueued(const Ogre::FrameEvent& evt) override
@@ -80,7 +160,7 @@ namespace MaxDoF::Game::World::Engine
 
                 const JPH::RVec3 ship = bodyInterface->GetPosition(shipId);
                 const float dt = evt.timeSinceLastFrame;
-                const float decay = std::pow(cDecayPerRefFrame, dt * cRefFps);
+                const float decay = std::exp(cDecay * dt);
 
                 for (size_t i = 0; i < blasts.size(); )
                 {
@@ -91,6 +171,7 @@ namespace MaxDoF::Game::World::Engine
 
                     if (c.a <= -1.0f)
                     {
+                        detachLightFromBlast(b);
                         mgr->getGraphics().destroyNodeRecursively(b.node);
                         unlit()->destroyDatablock(b.db->getName());
                         blasts[i] = blasts.back();
@@ -99,6 +180,12 @@ namespace MaxDoF::Game::World::Engine
                     }
 
                     b.db->setColour(c);
+                    if (b.light)
+                    {
+                        b.lightPower *= decay;
+                        b.light->setPowerScale(b.lightPower);
+                    }
+
                     const JPH::Vec3 local(b.pos - ship);
                     b.node->setPosition(local.GetX(), local.GetY(), local.GetZ());
                     b.node->setScale(b.node->getScale() + b.growSpeed * dt);
@@ -137,7 +224,15 @@ namespace MaxDoF::Game::World::Engine
         item->setDatablock(db);
         item->setCastShadows(false);
 
-        gUpdater.blasts.push_back({ node, db, worldPos, maxRadius * 5.0f / 0.7f });
+        Ogre::Light* light = gUpdater.acquireLight();
+        if (light)
+        {
+            light->setPowerScale(cInitialLightPower);
+            node->attachObject(light);
+            light->setVisible(true);
+        }
+
+        gUpdater.blasts.push_back({ node, db, light, worldPos, maxRadius, cInitialLightPower });
     }
 
     void DisappearEffect::clear()
