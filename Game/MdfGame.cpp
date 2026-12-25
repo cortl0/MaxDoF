@@ -451,8 +451,6 @@ namespace MaxDoF::Game
                 Ogre::uint32 height = window->getHeight();
                 if(height > 0)
                 {
-                    data.mouse_dx = data.mouse_dx * 2160 / height;
-                    data.mouse_dy = data.mouse_dy * 2160 / height;
                     mWorldManager.getGraphics().getTextOverlayManager()
                         .updateLayout( static_cast<float>(height) );
                 }

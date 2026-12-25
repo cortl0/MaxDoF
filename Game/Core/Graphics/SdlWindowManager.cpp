@@ -34,7 +34,7 @@ namespace MaxDoF::Game::Core::Graphics
 
         uint32_t flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
         if( fullscreen )
-            flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+            flags |= SDL_WINDOW_FULLSCREEN;
 
         mWindow = SDL_CreateWindow( title.c_str(),
                                     SDL_WINDOWPOS_CENTERED,

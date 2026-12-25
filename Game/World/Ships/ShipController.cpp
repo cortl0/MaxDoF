@@ -141,21 +141,18 @@ namespace MaxDoF::Game::World::Ships
                 const JPH::Vec3 local_torque(mCameraPitch, mCameraYaw, 0.0f);
                 global_torque = body_rotation * local_torque;
             }
-            
-            // Привязываем чувствительность к эталонному шагу 1/60 сек, чтобы поведение не зависело от FPS
-            constexpr float cRefDeltaTime = 1.0f / 60.0f;
-            const float dtScale = (timeSinceLast > 0.0f) ? (timeSinceLast / cRefDeltaTime) : 1.0f;
-            global_torque *= dtScale;
 
-            auto global_torque_length_imp = global_torque.Length() / std::max(timeSinceLast, 1e-6f);
-            if(global_torque_length_imp > thrustMultiplier)
+            // Переводим импульс (Н·с) в эквивалентную среднюю силу тяги за кадр (Н) для проверки лимита двигателя
+            const float safeDt = std::max(timeSinceLast, 1e-4f);
+            float requiredForce = global_torque.Length() / safeDt;
+            if(requiredForce > thrustMultiplier)
             {
-                global_torque_length_imp = thrustMultiplier;
-                global_torque = global_torque.Normalized() * (thrustMultiplier * timeSinceLast);
+                requiredForce = thrustMultiplier;
+                global_torque = global_torque.Normalized() * (thrustMultiplier * safeDt);
             }
 
             mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
-            thrustMultiplier -= global_torque_length_imp;
+            thrustMultiplier -= requiredForce;
             return true;
         }
 
