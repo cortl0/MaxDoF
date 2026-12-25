@@ -133,8 +133,14 @@ namespace MaxDoF::Common::World::Engine
 
 #ifdef MAXDOF_CLIENT_BUILD
         void setFullReflectionHrtf(bool enabled) { mAudioSystem.SetFullReflectionHrtf(enabled); }
-        void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
+
+        void setPhysicsFrequencyHz(int hz) noexcept
+        {
+            if (hz > 0)
+                mFixedPhysicsStep = 1.0f / static_cast<float>(hz);
+        }
         
+        void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
         void setTranslator(std::function<const std::string&(const std::string&)> fn)
         { mTranslateFn = std::move(fn); }
         
@@ -154,7 +160,7 @@ namespace MaxDoF::Common::World::Engine
       std::function<const std::string&(const std::string&)> mTranslateFn;
 #endif
         double mPhysicsAccumulator{ 0.0 };
-        static constexpr float cFixedPhysicsStep = 1.0f / 240.0f;
+        float mFixedPhysicsStep = 1.0f / 60.0f;
 
         std::unordered_map<JPH::uint32, Types::PhysPose> mPrevPoses;
         Types::PhysPose mPrevShipPose{};

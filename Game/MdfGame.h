@@ -84,6 +84,10 @@ namespace MaxDoF::Game
         void initializeMenu();
         bool isQuitRequested() const noexcept { return mQuitRequested; }
         void setExitConfirmOpen( bool open );
+        
+        void setPhysicsFrequencyHz( int hz ) noexcept
+        { mWorldManager.setPhysicsFrequencyHz( hz ); }
+        
         void toggleBuoySelector();
         void update( float timeSinceLast );
         bool handleEvent( const SDL_Event &evt );

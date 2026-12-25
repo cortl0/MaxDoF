@@ -94,7 +94,7 @@ namespace MaxDoF::Common::World::Engine
 
         auto* bodyInterface = mPhysics.getBodyInterface();
 
-        while (mPhysicsAccumulator >= static_cast<double>(cFixedPhysicsStep))
+        while (mPhysicsAccumulator >= static_cast<double>(mFixedPhysicsStep))
         {
             if (!shipBodyId.IsInvalid() && bodyInterface->IsAdded(shipBodyId))
             {
@@ -118,12 +118,12 @@ namespace MaxDoF::Common::World::Engine
                 mPrevPoses[entity.physId.GetIndex()] = prevPose;
             }
 
-            mPhysics.update(cFixedPhysicsStep);
-            mPhysicsAccumulator -= static_cast<double>(cFixedPhysicsStep);
+            mPhysics.update(mFixedPhysicsStep);
+            mPhysicsAccumulator -= static_cast<double>(mFixedPhysicsStep);
         }
 
 #ifdef MAXDOF_CLIENT_BUILD
-        const float alpha = static_cast<float>(mPhysicsAccumulator / static_cast<double>(cFixedPhysicsStep));
+        const float alpha = static_cast<float>(mPhysicsAccumulator / static_cast<double>(mFixedPhysicsStep));
 
         JPH::RVec3 currShipPos;
         JPH::Quat currShipRot;

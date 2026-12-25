@@ -77,16 +77,27 @@ namespace MaxDoF::Game::Core
         constexpr double cMinDeltaTime = 1e-6;
         constexpr double cOneMicrosecond = 0.000001;
 
+        bool vsyncEnabled = true;
+        if( Ogre::RenderSystem *rs = mGraphicsSystem->getRoot()->getRenderSystem() )
+        {
+            const auto &opts = rs->getConfigOptions();
+            if( auto it = opts.find( "VSync" ); it != opts.end() )
+                vsyncEnabled = ( it->second.currentValue == "Yes" );
+        }
+
         uint64_t targetFrameUs = 16667;
+        int refreshRateHz = 60;
         SDL_DisplayMode displayMode{};
         const int displayIndex = std::max( 0, SDL_GetWindowDisplayIndex( mGraphicsSystem->getWindowManager().getSdlWindow() ) );
         if( SDL_GetCurrentDisplayMode( displayIndex, &displayMode ) == 0 && displayMode.refresh_rate > 0 )
         {
-            targetFrameUs = static_cast<uint64_t>( 1000000.0 / static_cast<double>( displayMode.refresh_rate ) );
+            refreshRateHz = displayMode.refresh_rate;
+            targetFrameUs = static_cast<uint64_t>( 1000000.0 / static_cast<double>( refreshRateHz ) );
         }
+        mGame->setPhysicsFrequencyHz( refreshRateHz );
 
         const double nominalDelta = targetFrameUs * cOneMicrosecond;
-        const double maxDeltaTime = nominalDelta * 1.5;
+        const double maxDeltaTime = 0.1;
 
         mTimer.reset();
         uint64_t startTime = mTimer.getMicroseconds();
@@ -120,12 +131,15 @@ namespace MaxDoF::Game::Core
                 break;
 
             uint64_t endTime = mTimer.getMicroseconds();
-            while( ( endTime - startTime ) < targetFrameUs )
+            if( vsyncEnabled )
             {
-                const uint64_t remainingUs = targetFrameUs - ( endTime - startTime );
-                if( remainingUs > 1500 )
-                    std::this_thread::sleep_for( std::chrono::microseconds( remainingUs - 1000 ) );
-                endTime = mTimer.getMicroseconds();
+                while( ( endTime - startTime ) < targetFrameUs )
+                {
+                    const uint64_t remainingUs = targetFrameUs - ( endTime - startTime );
+                    if( remainingUs > 1500 )
+                        std::this_thread::sleep_for( std::chrono::microseconds( remainingUs - 1000 ) );
+                    endTime = mTimer.getMicroseconds();
+                }
             }
 
             const uint64_t rawUs = endTime - startTime;
@@ -135,4 +149,5 @@ namespace MaxDoF::Game::Core
 
         shutdown();
     }
+
 }

@@ -185,6 +185,8 @@ namespace MaxDoF::Game::Core::Graphics
         params.insert( { "vsync", vsyncVal } );
 
         mRenderWindow = mRoot->createRenderWindow( windowTitle, width, height, fullscreen, &params );
+        const bool vsync = ( vsyncVal == "Yes" || vsyncVal == "true" || vsyncVal == "1" );
+        mRenderWindow->setVSync( vsync, vsync ? 1 : 0 );
 
         OgreResourceSetup::setupResources( mResourcePath );
         OgreResourceSetup::registerHlms( mRoot, mResourcePath );
