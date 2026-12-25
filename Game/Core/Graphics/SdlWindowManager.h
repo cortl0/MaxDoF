@@ -6,6 +6,7 @@
 #pragma once
 
 #include <SDL.h>
+#include <OgreCommon.h>
 #include <OgrePrerequisites.h>
 
 namespace MaxDoF::Game::Core::Graphics
@@ -21,7 +22,7 @@ namespace MaxDoF::Game::Core::Graphics
         void createWindow( const Ogre::String &title, int width, int height, bool fullscreen );
         void destroyWindow();
 
-        Ogre::String getExternalWindowHandle() const;
+        void populateOgreWindowParams( Ogre::NameValuePairList &params ) const;
         void setRelativeMouseMode( bool enabled );
         SDL_Window *getSdlWindow() const { return mWindow; }
     };

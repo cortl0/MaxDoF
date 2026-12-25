@@ -100,6 +100,8 @@ namespace MaxDoF::Game::World::Engine
                 datablock->setTexture(Ogre::PBSM_DIFFUSE, texture, &mSamplerBlock);
             }
         }
+
+        textureGpuManager->waitForStreamingCompletion();
     }
 
     const Ogre::String& MaterialLibrary::getSlotMaterialName(TextureSlot slot) const noexcept

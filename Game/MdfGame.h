@@ -44,6 +44,8 @@ namespace MaxDoF::Game
         UI::Menu::SceneSelection mCurrentSceneSelection{ UI::Menu::SceneSelection::QuestScene };
         bool mExitConfirmOpen{ false };
         float mMouseSensitivity{ 1.0f };
+        bool mResetFrameTimer{ false };
+        bool mIgnoreNextMouseMotion{ false };
 
         void connectControllerToShip();
         void startScene( UI::Menu::SceneSelection selection, const Common::Types::QuestConfig& questConfig = {} );
@@ -73,6 +75,12 @@ namespace MaxDoF::Game
         ~MdfGame();
 
         void _notifyGraphicsSystem( Core::Graphics::MaxDoFGraphicsSystem *graphicsSystem );
+        bool consumeTimerReset() noexcept
+        {
+            const bool res = mResetFrameTimer;
+            mResetFrameTimer = false;
+            return res;
+        }
         void initializeMenu();
         bool isQuitRequested() const noexcept { return mQuitRequested; }
         void setExitConfirmOpen( bool open );

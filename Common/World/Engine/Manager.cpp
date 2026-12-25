@@ -89,12 +89,54 @@ namespace MaxDoF::Common::World::Engine
         if (!mPhysics.getPhysicsSystem())
             return;
 
-        float physicsTimeStep = std::min(timeSinceLast, 0.1f);
-        mPhysics.update(physicsTimeStep);
+        const float clampedDt = std::min(timeSinceLast, 0.1f);
+        mPhysicsAccumulator += static_cast<double>(clampedDt);
+
+        auto* bodyInterface = mPhysics.getBodyInterface();
+
+        while (mPhysicsAccumulator >= static_cast<double>(cFixedPhysicsStep))
+        {
+            if (!shipBodyId.IsInvalid() && bodyInterface->IsAdded(shipBodyId))
+            {
+                bodyInterface->GetPositionAndRotation(
+                    shipBodyId, mPrevShipPose.position, mPrevShipPose.orientation
+                );
+                mHasPrevShipPose = true;
+            }
+
+            for (const auto& entity : mEntities.GetEntities())
+            {
+                if (
+#ifdef MAXDOF_CLIENT_BUILD
+                    !entity.graphNode ||
+#endif
+                    entity.physId.IsInvalid() || !bodyInterface->IsAdded(entity.physId))
+                    continue;
+
+                Types::PhysPose prevPose;
+                bodyInterface->GetPositionAndRotation(entity.physId, prevPose.position, prevPose.orientation);
+                mPrevPoses[entity.physId.GetIndex()] = prevPose;
+            }
+
+            mPhysics.update(cFixedPhysicsStep);
+            mPhysicsAccumulator -= static_cast<double>(cFixedPhysicsStep);
+        }
 
 #ifdef MAXDOF_CLIENT_BUILD
-        auto shipPosition = mPhysics.getBodyInterface()->GetPosition(shipBodyId);
-        auto shipOrientation = mPhysics.getBodyInterface()->GetRotation(shipBodyId);
+        const float alpha = static_cast<float>(mPhysicsAccumulator / static_cast<double>(cFixedPhysicsStep));
+
+        JPH::RVec3 currShipPos;
+        JPH::Quat currShipRot;
+        bodyInterface->GetPositionAndRotation(shipBodyId, currShipPos, currShipRot);
+
+        JPH::RVec3 renderShipPos = currShipPos;
+        JPH::Quat renderShipRot = currShipRot;
+        if (mHasPrevShipPose)
+        {
+            renderShipPos = mPrevShipPose.position + (currShipPos - mPrevShipPose.position) * static_cast<double>(alpha);
+            renderShipRot = mPrevShipPose.orientation.SLERP(currShipRot, alpha).Normalized();
+        }
+
         for (const auto& entity : mEntities.GetEntities())
         {
             if (!entity.graphNode)
@@ -102,12 +144,24 @@ namespace MaxDoF::Common::World::Engine
 
             JPH::RVec3 position;
             JPH::Quat rotation;
-            mPhysics.getBodyInterface()->GetPositionAndRotation(entity.physId, position, rotation);
-            JPH::Vec3 localPos = JPH::Vec3(position - shipPosition);
+            bodyInterface->GetPositionAndRotation(entity.physId, position, rotation);
+
+            if (entity.physId == shipBodyId)
+            {
+                position = renderShipPos;
+                rotation = renderShipRot;
+            }
+            else if (auto it = mPrevPoses.find(entity.physId.GetIndex()); it != mPrevPoses.end())
+            {
+                position = it->second.position + (position - it->second.position) * static_cast<double>(alpha);
+                rotation = it->second.orientation.SLERP(rotation, alpha).Normalized();
+            }
+
+            JPH::Vec3 localPos = JPH::Vec3(position - renderShipPos);
             entity.graphNode->setPosition(localPos.GetX(), localPos.GetY(), localPos.GetZ());
             entity.graphNode->setOrientation(Ogre::Quaternion(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
         }
-        mGraphics.setPositionOfGlobalStaticNode(Game::Core::Utils::JphRVec3ToOgreVector3(-shipPosition));
+        mGraphics.setPositionOfGlobalStaticNode(Game::Core::Utils::JphRVec3ToOgreVector3(-renderShipPos));
 
         constexpr float cBuoyPingInterval = 5.0f;
         const auto activeBearingNum = mBuoyRegistry.GetActiveBearingBuoyNumber();
@@ -132,8 +186,8 @@ namespace MaxDoF::Common::World::Engine
 
         mAudioSystem.Update(
             timeSinceLast,
-            {shipPosition.GetX(), shipPosition.GetY(), shipPosition.GetZ()},
-            {shipOrientation.GetX(), shipOrientation.GetY(), shipOrientation.GetZ(), shipOrientation.GetW()}
+            {currShipPos.GetX(), currShipPos.GetY(), currShipPos.GetZ()},
+            {currShipRot.GetX(), currShipRot.GetY(), currShipRot.GetZ(), currShipRot.GetW()}
         );
 #endif
     }
@@ -238,6 +292,7 @@ namespace MaxDoF::Common::World::Engine
         mGraphics.destroyNodeRecursively(entity.value().graphNode);
 #endif
         mInteractables.erase(bodyIndex);
+        mPrevPoses.erase(bodyIndex);
     }
 
     Types::Entity& Manager::createCube(
@@ -460,6 +515,10 @@ namespace MaxDoF::Common::World::Engine
         mShipBodyId = JPH::BodyID();
         mBuoyRegistry.Clear();
         mInteractables.clear();
+
+        mPrevPoses.clear();
+        mHasPrevShipPose = false;
+        mPhysicsAccumulator = 0.0;
     }
 
     Types::Interactable* Manager::getInteractable(JPH::uint32 bodyIndex) noexcept

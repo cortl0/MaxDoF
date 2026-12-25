@@ -6,6 +6,9 @@
 #include "Game/Core/Application.h"
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
+
 #include <SDL.h>
 #include <OgreRoot.h>
 #include <OgreWindow.h>
@@ -66,18 +69,28 @@ namespace MaxDoF::Game::Core
     void Application::run(const Ogre::String &windowTitle)
     {
 #ifdef MaxDoF_PROFILER_APPLICATION
-    auto tApp = profiler.Measure("Application::run");
+        auto tApp = profiler.Measure("Application::run");
 #endif
 
         initialize(windowTitle);
 
         constexpr double cMinDeltaTime = 1e-6;
-        constexpr double cMaxDeltaTime = 0.1;
         constexpr double cOneMicrosecond = 0.000001;
+
+        uint64_t targetFrameUs = 16667;
+        SDL_DisplayMode displayMode{};
+        const int displayIndex = std::max( 0, SDL_GetWindowDisplayIndex( mGraphicsSystem->getWindowManager().getSdlWindow() ) );
+        if( SDL_GetCurrentDisplayMode( displayIndex, &displayMode ) == 0 && displayMode.refresh_rate > 0 )
+        {
+            targetFrameUs = static_cast<uint64_t>( 1000000.0 / static_cast<double>( displayMode.refresh_rate ) );
+        }
+
+        const double nominalDelta = targetFrameUs * cOneMicrosecond;
+        const double maxDeltaTime = nominalDelta * 1.5;
 
         mTimer.reset();
         uint64_t startTime = mTimer.getMicroseconds();
-        double timeSinceLast = 1.0 / 60.0;
+        double timeSinceLast = nominalDelta;
 
         while( !mQuit )
         {
@@ -87,22 +100,36 @@ namespace MaxDoF::Game::Core
                 break;
 
 #ifdef MaxDoF_PROFILER_APPLICATION
-{
-    auto tGame = profiler.Measure("mGame->update");
+            {
+                auto tGame = profiler.Measure("mGame->update");
 #endif
-            mGame->update( static_cast<float>( timeSinceLast ) );
-            if( mGame->isQuitRequested() )
-                break;
+                mGame->update( static_cast<float>( timeSinceLast ) );
+                if( mGame->isQuitRequested() )
+                    break;
+
+                if( mGame->consumeTimerReset() )
+                {
+                    startTime = mTimer.getMicroseconds();
+                    timeSinceLast = nominalDelta;
+                }
 #ifdef MaxDoF_PROFILER_APPLICATION
-}
+            }
 #endif
 
             if( !mGraphicsSystem->getRoot()->renderOneFrame() )
                 break;
 
-            const uint64_t endTime = mTimer.getMicroseconds();
-            const double rawDelta = ( endTime - startTime ) * cOneMicrosecond;
-            timeSinceLast = std::clamp( rawDelta, cMinDeltaTime, cMaxDeltaTime );
+            uint64_t endTime = mTimer.getMicroseconds();
+            while( ( endTime - startTime ) < targetFrameUs )
+            {
+                const uint64_t remainingUs = targetFrameUs - ( endTime - startTime );
+                if( remainingUs > 1500 )
+                    std::this_thread::sleep_for( std::chrono::microseconds( remainingUs - 1000 ) );
+                endTime = mTimer.getMicroseconds();
+            }
+
+            const uint64_t rawUs = endTime - startTime;
+            timeSinceLast = std::clamp( rawUs * cOneMicrosecond, cMinDeltaTime, maxDeltaTime );
             startTime = endTime;
         }
 

@@ -170,12 +170,19 @@ namespace MaxDoF::Game::Core::Graphics
 
         mWindowManager.createWindow( windowTitle, width, height, fullscreen );
 
+        SDL_GetWindowSize( mWindowManager.getSdlWindow(), &width, &height );
+
+        const auto vsyncIt = cfgOpts.find( "VSync" );
+        const Ogre::String vsyncVal = ( vsyncIt != cfgOpts.end() && !vsyncIt->second.currentValue.empty() )
+            ? vsyncIt->second.currentValue
+            : "Yes";
+
         Ogre::NameValuePairList params;
-        params["externalWindowHandle"] = mWindowManager.getExternalWindowHandle();
-        params["title"] = windowTitle;
-        params["gamma"] = cfgOpts["sRGB Gamma Conversion"].currentValue;
-        params["FSAA"] = cfgOpts["FSAA"].currentValue;
-        params["vsync"] = cfgOpts["VSync"].currentValue;
+        mWindowManager.populateOgreWindowParams( params );
+        params.insert( { "title", windowTitle } );
+        params.insert( { "gamma", cfgOpts["sRGB Gamma Conversion"].currentValue } );
+        params.insert( { "FSAA", cfgOpts["FSAA"].currentValue } );
+        params.insert( { "vsync", vsyncVal } );
 
         mRenderWindow = mRoot->createRenderWindow( windowTitle, width, height, fullscreen, &params );
 
@@ -240,7 +247,7 @@ namespace MaxDoF::Game::Core::Graphics
     void MaxDoFGraphicsSystem::createSceneManager()
     {
         const size_t cores = Ogre::PlatformInformation::getNumLogicalCores();
-        const size_t numThreads = (cores > 3) ? (cores - 2) : 1;
+        size_t numThreads = (cores > 3) ? (cores - 2) : 1;
         mSceneManager = mRoot->createSceneManager( Ogre::ST_GENERIC, numThreads, "MaxDoFSceneManager" );
         mSceneManager->addRenderQueueListener( mOverlaySystem );
         mSceneManager->getRenderQueue()->setSortRenderQueue(

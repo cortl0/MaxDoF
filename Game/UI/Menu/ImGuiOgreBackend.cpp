@@ -125,19 +125,10 @@ namespace MaxDoF::Game::UI::Menu
 
         ImGui_ImplSDL2_NewFrame();
         int winW = 0, winH = 0;
-
         SDL_GetWindowSize( mSdlWindow, &winW, &winH );
-        int fbW = 0, fbH = 0;
-        SDL_GL_GetDrawableSize( mSdlWindow, &fbW, &fbH );
-        if( fbW <= 0 || fbH <= 0 )
-        {
-            fbW = winW;
-            fbH = winH;
-        }
 
         io.DisplaySize = ImVec2( static_cast<float>( winW ), static_cast<float>( winH ) );
-        if( winW > 0 && winH > 0 )
-        io.DisplayFramebufferScale = ImVec2( static_cast<float>( fbW ) / winW, static_cast<float>( fbH ) / winH );
+        io.DisplayFramebufferScale = ImVec2( 1.0f, 1.0f );
 
         ImGui::NewFrame();
         mFrameStarted = true;

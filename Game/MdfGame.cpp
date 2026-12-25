@@ -11,6 +11,7 @@
 #include <OgreOverlayManager.h>
 #include <OgreRoot.h>
 #include <OgreSceneManager.h>
+#include <OgreTextureGpuManager.h>
 #include <OgreWindow.h>
 
 #include "Common/World/Scenes/SceneQuest.h"
@@ -179,12 +180,13 @@ namespace MaxDoF::Game
         mScene->GetShip().connectCameraToShip( mGraphicsSystem->getCamera() );
         connectControllerToShip();
 
-        mKeyboardController.reset();
-        mMouseController.reset();
-
         mState = GameState::InGame;
         mMenuRenderer.setActive( false );
+        mMenuRenderer.renderEmptyFrameIfNeeded();
         mGraphicsSystem->getWindowManager().setRelativeMouseMode( true );
+        SDL_PumpEvents();
+        SDL_GetRelativeMouseState( nullptr, nullptr );
+        mIgnoreNextMouseMotion = true;
 
         mTextOverlayManager.setOverlayMode( UI::TextOverlayManager::DebugOverlayMode::Hidden );
 
@@ -192,6 +194,19 @@ namespace MaxDoF::Game
             ov->show();
         if( auto *ov = Ogre::v1::OverlayManager::getSingleton().getByName( "DebugText" ) )
             ov->show();
+
+        if( mGraphicsSystem && mGraphicsSystem->getRoot() )
+        {
+            if( Ogre::RenderSystem *rs = mGraphicsSystem->getRoot()->getRenderSystem();
+                rs && rs->getTextureGpuManager() )
+            {
+                rs->getTextureGpuManager()->waitForStreamingCompletion();
+            }
+        }
+
+        mKeyboardController.reset();
+        mMouseController.reset();
+        mResetFrameTimer = true;
     }
 
     void MdfGame::unloadScene()
@@ -237,6 +252,7 @@ namespace MaxDoF::Game
         mWorldManager.getGraphics().getTextOverlayManager().setTargetBrackets( false, 0.0f, 0.0f, 0.0f );
         mBuoySelectorOpen = false;
         mWorldManager.getGraphics().getTextOverlayManager().getEventChatLog().Clear();
+        mResetFrameTimer = true;
     }
 
     Ogre::String GetKeysString(const World::Ships::ControllerData& d)
@@ -333,7 +349,10 @@ namespace MaxDoF::Game
         {
             mMenuRenderer.setActive(false);
             if (mGraphicsSystem)
+            {
                 mGraphicsSystem->getWindowManager().setRelativeMouseMode(true);
+                mIgnoreNextMouseMotion = true;
+            }
         }
     }
 
@@ -351,7 +370,10 @@ namespace MaxDoF::Game
         {
             mMenuRenderer.setActive(false);
             if (mGraphicsSystem)
+            {
                 mGraphicsSystem->getWindowManager().setRelativeMouseMode(true);
+                mIgnoreNextMouseMotion = true;
+            }
         }
     }
 
@@ -582,6 +604,11 @@ namespace MaxDoF::Game
 
     void MdfGame::mouseMoved( const SDL_Event &arg )
     {
+        if( mIgnoreNextMouseMotion )
+        {
+            mIgnoreNextMouseMotion = false;
+            return;
+        }
         mMouseController.mouseMoved( arg );
     }
 }

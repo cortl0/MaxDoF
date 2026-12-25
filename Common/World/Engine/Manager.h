@@ -153,5 +153,11 @@ namespace MaxDoF::Common::World::Engine
 #ifdef MAXDOF_CLIENT_BUILD
       std::function<const std::string&(const std::string&)> mTranslateFn;
 #endif
+        double mPhysicsAccumulator{ 0.0 };
+        static constexpr float cFixedPhysicsStep = 1.0f / 240.0f;
+
+        std::unordered_map<JPH::uint32, Types::PhysPose> mPrevPoses;
+        Types::PhysPose mPrevShipPose{};
+        bool mHasPrevShipPose{ false };
     };
 }

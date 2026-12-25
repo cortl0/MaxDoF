@@ -412,7 +412,7 @@ namespace MaxDoF::Common::World::Ships
                     mTargetedInteractable.reset();
 
                     if (pickedMass > 0.0f)
-                        if (pickedMass > 0.0f) updateShipMass(pickedMass);
+                        updateShipMass(pickedMass);
                 }
             }
         }
