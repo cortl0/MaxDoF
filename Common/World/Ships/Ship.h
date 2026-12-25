@@ -14,7 +14,6 @@
 #include "Game/World/Ships/Dashboard.h"
 #endif
 
-
 #include "Common/Types/Interactable.h"
 #include "Common/Types/Telemetry.h"
 #include "Common/World/Engine/Manager.h"
@@ -78,6 +77,9 @@ namespace MaxDoF::Common::World::Ships
         Types::Entity& createShipEntity();
 
     private:
+        template <typename CreateFn>
+        void ejectPayload(float payloadRadius, float payloadMass, float ejectSpeed, CreateFn&& createFn);
+
 #ifdef MAXDOF_CLIENT_BUILD
         void HandleEquipmentInput(const Game::World::Ships::ControllerData&);
 #endif

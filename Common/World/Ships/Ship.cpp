@@ -127,7 +127,6 @@ namespace MaxDoF::Common::World::Ships
         camera->setPosition(Ogre::Vector3::ZERO);
         camera->setOrientation(Ogre::Quaternion::IDENTITY);
     }
-
     void Ship::armBuoyFromMenu(uint32_t buoyNumber)
     {
         if (mWorldManager.getBuoyRegistry().ArmBuoy(buoyNumber))
@@ -160,7 +159,7 @@ namespace MaxDoF::Common::World::Ships
             6.0f
         );
 #else
-    (void)prevHp;
+        (void)prevHp;
 #endif
     }
 
@@ -204,6 +203,30 @@ namespace MaxDoF::Common::World::Ships
     }
 #endif
 
+    template <typename CreateFn>
+    void Ship::ejectPayload(float payloadRadius, float payloadMass, float ejectSpeed, CreateFn&& createFn)
+    {
+        JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
+        const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
+        const JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
+        const JPH::Vec3 shipVelocity = bodyInterface->GetLinearVelocity(mEntity.physId);
+        const JPH::Vec3 globalForwardDirection = shipRot * (-JPH::Vec3::sAxisZ());
+
+        constexpr float cMuzzleClearance = 0.15f;
+        const JPH::RVec3 spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + payloadRadius + cMuzzleClearance);
+
+        Types::Entity& payloadEntity = createFn(Types::PhysPose{spawnPos, shipRot});
+
+        const JPH::Vec3 ejectImpulse = globalForwardDirection * (payloadMass * ejectSpeed);
+        bodyInterface->AddImpulse(payloadEntity.physId, shipVelocity * payloadMass + ejectImpulse);
+        bodyInterface->AddImpulse(mEntity.physId, -ejectImpulse);
+
+        updateShipMass(-payloadMass);
+
+#ifdef MAXDOF_CLIENT_BUILD
+        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
+#endif
+    }
     void Ship::CreateBullet(float timeSinceLast, bool needCreate)
     {
         if (!isAlive())
@@ -216,16 +239,6 @@ namespace MaxDoF::Common::World::Ships
 
         if (!mWorldManager.PhysicsHavePlace())
             return;
-
-        JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
-        const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
-        const JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
-        const JPH::Vec3 shipVelocity = bodyInterface->GetLinearVelocity(mEntity.physId);
-        const JPH::Vec3 globalForwardDirection = shipRot * (-JPH::Vec3::sAxisZ());
-
-        float projectileMass = 1.0f;
-        JPH::Vec3 projectileImpulse = JPH::Vec3::sZero();
-        JPH::RVec3 spawnPos = shipPos;
 
         if (mBuoyMode)
         {
@@ -246,20 +259,9 @@ namespace MaxDoF::Common::World::Ships
             const float buoyMass = rec->mass;
 
             mFireCooldown = 0.25f;
-            projectileMass = buoyMass;
-            spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + buoyRadius + 0.15f);
-
-            auto& buoyEntity = mWorldManager.createBuoy(
-                Types::PhysPose{spawnPos, shipRot},
-                buoyColor,
-                buoyRadius,
-                buoyMass,
-                false,
-                buoyNum
-            );
-
-            projectileImpulse = shipVelocity + (globalForwardDirection * buoyMass * cBuoySpeed);
-            bodyInterface->AddImpulse(buoyEntity.physId, projectileImpulse);
+            ejectPayload(buoyRadius, buoyMass, cBuoySpeed, [&](const Types::PhysPose& pose) -> Types::Entity& {
+                return mWorldManager.createBuoy(pose, buoyColor, buoyRadius, buoyMass, false, buoyNum);
+            });
 
             // После выстрела буем автоматически возвращаемся на основное оружие
             mBuoyMode = false;
@@ -272,32 +274,15 @@ namespace MaxDoF::Common::World::Ships
             if (mNumBullets <= 0)
                 return;
 
-            constexpr float cBulletMass = 1.0f;
             constexpr float cBulletRadius = 0.1f;
+            constexpr float cBulletSpeed  = 100.0f;
 
             --mNumBullets;
             mFireCooldown = 0.1f;
-            projectileMass = cBulletMass;
-            spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + cBulletRadius + 0.1f);
-
-            auto& bullet = mWorldManager.createSphere(
-                Types::Entity::Type::cBullet,
-                Types::PhysPose{spawnPos, shipRot},
-                cBulletRadius,
-                cBulletMass,
-                true
-            );
-
-            projectileImpulse = shipVelocity + (globalForwardDirection * cBulletMass * 100.0f);
-            bodyInterface->AddImpulse(bullet.physId, projectileImpulse);
+            ejectPayload(cBulletRadius, cBulletMass, cBulletSpeed, [&](const Types::PhysPose& pose) -> Types::Entity& {
+                return mWorldManager.createSphere(Types::Entity::Type::cBullet, pose, cBulletRadius, cBulletMass, true);
+            });
         }
-
-        updateShipMass(-projectileMass);
-
-        bodyInterface->AddImpulse(mEntity.physId, -projectileImpulse);
-#ifdef MAXDOF_CLIENT_BUILD
-        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
-#endif
     }
 
     Types::Entity& Ship::createShipEntity()
@@ -357,7 +342,6 @@ namespace MaxDoF::Common::World::Ships
                         LaunchArtifact();
                     return;
                 }
-
                 float pickedMass = 0.0f;
                 bool picked = false;
 
@@ -365,7 +349,6 @@ namespace MaxDoF::Common::World::Ships
                 {
                     pickedMass = buoy->mass;
                     picked = true;
-
 
                     const auto* rec = mWorldManager.getBuoyRegistry().FindByNumber(buoy->buoyNumber);
                     char msgBuf[128];
@@ -423,29 +406,12 @@ namespace MaxDoF::Common::World::Ships
         if (!mHasArtifact || !mWorldManager.PhysicsHavePlace())
             return;
 
-        JPH::BodyInterface* bodyInterface = mWorldManager.getBodyInterface();
-        const JPH::RVec3 shipPos = bodyInterface->GetPosition(mEntity.physId);
-        const JPH::Quat shipRot = bodyInterface->GetRotation(mEntity.physId);
-        const JPH::Vec3 shipVelocity = bodyInterface->GetLinearVelocity(mEntity.physId);
-        const JPH::Vec3 globalForwardDirection = shipRot * (-JPH::Vec3::sAxisZ());
-
         constexpr float cArtifactThrowSpeed = 25.0f;
-        const JPH::RVec3 spawnPos = shipPos + JPH::RVec3(globalForwardDirection) * (0.5f + mCarriedArtifactRadius + 0.15f);
+        ejectPayload(mCarriedArtifactRadius, mCarriedArtifactMass, cArtifactThrowSpeed, [&](const Types::PhysPose& pose) -> Types::Entity& {
+            return mWorldManager.createArtifact(pose, mCarriedArtifactRadius, mCarriedArtifactMass, mCarriedArtifactValue, false);
+        });
 
-        auto& artifactEntity = mWorldManager.createArtifact(
-            Types::PhysPose{spawnPos, shipRot},
-            mCarriedArtifactRadius,
-            mCarriedArtifactMass,
-            mCarriedArtifactValue,
-            false
-        );
-
-        const JPH::Vec3 throwImpulse = shipVelocity + (globalForwardDirection * mCarriedArtifactMass * cArtifactThrowSpeed);
-        bodyInterface->AddImpulse(artifactEntity.physId, throwImpulse);
-        bodyInterface->AddImpulse(mEntity.physId, -throwImpulse);
-        updateShipMass(-mCarriedArtifactMass);
         mHasArtifact = false;
-        mWorldManager.CreateSound(spawnPos, Game::World::Engine::Audio::Sounds::cLaunch);
     }
 #endif
 

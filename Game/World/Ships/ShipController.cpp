@@ -76,7 +76,6 @@ namespace MaxDoF::Game::World::Ships
             }
         };
     }
-
     bool ShipController::updateKeyboard
     (
         float thrustMultiplier,
@@ -96,15 +95,15 @@ namespace MaxDoF::Game::World::Ships
             localThrust = localThrust.Normalized();
             JPH::Vec3 globalThrustDirection = mBodyInterface->GetRotation(shipBodyID) * localThrust;
 
-            JPH::Vec3 joltForce
+            JPH::Vec3 joltImpulse
             (
                 globalThrustDirection.GetX(),
                 globalThrustDirection.GetY(),
                 globalThrustDirection.GetZ()
             );
 
-            joltForce *= (thrustMultiplier);
-            mBodyInterface->AddForce(shipBodyID, joltForce);
+            joltImpulse *= (thrustMultiplier * timeSinceLast);
+            mBodyInterface->AddImpulse(shipBodyID, joltImpulse);
             return true;
         }
 
