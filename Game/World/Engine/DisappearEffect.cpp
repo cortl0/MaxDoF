@@ -30,6 +30,7 @@ namespace MaxDoF::Game::World::Engine
         constexpr float cDecay = -41.5888f;
         constexpr float cInitialLightPower = 25.0f;
         constexpr float cLightRadius = 20.0f;
+        constexpr float cExplosionMoveFactor = 0.25f;
         constexpr std::size_t cMaxBlastLights = 6;
 
         struct Blast
@@ -38,6 +39,7 @@ namespace MaxDoF::Game::World::Engine
             Ogre::HlmsUnlitDatablock* db{ nullptr };
             Ogre::Light* light{ nullptr };
             JPH::RVec3 pos;
+            JPH::Vec3 normal{ JPH::Vec3::sAxisY() };
             float growSpeed{ 0.0f };
             float lightPower{ 0.0f };
         };
@@ -186,9 +188,12 @@ namespace MaxDoF::Game::World::Engine
                         b.light->setPowerScale(b.lightPower);
                     }
 
-                    const JPH::Vec3 local(b.pos - ship);
+                    const float currentRadius = b.node->getScale().x + b.growSpeed * dt;
+                    b.node->setScale(Ogre::Vector3(currentRadius));
+
+                    const JPH::RVec3 centerWorld = b.pos + JPH::RVec3(b.normal) * static_cast<double>(currentRadius) * cExplosionMoveFactor;
+                    const JPH::Vec3 local(centerWorld - ship);
                     b.node->setPosition(local.GetX(), local.GetY(), local.GetZ());
-                    b.node->setScale(b.node->getScale() + b.growSpeed * dt);
                     ++i;
                 }
                 return true;
@@ -196,13 +201,20 @@ namespace MaxDoF::Game::World::Engine
         } gUpdater;
     }
 
-    void DisappearEffect::spawn(Common::World::Engine::Manager& manager, const JPH::RVec3& worldPos, float maxRadius)
+    void DisappearEffect::spawn(
+        Common::World::Engine::Manager& manager,
+        const JPH::RVec3& worldPos,
+        const JPH::Vec3& normal,
+        float maxRadius)
     {
         if (!gUpdater.mgr)
         {
             gUpdater.mgr = &manager;
             Ogre::Root::getSingleton().addFrameListener(&gUpdater);
         }
+
+        const JPH::Vec3 unitNormal = (normal.LengthSq() > 1e-6f) ? normal.Normalized() : JPH::Vec3::sAxisY();
+        constexpr float cInitialRadius = 0.04f;
 
         Ogre::HlmsMacroblock macro;
         macro.mDepthWrite = false;
@@ -216,9 +228,10 @@ namespace MaxDoF::Game::World::Engine
         db->setUseColour(true);
         db->setColour(Ogre::ColourValue(2.4f, 7.2f, cBlue, 1.0f));
 
-        const JPH::Vec3 local(worldPos - manager.getBodyInterface()->GetPosition(manager.getShipBodyId()));
+        const JPH::RVec3 startCenter = worldPos + JPH::RVec3(unitNormal) * static_cast<double>(cInitialRadius) * cExplosionMoveFactor;
+        const JPH::Vec3 local(startCenter - manager.getBodyInterface()->GetPosition(manager.getShipBodyId()));
         auto* node = manager.getGraphics().createSphere({ { local.GetX(), local.GetY(), local.GetZ() }, Ogre::Quaternion::IDENTITY }, 1.0f);
-        node->setScale(Ogre::Vector3(0.04f));
+        node->setScale(Ogre::Vector3(cInitialRadius));
 
         auto* item = static_cast<Ogre::Item*>(node->getAttachedObject(0));
         item->setDatablock(db);
@@ -227,12 +240,12 @@ namespace MaxDoF::Game::World::Engine
         Ogre::Light* light = gUpdater.acquireLight();
         if (light)
         {
-            light->setPowerScale(cInitialLightPower);
             node->attachObject(light);
+            light->setPowerScale(cInitialLightPower);
             light->setVisible(true);
         }
 
-        gUpdater.blasts.push_back({ node, db, light, worldPos, maxRadius, cInitialLightPower });
+        gUpdater.blasts.push_back({ node, db, light, worldPos, unitNormal, maxRadius, cInitialLightPower });
     }
 
     void DisappearEffect::clear()

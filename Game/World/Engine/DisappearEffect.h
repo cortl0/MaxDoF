@@ -7,6 +7,7 @@
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Math/Real.h>
+#include <Jolt/Math/Vec3.h>
 
 namespace MaxDoF::Common::World::Engine
 {
@@ -18,13 +19,12 @@ namespace MaxDoF::Game::World::Engine
     class DisappearEffect
     {
     public:
-        static void spawn
-        (
+        static void spawn(
             Common::World::Engine::Manager& manager,
             const JPH::RVec3& worldPos,
+            const JPH::Vec3& normal = JPH::Vec3::sAxisY(),
             float maxRadius = 50.0f
         );
-
         static void clear();
     };
 }

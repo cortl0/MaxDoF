@@ -182,7 +182,7 @@ namespace MaxDoF::Common::World::GameLogic
 
             checkArtifactDelivery(index1, type1, type2);
             checkArtifactDelivery(index2, type2, type1);
-{
+
 #ifdef MAXDOF_CLIENT_BUILD
             if
             (
@@ -190,11 +190,14 @@ namespace MaxDoF::Common::World::GameLogic
                 (needDestroy.second && type2 == Types::Entity::Type::cBullet)
             )
             {
-                Game::World::Engine::DisappearEffect::spawn(
-                    mWorldManager, contact.contactPoint);
+                const JPH::Vec3 toShip = JPH::Vec3(shipPos - contact.contactPoint);
+                const JPH::Vec3 outNormal = (contact.contactNormal.Dot(toShip) >= 0.0f)
+                    ? contact.contactNormal
+                    : -contact.contactNormal;
+                Game::World::Engine::DisappearEffect::spawn(mWorldManager, contact.contactPoint, outNormal);
             }
-#endif 
-}
+#endif
+
             if (needDestroy.first)
             {
                 if (type1 == Types::Entity::Type::cTurret)
