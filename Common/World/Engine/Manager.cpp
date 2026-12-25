@@ -17,6 +17,7 @@
 #include "Game/Core/Graphics/PlatformPaths.h"
 #include "Game/Core/Utils/Converters.h"
 #include "Game/Core/Utils/MeshProcedures.h"
+#include "Game/World/Engine/DisappearEffect.h"
 #endif
 
 namespace MaxDoF::Common::World::Engine
@@ -61,6 +62,9 @@ namespace MaxDoF::Common::World::Engine
 
     Manager::~Manager()
     {
+#ifdef MAXDOF_CLIENT_BUILD
+        Game::World::Engine::DisappearEffect::clear();
+#endif
     }
 
     void Manager::initialize(unsigned int maxBodies)
@@ -510,6 +514,7 @@ namespace MaxDoF::Common::World::Engine
             destroyEntity(idx);
 
 #ifdef MAXDOF_CLIENT_BUILD
+        Game::World::Engine::DisappearEffect::clear();
         Game::Core::Utils::removeMesh(mGraphics.cAsteroidMeshName);
 #endif
         mShipBodyId = JPH::BodyID();

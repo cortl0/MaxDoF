@@ -6,6 +6,10 @@
 #include "Common/World/GameLogic/BattleLogic.h"
 #include "Common/Types/LevelGraph.h"
 
+#ifdef MAXDOF_CLIENT_BUILD
+#include "Game/World/Engine/DisappearEffect.h"
+#endif
+
 namespace MaxDoF::Common::World::GameLogic
 {
     BattleLogic::BattleLogic(World::Engine::Manager& worldManager) :
@@ -178,7 +182,18 @@ namespace MaxDoF::Common::World::GameLogic
 
             checkArtifactDelivery(index1, type1, type2);
             checkArtifactDelivery(index2, type2, type1);
-
+{
+#ifdef MAXDOF_CLIENT_BUILD
+            if
+            (
+                (needDestroy.first && type1 == Types::Entity::Type::cBullet) ||
+                (needDestroy.second && type2 == Types::Entity::Type::cBullet)
+            )
+            {
+                Game::World::Engine::DisappearEffect::spawn(mWorldManager, contact.contactPoint, 1.5f);
+            }
+#endif 
+}
             if (needDestroy.first)
             {
                 if (type1 == Types::Entity::Type::cTurret)
