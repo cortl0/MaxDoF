@@ -5,49 +5,55 @@
 
 #include "Game/World/Ships/ShipController.h"
 
-#include <algorithm>
-
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
 
-#include "Common/Utils/Converters.h"
 #include "Common/Types/Telemetry.h"
+#include "Common/Utils/Converters.h"
 
 namespace MaxDoF::Game::World::Ships
 {
-    ShipController::ShipController(Common::World::Ships::Ship& ship, JPH::BodyInterface* bodyInterface) :
-        mShip(ship),
-        mBodyInterface(bodyInterface),
-        mThrustMultiplier(CalculateMaxEngineForce(0.5f, 1000.0f))
+    ShipController::ShipController(Common::World::Ships::Ship& ship, JPH::BodyInterface* bodyInterface)
+        : mShip(ship)
+        , mBodyInterface(bodyInterface)
+        , mMaxEngineThrustNewtons(calculateMaxEngineForce(0.5f, 1000.0f))
     {
     }
 
-    // Возвращает максимальную тягу реактора (Н) по радиусу (м) и массе (кг) корабля
-    const float ShipController::CalculateMaxEngineForce(float radius, float mass) noexcept
+    float ShipController::calculateMaxEngineForce(float radiusMeters, float massKg) noexcept
     {
-        constexpr float cRefRadius = 0.5f;      // Эталонный радиус (м)
-        constexpr float cRefMass   = 1000.0f;   // Эталонная масса (кг)
-        constexpr float cRefForce  = 20000.0f;  // Эталонная тяга (Н)
+        constexpr float cReferenceRadiusMeters = 0.5f;
+        constexpr float cReferenceMassKg       = 1000.0f;
+        constexpr float cReferenceForceNewtons = 20000.0f;
 
-        // Площадь сопел растёт пропорционально r², а удельная тяговооружённость зависит от плотности (m / r³)
-        const float areaRatio = (radius * radius) / (cRefRadius * cRefRadius);
-        const float refDensity = cRefMass / (cRefRadius * cRefRadius * cRefRadius);
-        const float density = mass / (radius * radius * radius);
+        const float areaRatio = (radiusMeters * radiusMeters) / (cReferenceRadiusMeters * cReferenceRadiusMeters);
+        const float referenceDensity = cReferenceMassKg / (cReferenceRadiusMeters * cReferenceRadiusMeters * cReferenceRadiusMeters);
+        const float density = massKg / (radiusMeters * radiusMeters * radiusMeters);
 
-        return cRefForce * areaRatio * (density / refDensity);
+        return cReferenceForceNewtons * areaRatio * (density / referenceDensity);
     }
 
-    Common::Types::Telemetry ShipController::ShipController::getTelemetry(float timeDelta)
+    Common::Types::Telemetry ShipController::getTelemetry(float deltaTimeSeconds)
     {
         const auto& shipEntity = mShip.getEntity();
-        JPH::Vec3 position = JPH::Vec3(mBodyInterface->GetPosition(shipEntity.physId));
-        JPH::Quat orientation = mBodyInterface->GetRotation(shipEntity.physId);
-        JPH::Vec3 floatDirection = orientation * -JPH::Vec3::sAxisZ();
-        JPH::RVec3 direction(floatDirection);
-        JPH::Vec3 angularVelocity = Common::Utils::getLocalAngularVelocities(mShipPreviousOrientation, orientation, timeDelta);
-        JPH::Vec3 linearVelocity = Common::Utils::getLocalLinearVelocities(mShipPreviousPosition, position, orientation, timeDelta);
+        const JPH::Vec3 position = JPH::Vec3(mBodyInterface->GetPosition(shipEntity.physId));
+        const JPH::Quat orientation = mBodyInterface->GetRotation(shipEntity.physId);
+        const JPH::Vec3 forwardDirection = orientation * (-JPH::Vec3::sAxisZ());
+        const JPH::Vec3 angularVelocity = Common::Utils::getLocalAngularVelocities(
+            mShipPreviousOrientation,
+            orientation,
+            deltaTimeSeconds
+        );
+        const JPH::Vec3 linearVelocity = Common::Utils::getLocalLinearVelocities(
+            mShipPreviousPosition,
+            position,
+            orientation,
+            deltaTimeSeconds
+        );
+
         mShipPreviousPosition = position;
         mShipPreviousOrientation = orientation;
+
         return Common::Types::Telemetry
         {
             .position = Common::Types::Telemetry::Vector
@@ -58,9 +64,9 @@ namespace MaxDoF::Game::World::Ships
             },
             .direction = Common::Types::Telemetry::Vector
             {
-                .x = static_cast<float>(direction.GetX()),
-                .y = static_cast<float>(direction.GetY()),
-                .z = static_cast<float>(direction.GetZ())
+                .x = forwardDirection.GetX(),
+                .y = forwardDirection.GetY(),
+                .z = forwardDirection.GetZ()
             },
             .localVelocity = Common::Types::Telemetry::Vector
             {
@@ -76,98 +82,32 @@ namespace MaxDoF::Game::World::Ships
             }
         };
     }
-    bool ShipController::updateKeyboard
-    (
-        float thrustMultiplier,
-        float timeSinceLast,
-        const ControllerData& mControllerData,
-        const JPH::BodyID& shipBodyID
-    )
-    {
-        if(mControllerData.moveDir != Ogre::Vector3::ZERO)
-        {
-            JPH::Vec3 localThrust = JPH::Vec3
-            {
-                mControllerData.moveDir.x,
-                mControllerData.moveDir.y,
-                mControllerData.moveDir.z
-            };
-            localThrust = localThrust.Normalized();
-            JPH::Vec3 globalThrustDirection = mBodyInterface->GetRotation(shipBodyID) * localThrust;
 
-            JPH::Vec3 joltImpulse
-            (
-                globalThrustDirection.GetX(),
-                globalThrustDirection.GetY(),
-                globalThrustDirection.GetZ()
-            );
-
-            joltImpulse *= (thrustMultiplier * timeSinceLast);
-            mBodyInterface->AddImpulse(shipBodyID, joltImpulse);
-            return true;
-        }
-
-        return false;
-    }
-
-    bool ShipController::updateMouse
-    (
-        float& thrustMultiplier,
-        float timeSinceLast,
-        const ControllerData& mControllerData,
-        const JPH::BodyID& shipBodyID
-    )
-    {
-        float mCameraYaw = -mControllerData.mouse_dx * mMouseSensitivityScale;
-        float mCameraPitch = -mControllerData.mouse_dy * mMouseSensitivityScale;
-        mShip.CreateBullet(timeSinceLast, mControllerData.leftMouseButtonPressed);
-
-        if(mCameraYaw != 0.0f || mCameraPitch != 0.0f)
-        {
-            mCameraPitch *= mSensitivityPitch;
-            JPH::Quat body_rotation = mBodyInterface->GetRotation(shipBodyID);
-            JPH::Vec3 global_torque;
-
-            if(mControllerData.rightMouseButtonPressed)
-            {
-                float mCameraRoll = mCameraYaw * mSensitivityRoll;
-                const JPH::Vec3 local_torque(mCameraPitch, 0.0f, mCameraRoll);
-                global_torque = body_rotation * local_torque;
-            }
-            else
-            {
-                mCameraYaw *= mSensitivityYaw;
-                const JPH::Vec3 local_torque(mCameraPitch, mCameraYaw, 0.0f);
-                global_torque = body_rotation * local_torque;
-            }
-
-            // Переводим импульс (Н·с) в эквивалентную среднюю силу тяги за кадр (Н) для проверки лимита двигателя
-            const float safeDt = std::max(timeSinceLast, 1e-4f);
-            float requiredForce = global_torque.Length() / safeDt;
-            if(requiredForce > thrustMultiplier)
-            {
-                requiredForce = thrustMultiplier;
-                global_torque = global_torque.Normalized() * (thrustMultiplier * safeDt);
-            }
-
-            mBodyInterface->AddAngularImpulse(shipBodyID, global_torque);
-            thrustMultiplier -= requiredForce;
-            return true;
-        }
-
-        return false;
-    }
-
-    bool ShipController::update(float timeSinceLast, const ControllerData& mControllerData)
+    bool ShipController::update(float deltaTimeSeconds, const ControllerData& controllerData)
     {
         const auto& shipEntity = mShip.getEntity();
-
-        if(!shipEntity.graphNode || !mBodyInterface || shipEntity.physId.IsInvalid())
+        if (!shipEntity.graphNode || !mBodyInterface || shipEntity.physId.IsInvalid())
             return false;
 
-        auto thrustMultiplier = mThrustMultiplier;
-        bool m = updateMouse(thrustMultiplier, timeSinceLast, mControllerData, shipEntity.physId);
-        bool k = updateKeyboard(thrustMultiplier, timeSinceLast, mControllerData, shipEntity.physId);
-        return k || m;
+        mShip.CreateBullet(deltaTimeSeconds, controllerData.leftMouseButtonPressed);
+
+        float remainingThrustNewtons = mMaxEngineThrustNewtons;
+        const bool rotationApplied = mAngularDrive.applyRotationTorque(
+            *mBodyInterface,
+            shipEntity.physId,
+            controllerData,
+            remainingThrustNewtons,
+            deltaTimeSeconds
+        );
+
+        const bool translationApplied = mLinearDrive.applyThrustImpulse(
+            *mBodyInterface,
+            shipEntity.physId,
+            controllerData.moveDir,
+            remainingThrustNewtons,
+            deltaTimeSeconds
+        );
+
+        return rotationApplied || translationApplied;
     }
 }
