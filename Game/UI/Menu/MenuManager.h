@@ -16,9 +16,10 @@ namespace MaxDoF::Game::UI::Menu
 {
     enum class SceneSelection
     {
-        QuestScene = 0,
-        RaceScene  = 1,
-        TestScene  = 2
+        QuestScene       = 0,
+        RaceScene        = 1,
+        TestScene        = 2,
+        CalibrationScene = 3
     };
 
     class MenuManager
@@ -51,7 +52,6 @@ namespace MaxDoF::Game::UI::Menu
         float mReflectionBoost{ 2.0f };
         bool mFullReflectionHrtf{ false };
         float mMouseSensitivity{ 1.0f };
-
 
         void renderMainScreen();
         void renderQuestSetupScreen();

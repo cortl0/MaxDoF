@@ -1,6 +1,7 @@
 menu.scene_quest = Quest
 menu.scene_race = Race
 menu.scene_test = Test Scene
+menu.scene_calibration = HRTF Calibration
 menu.settings = Settings
 menu.exit = Exit
 settings.title = Settings
@@ -66,4 +67,6 @@ help.scene.title = Mission Briefing
 help.scene.quest = QUEST OBJECTIVES:\n1. Locate the black Artifact sphere near the Yellow beacon and pick it up with [F].\n2. Deliver the Artifact to the Receiver cube near the Cyan beacon ([F] to launch it into the cube).\n3. After delivery, you may remain in free flight as long as you wish.\n\nHAZARDS & PICKUPS:\n- Wall turrets emit music and lead their shots (destroyed in 1 hit).\n- White glowing spheres restore 50% hull integrity.
 help.scene.race = RACE OBJECTIVES:\n- Navigate the figure-eight tunnel track in full zero-gravity.
 help.scene.test = TEST SANDBOX:\n- Experiment with zero-G inertia, 3D raytraced acoustics, weapons, and beacons.\n- Press [ESC] at any time to return to the main menu.
+help.scene.calibration = HRTF CALIBRATION STAND:\n- Use headphones (IEM recommended) to calibrate 3D spatial audio to your anatomy.\n- Press [Tab] to toggle calibration UI / head rotation, [ESC] to return to menu.
+
 help.close_hint = Press the same key or ESC to close

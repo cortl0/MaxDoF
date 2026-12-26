@@ -14,6 +14,7 @@
 #include <OgreTextureGpuManager.h>
 #include <OgreWindow.h>
 
+#include "Common/World/Scenes/CalibrationScene.h"
 #include "Common/World/Scenes/SceneQuest.h"
 #include "Common/World/Scenes/SceneRace.h"
 #include "Common/World/Scenes/SceneTest.h"
@@ -168,6 +169,10 @@ namespace MaxDoF::Game
 
             case UI::Menu::SceneSelection::TestScene:
                 mScene = std::make_unique<Common::World::Scenes::SceneTest>( mWorldManager );
+                break;
+
+            case UI::Menu::SceneSelection::CalibrationScene:
+                mScene = std::make_unique<Common::World::Scenes::CalibrationScene>( mWorldManager );
                 break;
 
             default:

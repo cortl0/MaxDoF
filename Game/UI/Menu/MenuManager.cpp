@@ -112,6 +112,14 @@ namespace MaxDoF::Game::UI::Menu
                     mCallbacks.onStartScene( SceneSelection::TestScene, mQuestConfig );
             }
 
+            mRenderer.spacing( 6.0f );
+
+            if( mRenderer.button( mLocalization.get( "menu.scene_calibration" ) ) )
+            {
+                if( mCallbacks.onStartScene )
+                    mCallbacks.onStartScene( SceneSelection::CalibrationScene, mQuestConfig );
+            }
+
             mRenderer.spacing( 14.0f );
 
             if( mRenderer.button( mLocalization.get( "menu.settings" ) ) )
