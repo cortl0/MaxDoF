@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 {
@@ -14,163 +15,188 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
     {
         constexpr double cPi = 3.14159265358979323846;
 
-        struct BiquadCoeffs
+        struct BiquadCoefficients
         {
-            float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f;
-            float a1 = 0.0f, a2 = 0.0f;
+            float b0 = 1.0f;
+            float b1 = 0.0f;
+            float b2 = 0.0f;
+            float a1 = 0.0f;
+            float a2 = 0.0f;
         };
 
-        struct SpatialBinauralParams
+        struct SpatialBinauralParameters
         {
-            double earLagL = 0.0;
-            double earLagR = 0.0;
-            double stepEarLagL = 0.0;
-            double stepEarLagR = 0.0;
+            double earLagLeft = 0.0;
+            double earLagRight = 0.0;
+            double stepEarLagLeft = 0.0;
+            double stepEarLagRight = 0.0;
 
-            float gainL = 0.0f;
-            float gainR = 0.0f;
-            float stepGainL = 0.0f;
-            float stepGainR = 0.0f;
+            float gainLeft = 0.0f;
+            float gainRight = 0.0f;
+            float stepGainLeft = 0.0f;
+            float stepGainRight = 0.0f;
 
-            float alphaShadowL = 0.98f;
-            float alphaShadowR = 0.98f;
+            float alphaShadowLeft = 0.98f;
+            float alphaShadowRight = 0.98f;
             float elevation = 0.0f;
             float frontBack = 1.0f;
         };
 
-        inline BiquadCoeffs MakePeakingEQ(float freqHz, float q, float gainDb, float sampleRate) noexcept
+        inline float DecibelsToLinearAmplitude(float decibels) noexcept
         {
-            const float A = std::pow(10.0f, gainDb / 40.0f);
-            const float w0 = 2.0f * static_cast<float>(cPi) * std::clamp(freqHz, 100.0f, sampleRate * 0.45f) / sampleRate;
-            const float cosW0 = std::cos(w0);
-            const float sinW0 = std::sin(w0);
-            const float alpha = sinW0 / (2.0f * std::max(0.1f, q));
+            return std::pow(10.0f, decibels / 20.0f);
+        }
 
-            const float a0 = 1.0f + alpha / A;
+        inline std::pair<float, float> ComputeEarBalanceMultipliers(float earBalanceDb) noexcept
+        {
+            if (earBalanceDb < 0.0f)
+                return { 1.0f, DecibelsToLinearAmplitude(earBalanceDb) };
+
+            if (earBalanceDb > 0.0f)
+                return { DecibelsToLinearAmplitude(-earBalanceDb), 1.0f };
+
+            return { 1.0f, 1.0f };
+        }
+
+        inline BiquadCoefficients CreatePeakingEqualizer(float frequencyHz, float qFactor, float gainDb, float sampleRate) noexcept
+        {
+            if (std::abs(gainDb) < 1e-4f)
+                return BiquadCoefficients{};
+
+            const float amplitude = std::pow(10.0f, gainDb / 40.0f);
+            const float clampedFreq = std::clamp(frequencyHz, 100.0f, sampleRate * 0.45f);
+            const float omega = 2.0f * static_cast<float>(cPi) * clampedFreq / sampleRate;
+            const float cosOmega = std::cos(omega);
+            const float sinOmega = std::sin(omega);
+            const float alpha = sinOmega / (2.0f * std::max(0.1f, qFactor));
+
+            const float a0 = 1.0f + alpha / amplitude;
             const float invA0 = 1.0f / a0;
 
-            return BiquadCoeffs{
-                .b0 = (1.0f + alpha * A) * invA0,
-                .b1 = (-2.0f * cosW0) * invA0,
-                .b2 = (1.0f - alpha * A) * invA0,
-                .a1 = (-2.0f * cosW0) * invA0,
-                .a2 = (1.0f - alpha / A) * invA0
+            return BiquadCoefficients{
+                .b0 = (1.0f + alpha * amplitude) * invA0,
+                .b1 = (-2.0f * cosOmega) * invA0,
+                .b2 = (1.0f - alpha * amplitude) * invA0,
+                .a1 = (-2.0f * cosOmega) * invA0,
+                .a2 = (1.0f - alpha / amplitude) * invA0
             };
         }
 
-        inline BiquadCoeffs MakeHighShelf(float freqHz, float gainDb, float sampleRate) noexcept
+        inline BiquadCoefficients CreateHighShelfFilter(float frequencyHz, float gainDb, float sampleRate) noexcept
         {
-            const float A = std::pow(10.0f, gainDb / 40.0f);
-            const float w0 = 2.0f * static_cast<float>(cPi) * std::clamp(freqHz, 200.0f, sampleRate * 0.45f) / sampleRate;
-            const float cosW0 = std::cos(w0);
-            const float sinW0 = std::sin(w0);
-            const float alpha = sinW0 * 0.70710678f;
-            const float twoSqrtAAlpha = 2.0f * std::sqrt(A) * alpha;
+            if (std::abs(gainDb) < 1e-4f)
+                return BiquadCoefficients{};
 
-            const float a0 = (A + 1.0f) - (A - 1.0f) * cosW0 + twoSqrtAAlpha;
+            const float amplitude = std::pow(10.0f, gainDb / 40.0f);
+            const float clampedFreq = std::clamp(frequencyHz, 200.0f, sampleRate * 0.45f);
+            const float omega = 2.0f * static_cast<float>(cPi) * clampedFreq / sampleRate;
+            const float cosOmega = std::cos(omega);
+            const float sinOmega = std::sin(omega);
+            const float alpha = sinOmega * 0.70710678f;
+            const float twoSqrtAAlpha = 2.0f * std::sqrt(amplitude) * alpha;
+
+            const float a0 = (amplitude + 1.0f) - (amplitude - 1.0f) * cosOmega + twoSqrtAAlpha;
             const float invA0 = 1.0f / a0;
 
-            return BiquadCoeffs{
-                .b0 = (A * ((A + 1.0f) + (A - 1.0f) * cosW0 + twoSqrtAAlpha)) * invA0,
-                .b1 = (-2.0f * A * ((A - 1.0f) + (A + 1.0f) * cosW0)) * invA0,
-                .b2 = (A * ((A + 1.0f) + (A - 1.0f) * cosW0 - twoSqrtAAlpha)) * invA0,
-                .a1 = (2.0f * ((A - 1.0f) - (A + 1.0f) * cosW0)) * invA0,
-                .a2 = ((A + 1.0f) - (A - 1.0f) * cosW0 - twoSqrtAAlpha) * invA0
+            return BiquadCoefficients{
+                .b0 = (amplitude * ((amplitude + 1.0f) + (amplitude - 1.0f) * cosOmega + twoSqrtAAlpha)) * invA0,
+                .b1 = (-2.0f * amplitude * ((amplitude - 1.0f) + (amplitude + 1.0f) * cosOmega)) * invA0,
+                .b2 = (amplitude * ((amplitude + 1.0f) + (amplitude - 1.0f) * cosOmega - twoSqrtAAlpha)) * invA0,
+                .a1 = (2.0f * ((amplitude - 1.0f) - (amplitude + 1.0f) * cosOmega)) * invA0,
+                .a2 = ((amplitude + 1.0f) - (amplitude - 1.0f) * cosOmega - twoSqrtAAlpha) * invA0
             };
         }
 
-        inline float ProcessBiquad(float in, const BiquadCoeffs& c, BiquadState& s) noexcept
+        inline float ProcessBiquadSample(float inputSample, const BiquadCoefficients& coeffs, BiquadState& state) noexcept
         {
-            const float out = c.b0 * in + s.z1;
-            s.z1 = c.b1 * in - c.a1 * out + s.z2;
-            s.z2 = c.b2 * in - c.a2 * out;
-            return out;
+            const float outputSample = coeffs.b0 * inputSample + state.z1;
+            state.z1 = coeffs.b1 * inputSample - coeffs.a1 * outputSample + state.z2;
+            state.z2 = coeffs.b2 * inputSample - coeffs.a2 * outputSample;
+            return outputSample;
         }
 
-        inline float ReadRingInterpolated(const float* ring, size_t writePos, double delaySamples) noexcept
+        inline float ReadRingBufferCubic(const float* ringBuffer, size_t writePosition, double delaySamples) noexcept
         {
             constexpr double cMaxSafeDelay = static_cast<double>(cRingBufferSize - cAudioFrameSize - 4);
             const double clampedDelay = std::clamp(delaySamples, 1.0, cMaxSafeDelay);
-            const size_t idx0 = static_cast<size_t>(clampedDelay);
-            const float frac = static_cast<float>(clampedDelay - static_cast<double>(idx0));
+            const size_t baseIndex = static_cast<size_t>(clampedDelay);
+            const float fraction = static_cast<float>(clampedDelay - static_cast<double>(baseIndex));
 
-            const size_t posM1 = (writePos - (idx0 - 1)) & cRingBufferMask;
-            const size_t pos0  = (writePos - idx0)       & cRingBufferMask;
-            const size_t pos1  = (writePos - (idx0 + 1)) & cRingBufferMask;
-            const float y0 = ring[posM1];
-            const float y1 = ring[pos0];
-            const float y2 = ring[pos1];
-            const float y3 = ring[(writePos - (idx0 + 2)) & cRingBufferMask];
+            const float y0 = ringBuffer[(writePosition - (baseIndex - 1)) & cRingBufferMask];
+            const float y1 = ringBuffer[(writePosition - baseIndex) & cRingBufferMask];
+            const float y2 = ringBuffer[(writePosition - (baseIndex + 1)) & cRingBufferMask];
+            const float y3 = ringBuffer[(writePosition - (baseIndex + 2)) & cRingBufferMask];
 
             const float c0 = y1;
             const float c1 = 0.5f * (y2 - y0);
             const float c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3;
             const float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
 
-            return ((c3 * frac + c2) * frac + c1) * frac + c0;
+            return ((c3 * fraction + c2) * fraction + c1) * fraction + c0;
         }
 
-        inline float ReadLinearInterpolated(const float* buf, size_t validSamples, double pos) noexcept
+        inline float ReadLinearBufferInterpolated(const float* buffer, size_t validSamples, double position) noexcept
         {
-            if (pos < 0.0 || validSamples == 0)
+            if (position < 0.0 || validSamples == 0)
                 return 0.0f;
 
-            const size_t idx0 = static_cast<size_t>(pos);
-            if (idx0 >= validSamples)
+            const size_t baseIndex = static_cast<size_t>(position);
+            if (baseIndex >= validSamples)
                 return 0.0f;
 
-            const float frac = static_cast<float>(pos - static_cast<double>(idx0));
-            const float s0 = buf[idx0];
-            const float s1 = (idx0 + 1 < validSamples) ? buf[idx0 + 1] : 0.0f;
-            return s0 + (s1 - s0) * frac;
+            const float fraction = static_cast<float>(position - static_cast<double>(baseIndex));
+            const float firstSample = buffer[baseIndex];
+            const float secondSample = (baseIndex + 1 < validSamples) ? buffer[baseIndex + 1] : 0.0f;
+            return firstSample + (secondSample - firstSample) * fraction;
         }
-
-        inline double StepDelayTracker(double rawTargetDelay, double& delay, double& velocity) noexcept
+        inline double StepSmoothedDelayTracker(double targetDelay, double& currentDelay, double& delayVelocity) noexcept
         {
             constexpr double cOmega = 0.00046;
-            constexpr double cOmegaSq = cOmega * cOmega;
+            constexpr double cOmegaSquared = cOmega * cOmega;
             constexpr double cTwoOmega = 2.0 * cOmega;
 
-            const double accel = cOmegaSq * (rawTargetDelay - delay) - cTwoOmega * velocity;
-            velocity = std::clamp(velocity + accel, -1.0, 0.5);
-            delay = std::max(0.0, delay + velocity);
-            return velocity;
+            const double acceleration = cOmegaSquared * (targetDelay - currentDelay) - cTwoOmega * delayVelocity;
+            delayVelocity = std::clamp(delayVelocity + acceleration, -1.0, 0.5);
+            currentDelay = std::max(0.0, currentDelay + delayVelocity);
+            return delayVelocity;
         }
 
-        void InitializeDelayIfNeeded(VoiceBufferMode bufferMode, double rawTargetDelay, BinauralPathState& state) noexcept
+        void InitializePathDelayIfNeeded(VoiceBufferMode bufferMode, double targetDelay, BinauralPathState& state) noexcept
         {
-            const bool isFirstInit = (state.smoothedDelay < 0.0);
-            const bool wasSilentRing = (bufferMode == VoiceBufferMode::ContinuousRing &&
-                                        state.prevGainL <= 1e-6f && state.prevGainR <= 1e-6f);
-            const bool bigJumpRing = (bufferMode == VoiceBufferMode::ContinuousRing &&
-                                      std::abs(rawTargetDelay - state.smoothedDelay) > 2100.0);
+            const bool isFirstInitialization = (state.smoothedDelay < 0.0);
+            const bool wasSilentRing =
+                (bufferMode == VoiceBufferMode::ContinuousRing && state.prevGainL <= 1e-6f && state.prevGainR <= 1e-6f);
+            const bool hasLargeRingJump =
+                (bufferMode == VoiceBufferMode::ContinuousRing && std::abs(targetDelay - state.smoothedDelay) > 2100.0);
 
-            if (isFirstInit || wasSilentRing || bigJumpRing)
-            {
-                state.smoothedDelay = rawTargetDelay;
-                state.delayVelocity = 0.0;
-                if (isFirstInit && bufferMode == VoiceBufferMode::OneShotLinear)
-                    state.readCursor = -rawTargetDelay;
-            }
+            if (!isFirstInitialization && !wasSilentRing && !hasLargeRingJump)
+                return;
+
+            state.smoothedDelay = targetDelay;
+            state.delayVelocity = 0.0;
+            if (isFirstInitialization && bufferMode == VoiceBufferMode::OneShotLinear)
+                state.readCursor = -targetDelay;
         }
 
-        bool ShouldSkipSilentOrPendingBlock(
+        bool ShouldSkipSilentOrPendingBlock
+        (
             VoiceBufferMode bufferMode,
             size_t bufferSize,
-            double rawTargetDelay,
+            double targetDelay,
             float baseGain,
-            BinauralPathState& state) noexcept
+            BinauralPathState& state
+        ) noexcept
         {
             if (bufferMode == VoiceBufferMode::OneShotLinear)
             {
                 if (state.readCursor >= static_cast<double>(bufferSize))
                     return true;
 
-                if (state.readCursor + static_cast<double>(cAudioFrameSize) < -32.0 && rawTargetDelay > 64.0)
+                if (state.readCursor + static_cast<double>(cAudioFrameSize) < -32.0 && targetDelay > 64.0)
                 {
-                    for (int s = 0; s < cAudioFrameSize; ++s)
+                    for (int sampleIdx = 0; sampleIdx < cAudioFrameSize; ++sampleIdx)
                     {
-                        const double step = StepDelayTracker(rawTargetDelay, state.smoothedDelay, state.delayVelocity);
+                        const double step = StepSmoothedDelayTracker(targetDelay, state.smoothedDelay, state.delayVelocity);
                         state.readCursor += (1.0 - step);
                     }
                     return true;
@@ -179,15 +205,15 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             else
             {
                 constexpr double cMaxRingDelay = static_cast<double>(cRingBufferSize - cAudioFrameSize - 4);
-                if (state.smoothedDelay >= cMaxRingDelay && rawTargetDelay >= cMaxRingDelay)
+                if (state.smoothedDelay >= cMaxRingDelay && targetDelay >= cMaxRingDelay)
                     return true;
             }
 
             if (baseGain < 0.0005f && state.prevGainL < 0.0005f && state.prevGainR < 0.0005f)
             {
-                for (int s = 0; s < cAudioFrameSize; ++s)
+                for (int sampleIdx = 0; sampleIdx < cAudioFrameSize; ++sampleIdx)
                 {
-                    const double step = StepDelayTracker(rawTargetDelay, state.smoothedDelay, state.delayVelocity);
+                    const double step = StepSmoothedDelayTracker(targetDelay, state.smoothedDelay, state.delayVelocity);
                     if (bufferMode == VoiceBufferMode::OneShotLinear)
                         state.readCursor += (1.0 - step);
                 }
@@ -196,211 +222,291 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
             return false;
         }
-         SpatialBinauralParams ComputeSpatialBinauralParams(
+
+        double ComputeWoodworthItdSamples(double headRadiusMeters, double sinAzimuth) noexcept
+        {
+            // Точная формула Вудворта для сферической головы: theta + sin(theta)
+            const double azimuthRadians = std::asin(sinAzimuth);
+            const double pathDifferenceFactor = azimuthRadians + sinAzimuth;
+            return (headRadiusMeters / AcousticConfig::cSpeedOfSound) *
+                pathDifferenceFactor *
+                static_cast<double>(cAudioSampleRate);
+        }
+
+        SpatialBinauralParameters ComputeSpatialBinauralParameters
+        (
             const Profile& profile,
             const AudioVec3& localDir,
             double distToListener,
             float baseGain,
-            BinauralPathState& state) noexcept
+            BinauralPathState& state
+        ) noexcept
         {
-            double nx = 0.0, ny = 0.0, nz = -1.0;
+            double dirX = 0.0;
+            double dirY = 0.0;
+            double dirZ = -1.0;
             if (distToListener > 1e-6)
             {
-                const double invD = 1.0 / distToListener;
-                nx = localDir.x * invD;
-                ny = localDir.y * invD;
-                nz = localDir.z * invD;
+                const double invDistance = 1.0 / distToListener;
+                dirX = localDir.x * invDistance;
+                dirY = localDir.y * invDistance;
+                dirZ = localDir.z * invDistance;
             }
 
-            const double sinAzimuth = std::clamp(nx, -1.0, 1.0);
-            const double approxAnglePlusSin = sinAzimuth * (2.0 + 0.25 * sinAzimuth * sinAzimuth);
-            const double itdSamples = (static_cast<double>(profile.headRadiusMeters) / AcousticConfig::cSpeedOfSound) *
-                approxAnglePlusSin * static_cast<double>(cAudioSampleRate);
+            const double sinAzimuth = profile.bypassSpatialHrtf ? 0.0 : std::clamp(dirX, -1.0, 1.0);
+            const double itdSamples = profile.bypassSpatialHrtf
+                ? 0.0
+                : ComputeWoodworthItdSamples(static_cast<double>(profile.headRadiusMeters), sinAzimuth);
 
-            SpatialBinauralParams p;
-            p.earLagL = std::max(0.0,  itdSamples);
-            p.earLagR = std::max(0.0, -itdSamples);
+            SpatialBinauralParameters params;
+            params.earLagLeft = std::max(0.0, itdSamples);
+            params.earLagRight = std::max(0.0, -itdSamples);
 
             if (state.prevEarLagL < 0.0)
             {
-                state.prevEarLagL = p.earLagL;
-                state.prevEarLagR = p.earLagR;
+                state.prevEarLagL = params.earLagLeft;
+                state.prevEarLagR = params.earLagRight;
             }
 
-            const double invBlockD = 1.0 / static_cast<double>(cAudioFrameSize);
-            p.stepEarLagL = (p.earLagL - state.prevEarLagL) * invBlockD;
-            p.stepEarLagR = (p.earLagR - state.prevEarLagR) * invBlockD;
+            const double invBlockDouble = 1.0 / static_cast<double>(cAudioFrameSize);
+            params.stepEarLagLeft = (params.earLagLeft - state.prevEarLagL) * invBlockDouble;
+            params.stepEarLagRight = (params.earLagRight - state.prevEarLagR) * invBlockDouble;
 
+            const auto [balanceLeft, balanceRight] = ComputeEarBalanceMultipliers(profile.earBalanceDb);
             const float pan = static_cast<float>(sinAzimuth);
-            p.gainL = baseGain * std::sqrt(0.5f * (1.0f - pan * profile.ildStrength));
-            p.gainR = baseGain * std::sqrt(0.5f * (1.0f + pan * profile.ildStrength));
+            const float spatialGainLeft = profile.bypassSpatialHrtf
+                ? 1.0f
+                : std::sqrt(0.5f * (1.0f - pan * profile.ildStrength));
+            const float spatialGainRight = profile.bypassSpatialHrtf
+                ? 1.0f
+                : std::sqrt(0.5f * (1.0f + pan * profile.ildStrength));
 
-            const float invBlock = 1.0f / static_cast<float>(cAudioFrameSize);
-            p.stepGainL = (p.gainL - state.prevGainL) * invBlock;
-            p.stepGainR = (p.gainR - state.prevGainR) * invBlock;
+            params.gainLeft = baseGain * balanceLeft * spatialGainLeft;
+            params.gainRight = baseGain * balanceRight * spatialGainRight;
 
-            const float sr = static_cast<float>(cAudioSampleRate);
-            const float shadowFreq = profile.headShadowCutoffHz;
-            const float baseAlpha = std::clamp(
-                (2.0f * static_cast<float>(cPi) * shadowFreq) / (sr + 2.0f * static_cast<float>(cPi) * shadowFreq),
-                0.1f,
+            const float invBlockFloat = 1.0f / static_cast<float>(cAudioFrameSize);
+            params.stepGainLeft = (params.gainLeft - state.prevGainL) * invBlockFloat;
+            params.stepGainRight = (params.gainRight - state.prevGainR) * invBlockFloat;
+
+            const float sampleRate = static_cast<float>(cAudioSampleRate);
+            const float twoPiShadowFreq = 2.0f * static_cast<float>(cPi) * profile.headShadowCutoffHz;
+            const float baseShadowAlpha = std::clamp(
+                twoPiShadowFreq / (sampleRate + twoPiShadowFreq),
+                0.05f,
                 0.98f
             );
-            p.alphaShadowL = (pan > 0.0f) ? (1.0f - pan * (1.0f - baseAlpha)) : 0.98f;
-            p.alphaShadowR = (pan < 0.0f) ? (1.0f + pan * (1.0f - baseAlpha)) : 0.98f;
-            p.elevation = std::clamp(static_cast<float>(ny), -1.0f, 1.0f);
-            p.frontBack = std::clamp(static_cast<float>(-nz), -1.0f, 1.0f);
 
-            return p;
+            params.alphaShadowLeft = (!profile.bypassSpatialHrtf && pan > 0.0f)
+                ? (1.0f - pan * (1.0f - baseShadowAlpha))
+                : 0.98f;
+            params.alphaShadowRight = (!profile.bypassSpatialHrtf && pan < 0.0f)
+                ? (1.0f + pan * (1.0f - baseShadowAlpha))
+                : 0.98f;
+
+            params.elevation = profile.bypassSpatialHrtf ? 0.0f : std::clamp(static_cast<float>(dirY), -1.0f, 1.0f);
+            params.frontBack = profile.bypassSpatialHrtf ? 1.0f : std::clamp(static_cast<float>(-dirZ), -1.0f, 1.0f);
+
+            return params;
+        }
+        inline float InterpolatePinnaNotchFrequency(float downHz, float horizonHz, float upHz, float elevation) noexcept
+        {
+            if (elevation >= 0.0f)
+                return horizonHz + elevation * (upHz - horizonHz);
+
+            return horizonHz + elevation * (horizonHz - downHz);
         }
 
-        void RenderFastReflectionBlock(
+        void RenderFastReflectionBlock
+        (
             VoiceBufferMode bufferMode,
             const float* sampleBuffer,
             size_t validSamples,
             size_t writeBasePos,
-            double rawTargetDelay,
+            double targetDelay,
             double totalPathMeters,
-            const SpatialBinauralParams& sp,
+            const SpatialBinauralParameters& spatialParams,
             BinauralPathState& state,
             float* outL,
-            float* outR) noexcept
+            float* outR
+        ) noexcept
         {
-            const float distHfDrop = std::clamp(static_cast<float>(totalPathMeters / 400.0), 0.0f, 0.7f);
-            const float reflAlphaL = std::clamp(sp.alphaShadowL * (1.0f - distHfDrop * 0.4f), 0.15f, 0.98f);
-            const float reflAlphaR = std::clamp(sp.alphaShadowR * (1.0f - distHfDrop * 0.4f), 0.15f, 0.98f);
+            const float distanceHfDrop = std::clamp(static_cast<float>(totalPathMeters / 400.0), 0.0f, 0.7f);
+            const float reflectionAlphaLeft = std::clamp(spatialParams.alphaShadowLeft * (1.0f - distanceHfDrop * 0.4f), 0.15f, 0.98f);
+            const float reflectionAlphaRight = std::clamp(spatialParams.alphaShadowRight * (1.0f - distanceHfDrop * 0.4f), 0.15f, 0.98f);
 
-            double curEarLagL = state.prevEarLagL;
-            double curEarLagR = state.prevEarLagR;
-            float curGainL = state.prevGainL;
-            float curGainR = state.prevGainR;
+            double currentEarLagLeft = state.prevEarLagL;
+            double currentEarLagRight = state.prevEarLagR;
+            float currentGainLeft = state.prevGainL;
+            float currentGainRight = state.prevGainR;
 
-            for (int s = 0; s < cAudioFrameSize; ++s)
+            for (int sampleIdx = 0; sampleIdx < cAudioFrameSize; ++sampleIdx)
             {
-                const double step = StepDelayTracker(rawTargetDelay, state.smoothedDelay, state.delayVelocity);
-                float rawL = 0.0f;
-                float rawR = 0.0f;
+                const double step = StepSmoothedDelayTracker(targetDelay, state.smoothedDelay, state.delayVelocity);
+                float rawLeft = 0.0f;
+                float rawRight = 0.0f;
 
                 if (bufferMode == VoiceBufferMode::OneShotLinear)
                 {
-                    rawL = ReadLinearInterpolated(sampleBuffer, validSamples, state.readCursor - curEarLagL);
-                    rawR = ReadLinearInterpolated(sampleBuffer, validSamples, state.readCursor - curEarLagR);
+                    rawLeft = ReadLinearBufferInterpolated(sampleBuffer, validSamples, state.readCursor - currentEarLagLeft);
+                    rawRight = ReadLinearBufferInterpolated(sampleBuffer, validSamples, state.readCursor - currentEarLagRight);
                     state.readCursor += (1.0 - step);
                 }
                 else
                 {
-                    const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
-                    rawL = ReadRingInterpolated(sampleBuffer, wPos, state.smoothedDelay + curEarLagL);
-                    rawR = ReadRingInterpolated(sampleBuffer, wPos, state.smoothedDelay + curEarLagR);
+                    const size_t writePos = (writeBasePos + static_cast<size_t>(sampleIdx)) & cRingBufferMask;
+                    rawLeft = ReadRingBufferCubic(sampleBuffer, writePos, state.smoothedDelay + currentEarLagLeft);
+                    rawRight = ReadRingBufferCubic(sampleBuffer, writePos, state.smoothedDelay + currentEarLagRight);
                 }
 
-                state.shadowL += reflAlphaL * (rawL - state.shadowL);
-                state.shadowR += reflAlphaR * (rawR - state.shadowR);
+                state.shadowL += reflectionAlphaLeft * (rawLeft - state.shadowL);
+                state.shadowR += reflectionAlphaRight * (rawRight - state.shadowR);
 
-                outL[s] += state.shadowL * curGainL;
-                outR[s] += state.shadowR * curGainR;
+                outL[sampleIdx] += state.shadowL * currentGainLeft;
+                outR[sampleIdx] += state.shadowR * currentGainRight;
 
-                curGainL += sp.stepGainL;
-                curGainR += sp.stepGainR;
-                curEarLagL += sp.stepEarLagL;
-                curEarLagR += sp.stepEarLagR;
+                currentGainLeft += spatialParams.stepGainLeft;
+                currentGainRight += spatialParams.stepGainRight;
+                currentEarLagLeft += spatialParams.stepEarLagLeft;
+                currentEarLagRight += spatialParams.stepEarLagRight;
             }
 
-            state.prevEarLagL = sp.earLagL;
-            state.prevEarLagR = sp.earLagR;
-            state.prevGainL = sp.gainL;
-            state.prevGainR = sp.gainR;
+            state.prevEarLagL = spatialParams.earLagLeft;
+            state.prevEarLagR = spatialParams.earLagRight;
+            state.prevGainL = spatialParams.gainLeft;
+            state.prevGainR = spatialParams.gainRight;
         }
 
-        void RenderFullPinnaBlock(
+        void RenderFullPinnaBlock
+        (
             const Profile& profile,
             VoiceBufferMode bufferMode,
             const float* sampleBuffer,
             size_t validSamples,
             size_t writeBasePos,
-            double rawTargetDelay,
+            double targetDelay,
             double totalPathMeters,
             bool ignoreDistanceAttenuation,
-            const SpatialBinauralParams& sp,
+            const SpatialBinauralParameters& spatialParams,
             BinauralPathState& state,
             float* outL,
-            float* outR) noexcept
+            float* outR
+        ) noexcept
         {
-            const float sr = static_cast<float>(cAudioSampleRate);
-            const float notchFreq = (sp.elevation >= 0.0f)
-                ? (profile.pinnaNotchHorizonHz + sp.elevation * (profile.pinnaNotchUpHz - profile.pinnaNotchHorizonHz))
-                : (profile.pinnaNotchHorizonHz + sp.elevation * (profile.pinnaNotchHorizonHz - profile.pinnaNotchDownHz));
+            const float sampleRate = static_cast<float>(cAudioSampleRate);
 
-            const float notchGainDb = profile.pinnaNotchDepthDb * (1.0f - 0.55f * std::max(0.0f, sp.elevation));
-            const BiquadCoeffs notchCoeffs = MakePeakingEQ(notchFreq, profile.pinnaNotchQ, notchGainDb, sr);
+            const float notchFreqLeft = InterpolatePinnaNotchFrequency(
+                profile.pinnaNotchDownLeftHz,
+                profile.pinnaNotchHorizonLeftHz,
+                profile.pinnaNotchUpLeftHz,
+                spatialParams.elevation
+            );
+            const float notchFreqRight = InterpolatePinnaNotchFrequency(
+                profile.pinnaNotchDownRightHz,
+                profile.pinnaNotchHorizonRightHz,
+                profile.pinnaNotchUpRightHz,
+                spatialParams.elevation
+            );
 
-            const float elevShelfDb = (sp.elevation >= 0.0f)
-                ? (sp.elevation * profile.topShelfGainDb)
-                : (-sp.elevation * profile.bottomShelfGainDb);
-            const float fbShelfDb = (sp.frontBack >= 0.0f)
-                ? (sp.frontBack * profile.frontPresenceGainDb)
-                : (sp.frontBack * 6.5f);
-            const float distDropDb = ignoreDistanceAttenuation
+            const float elevationDepthScale = 1.0f - 0.55f * std::max(0.0f, spatialParams.elevation);
+            const float notchGainLeftDb = profile.pinnaNotchDepthLeftDb * elevationDepthScale;
+            const float notchGainRightDb = profile.pinnaNotchDepthRightDb * elevationDepthScale;
+
+            const BiquadCoefficients notchCoeffsLeft = CreatePeakingEqualizer(
+                notchFreqLeft, profile.pinnaNotchQLeft, notchGainLeftDb, sampleRate
+            );
+            const BiquadCoefficients notchCoeffsRight = CreatePeakingEqualizer(
+                notchFreqRight, profile.pinnaNotchQRight, notchGainRightDb, sampleRate
+            );
+
+            const float frontPresenceAmount = profile.bypassSpatialHrtf
+                ? 0.0f
+                : std::max(0.0f, spatialParams.frontBack) * profile.frontPresenceGainDb;
+            const BiquadCoefficients presenceCoeffs = CreatePeakingEqualizer(
+                profile.frontPresenceFreqHz, 1.4f, frontPresenceAmount, sampleRate
+            );
+
+            const float elevationShelfDb = profile.bypassSpatialHrtf
+                ? 0.0f
+                : ((spatialParams.elevation >= 0.0f)
+                    ? (spatialParams.elevation * profile.topShelfGainDb)
+                    : (-spatialParams.elevation * profile.bottomShelfGainDb));
+            const float rearShelfDb = profile.bypassSpatialHrtf
+                ? 0.0f
+                : ((spatialParams.frontBack < 0.0f) ? (spatialParams.frontBack * 6.5f) : 0.0f);
+            const float distanceDropDb = ignoreDistanceAttenuation
                 ? 0.0f
                 : (-std::clamp(static_cast<float>(totalPathMeters / 80.0), 0.0f, 6.0f));
 
-            const float totalShelfDb = std::clamp(elevShelfDb + fbShelfDb + distDropDb, -18.0f, 9.0f);
-            const float shelfFreq = std::clamp(
-                profile.rearLowpassHz + sp.frontBack * 800.0f + sp.elevation * 1200.0f,
-                1800.0f,
-                7500.0f
+            const float totalShelfDb = std::clamp(elevationShelfDb + rearShelfDb + distanceDropDb, -24.0f, 15.0f);
+            const float shelfFrequencyHz = std::clamp(
+                profile.rearLowpassHz + spatialParams.frontBack * 800.0f + spatialParams.elevation * 1200.0f,
+                800.0f,
+                16000.0f
             );
-            const BiquadCoeffs shelfCoeffs = MakeHighShelf(shelfFreq, totalShelfDb, sr);
+            const BiquadCoefficients shelfCoeffs = CreateHighShelfFilter(shelfFrequencyHz, totalShelfDb, sampleRate);
 
-            double curEarLagL = state.prevEarLagL;
-            double curEarLagR = state.prevEarLagR;
-            float curGainL = state.prevGainL;
-            float curGainR = state.prevGainR;
+            double currentEarLagLeft = state.prevEarLagL;
+            double currentEarLagRight = state.prevEarLagR;
+            float currentGainLeft = state.prevGainL;
+            float currentGainRight = state.prevGainR;
 
-            for (int s = 0; s < cAudioFrameSize; ++s)
+            for (int sampleIdx = 0; sampleIdx < cAudioFrameSize; ++sampleIdx)
             {
-                const double step = StepDelayTracker(rawTargetDelay, state.smoothedDelay, state.delayVelocity);
-                float rawL = 0.0f;
-                float rawR = 0.0f;
+                const double step = StepSmoothedDelayTracker(targetDelay, state.smoothedDelay, state.delayVelocity);
+                float rawLeft = 0.0f;
+                float rawRight = 0.0f;
 
                 if (bufferMode == VoiceBufferMode::OneShotLinear)
                 {
-                    rawL = ReadLinearInterpolated(sampleBuffer, validSamples, state.readCursor - curEarLagL);
-                    rawR = ReadLinearInterpolated(sampleBuffer, validSamples, state.readCursor - curEarLagR);
+                    rawLeft = ReadLinearBufferInterpolated(sampleBuffer, validSamples, state.readCursor - currentEarLagLeft);
+                    rawRight = ReadLinearBufferInterpolated(sampleBuffer, validSamples, state.readCursor - currentEarLagRight);
                     state.readCursor += (1.0 - step);
                 }
                 else
                 {
-                    const size_t wPos = (writeBasePos + static_cast<size_t>(s)) & cRingBufferMask;
-                    rawL = ReadRingInterpolated(sampleBuffer, wPos, state.smoothedDelay + curEarLagL);
-                    rawR = ReadRingInterpolated(sampleBuffer, wPos, state.smoothedDelay + curEarLagR);
+                    const size_t writePos = (writeBasePos + static_cast<size_t>(sampleIdx)) & cRingBufferMask;
+                    rawLeft = ReadRingBufferCubic(sampleBuffer, writePos, state.smoothedDelay + currentEarLagLeft);
+                    rawRight = ReadRingBufferCubic(sampleBuffer, writePos, state.smoothedDelay + currentEarLagRight);
                 }
 
-                float procL = ProcessBiquad(rawL, notchCoeffs, state.notchL);
-                float procR = ProcessBiquad(rawR, notchCoeffs, state.notchR);
+                float processedLeft = ProcessBiquadSample(rawLeft, notchCoeffsLeft, state.notchL);
+                float processedRight = ProcessBiquadSample(rawRight, notchCoeffsRight, state.notchR);
 
-                procL = ProcessBiquad(procL, shelfCoeffs, state.shelfL);
-                procR = ProcessBiquad(procR, shelfCoeffs, state.shelfR);
-                state.shadowL += sp.alphaShadowL * (procL - state.shadowL);
-                state.shadowR += sp.alphaShadowR * (procR - state.shadowR);
+                processedLeft = ProcessBiquadSample(processedLeft, presenceCoeffs, state.presenceL);
+                processedRight = ProcessBiquadSample(processedRight, presenceCoeffs, state.presenceR);
 
-                outL[s] += state.shadowL * curGainL;
-                outR[s] += state.shadowR * curGainR;
+                processedLeft = ProcessBiquadSample(processedLeft, shelfCoeffs, state.shelfL);
+                processedRight = ProcessBiquadSample(processedRight, shelfCoeffs, state.shelfR);
 
-                curGainL += sp.stepGainL;
-                curGainR += sp.stepGainR;
-                curEarLagL += sp.stepEarLagL;
-                curEarLagR += sp.stepEarLagR;
+                if (profile.bypassSpatialHrtf)
+                {
+                    state.shadowL = processedLeft;
+                    state.shadowR = processedRight;
+                }
+                else
+                {
+                    state.shadowL += spatialParams.alphaShadowLeft * (processedLeft - state.shadowL);
+                    state.shadowR += spatialParams.alphaShadowRight * (processedRight - state.shadowR);
+                }
+
+                outL[sampleIdx] += state.shadowL * currentGainLeft;
+                outR[sampleIdx] += state.shadowR * currentGainRight;
+
+                currentGainLeft += spatialParams.stepGainLeft;
+                currentGainRight += spatialParams.stepGainRight;
+                currentEarLagLeft += spatialParams.stepEarLagLeft;
+                currentEarLagRight += spatialParams.stepEarLagRight;
             }
 
-            state.prevEarLagL = sp.earLagL;
-            state.prevEarLagR = sp.earLagR;
-            state.prevGainL = sp.gainL;
-            state.prevGainR = sp.gainR;
+            state.prevEarLagL = spatialParams.earLagLeft;
+            state.prevEarLagR = spatialParams.earLagRight;
+            state.prevGainL = spatialParams.gainLeft;
+            state.prevGainR = spatialParams.gainRight;
         }
     }
 
-    void Binaural::ProcessPath(
+    void Binaural::ProcessPath
+    (
         VoiceBufferMode bufferMode,
         const float* sampleBuffer,
         size_t bufferSize,
@@ -415,35 +521,56 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
         bool ignoreDistanceAttenuation,
         BinauralPathState& state,
         float* outL,
-        float* outR) const noexcept
+        float* outR
+    ) const noexcept
     {
-        const double rawTargetDelay = ignoreDistanceAttenuation
+        const double targetDelay = ignoreDistanceAttenuation
             ? 0.0
             : ((totalPathMeters / AcousticConfig::cSpeedOfSound) * static_cast<double>(cAudioSampleRate));
-        InitializeDelayIfNeeded(bufferMode, rawTargetDelay, state);
-        const double safeMin = static_cast<double>(minDistance);
-        const double safeTotalDist = std::max(safeMin, totalPathMeters);
-        const float distAtten = ignoreDistanceAttenuation ? 1.0f : static_cast<float>(safeMin / safeTotalDist);
-        const float baseGain = distAtten * pathEnergy;
-        if (ShouldSkipSilentOrPendingBlock(bufferMode, bufferSize, rawTargetDelay, baseGain, state))
+        InitializePathDelayIfNeeded(bufferMode, targetDelay, state);
+        const double safeMinDistance = static_cast<double>(minDistance);
+        const double safeTotalDistance = std::max(safeMinDistance, totalPathMeters);
+        const float distanceAttenuation = ignoreDistanceAttenuation
+            ? 1.0f
+            : static_cast<float>(safeMinDistance / safeTotalDistance);
+        const float baseGain = distanceAttenuation * pathEnergy;
+        if (ShouldSkipSilentOrPendingBlock(bufferMode, bufferSize, targetDelay, baseGain, state))
             return;
-        const SpatialBinauralParams spatialParams = ComputeSpatialBinauralParams
-        (
-            mProfile, localDir, distToListener, baseGain, state
-        );
+
+        const SpatialBinauralParameters spatialParams = ComputeSpatialBinauralParameters
+            (mProfile, localDir, distToListener, baseGain, state);
+
         if (isReflection && !mFullReflectionHrtf)
         {
             RenderFastReflectionBlock
             (
-                bufferMode, sampleBuffer, validSamples, writeBasePos,
-                rawTargetDelay, totalPathMeters, spatialParams, state, outL, outR
+                bufferMode,
+                sampleBuffer,
+                validSamples,
+                writeBasePos,
+                targetDelay,
+                totalPathMeters,
+                spatialParams,
+                state,
+                outL,
+                outR
             );
             return;
         }
         RenderFullPinnaBlock
         (
-            mProfile, bufferMode, sampleBuffer, validSamples, writeBasePos,
-            rawTargetDelay, totalPathMeters, ignoreDistanceAttenuation, spatialParams, state, outL, outR
+            mProfile,
+            bufferMode,
+            sampleBuffer,
+            validSamples,
+            writeBasePos,
+            targetDelay,
+            totalPathMeters,
+            ignoreDistanceAttenuation,
+            spatialParams,
+            state,
+            outL,
+            outR
         );
     }
 }

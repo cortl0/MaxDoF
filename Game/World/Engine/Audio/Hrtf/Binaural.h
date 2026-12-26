@@ -17,7 +17,11 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
         float z1 = 0.0f;
         float z2 = 0.0f;
 
-        void Reset() noexcept { z1 = 0.0f; z2 = 0.0f; }
+        void Reset() noexcept
+        {
+            z1 = 0.0f;
+            z2 = 0.0f;
+        }
     };
 
     struct BinauralPathState
@@ -32,6 +36,8 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
 
         BiquadState notchL{};
         BiquadState notchR{};
+        BiquadState presenceL{};
+        BiquadState presenceR{};
         BiquadState shelfL{};
         BiquadState shelfR{};
 
@@ -49,6 +55,8 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
             prevGainR = 0.0f;
             notchL.Reset();
             notchR.Reset();
+            presenceL.Reset();
+            presenceR.Reset();
             shelfL.Reset();
             shelfR.Reset();
             shadowL = 0.0f;
@@ -59,11 +67,23 @@ namespace MaxDoF::Game::World::Engine::Audio::Hrtf
     class Binaural
     {
     public:
-        void SetFullReflectionHrtf(bool enabled) noexcept { mFullReflectionHrtf = enabled; }
-        void SetProfile(const Profile& profile) noexcept { mProfile = profile; }
-        const Profile& GetProfile() const noexcept { return mProfile; }
+        void SetFullReflectionHrtf(bool enabled) noexcept
+        {
+            mFullReflectionHrtf = enabled;
+        }
 
-        void ProcessPath(
+        void SetProfile(const Profile& profile) noexcept
+        {
+            mProfile = profile;
+        }
+
+        const Profile& GetProfile() const noexcept
+        {
+            return mProfile;
+        }
+
+        void ProcessPath
+        (
             VoiceBufferMode bufferMode,
             const float* sampleBuffer,
             size_t bufferSize,
