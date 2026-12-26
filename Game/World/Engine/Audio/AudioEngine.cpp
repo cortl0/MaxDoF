@@ -16,6 +16,8 @@
 
 #include "Barrel.h"
 #include "BuoyPing.h"
+#include "CalibrationImpulse.h"
+#include "CalibrationNoise.h"
 #include "Explosion.h"
 #include "Launch.h"
 #include "Music.h"
@@ -26,6 +28,11 @@ namespace MaxDoF::Game::World::Engine::Audio
 {
     namespace
     {
+        bool IsCalibrationSoundType(Sounds sound) noexcept
+        {
+            return sound == Sounds::cCalibrationNoise || sound == Sounds::cCalibrationImpulse;
+        }
+
         const std::array<AudioVec3, 12>& GetIcosahedronDirs()
         {
             static const std::array<AudioVec3, 12> dirs = []() {
@@ -42,7 +49,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             return dirs;
         }
 
-        // Перевод мирового вектора (target - listener) в локальные координаты головы слушателя
         inline AudioVec3 WorldToListenerLocal(const AudioVec3& worldDelta, const AudioQuat& q) noexcept
         {
             const double qx = -static_cast<double>(q.x);
@@ -61,7 +67,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             };
         }
 
-        // Поворот локального вектора в мировые координаты кватернионом слушателя
         inline AudioVec3 ListenerLocalToWorld(const AudioVec3& localVec, const AudioQuat& q) noexcept
         {
             const double qx = static_cast<double>(q.x);
@@ -88,7 +93,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         mMasterL.resize(cAudioFrameSize, 0.0f);
         mMasterR.resize(cAudioFrameSize, 0.0f);
 
-        mVoices.reserve(74);
+        mVoices.reserve(76);
         CreateVoice(Sounds::cShipEngine);
         for (int i = 0; i < 6;  ++i) CreateVoice(Sounds::cBarrel);
         for (int i = 0; i < 14; ++i) CreateVoice(Sounds::cExplosion);
@@ -96,7 +101,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         for (int i = 0; i < 16; ++i) CreateVoice(Sounds::cMusic);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyPing);
         for (int i = 0; i < 12; ++i) CreateVoice(Sounds::cBuoyRadio);
-        for (int i = 0; i < 2; ++i) CreateVoice(Sounds::cVictory);
+        for (int i = 0; i < 2;  ++i) CreateVoice(Sounds::cVictory);
+        CreateVoice(Sounds::cCalibrationNoise);
+        CreateVoice(Sounds::cCalibrationImpulse);
     }
 
     AudioEngine::~AudioEngine()
@@ -110,14 +117,16 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::unique_ptr<dsp> dspInstance;
         switch (type)
         {
-            case Sounds::cBarrel:       dspInstance = std::make_unique<Barrel>(); break;
-            case Sounds::cExplosion:    dspInstance = std::make_unique<Explosion>(); break;
-            case Sounds::cLaunch:       dspInstance = std::make_unique<Launch>(); break;
-            case Sounds::cMusic:        dspInstance = std::make_unique<Music>(); break;
-            case Sounds::cShipEngine:   dspInstance = std::make_unique<ShipEngine>(); break;
+            case Sounds::cBarrel:             dspInstance = std::make_unique<Barrel>(); break;
+            case Sounds::cExplosion:          dspInstance = std::make_unique<Explosion>(); break;
+            case Sounds::cLaunch:             dspInstance = std::make_unique<Launch>(); break;
+            case Sounds::cMusic:              dspInstance = std::make_unique<Music>(); break;
+            case Sounds::cShipEngine:         dspInstance = std::make_unique<ShipEngine>(); break;
             case Sounds::cBuoyPing:
-            case Sounds::cBuoyRadio:    dspInstance = std::make_unique<BuoyPing>(); break;
-            case Sounds::cVictory:      dspInstance = std::make_unique<Victory>(); break;
+            case Sounds::cBuoyRadio:          dspInstance = std::make_unique<BuoyPing>(); break;
+            case Sounds::cVictory:            dspInstance = std::make_unique<Victory>(); break;
+            case Sounds::cCalibrationNoise:   dspInstance = std::make_unique<CalibrationNoise>(); break;
+            case Sounds::cCalibrationImpulse: dspInstance = std::make_unique<CalibrationImpulse>(); break;
             default: return;
         }
 
@@ -141,6 +150,7 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         mVoices.push_back(std::move(v));
     }
+
     AudioEngine::Voice* AudioEngine::AcquireVoiceSlot(Sounds sound)
     {
         Voice* chosen = nullptr;
@@ -159,13 +169,14 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
         return chosen;
     }
-
-    void AudioEngine::TraceAcousticPaths(
+    void AudioEngine::TraceAcousticPaths
+    (
         const AudioVec3& sourcePos,
         const AudioVec3& listenerPos,
         bool& outDirectVisible,
         std::array<AcousticBounce, cMaxAcousticBounces>& outBounces,
-        size_t& outNumBounces) const
+        size_t& outNumBounces
+    ) const
     {
         outNumBounces = 0;
         outDirectVisible = true;
@@ -173,7 +184,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         if (!mRayCastFunc)
             return;
 
-        // 1. Проверка прямой видимости между источником и слушателем
         const AudioVec3 toListener{
             listenerPos.x - sourcePos.x,
             listenerPos.y - sourcePos.y,
@@ -192,7 +202,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                 outDirectVisible = false;
         }
 
-        // 2. Выпускаем 12 лучей из источника с зеркальными отскоками и отбираем топ-24 по полной длине пути
         std::array<std::pair<double, AcousticBounce>, 128> candidates{};
         size_t candidateCount = 0;
 
@@ -248,7 +257,6 @@ namespace MaxDoF::Game::World::Engine::Audio
                     };
                 }
 
-                // Зеркальное отражение луча: R = D - 2*(D·N)*N
                 const double dotDN = rayDir.x * hit.hitNormal.x + rayDir.y * hit.hitNormal.y + rayDir.z * hit.hitNormal.z;
                 rayDir = AudioVec3{
                     rayDir.x - 2.0 * dotDN * hit.hitNormal.x,
@@ -304,6 +312,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             mVoices[i].timeLeft = 0.0f;
             mVoices[i].numBounces = 0;
             mVoices[i].isHeadphoneCue = false;
+            if (IsCalibrationSoundType(mVoices[i].type))
+                mVoices[i].faust.SetParam("engage", 0.0f);
         }
 
         if (!mVoices.empty())
@@ -346,7 +356,6 @@ namespace MaxDoF::Game::World::Engine::Audio
         std::lock_guard<std::mutex> lock(mStateMutex);
         mHrtf.SetProfile(profile);
     }
-
     void AudioEngine::SetPlayerEngineState(const AudioVec3& localThrustDir, float thrustPower, bool active)
     {
         AudioVec3 listenerPos{};
@@ -418,15 +427,15 @@ namespace MaxDoF::Game::World::Engine::Audio
 
     void AudioEngine::UpdateWorldFrame(float dt, const AudioVec3& listenerWorldPos, const AudioQuat& listenerRot)
     {
-        struct MusicToTrace
+        struct VoiceToTrace
         {
             size_t voiceIndex = 0;
             uint32_t generation = 0;
             AudioVec3 worldPos{};
         };
 
-        std::array<MusicToTrace, 16> musicToTrace{};
-        size_t numMusicToTrace = 0;
+        std::array<VoiceToTrace, 20> voicesToTrace{};
+        size_t numVoicesToTrace = 0;
 
         {
             std::lock_guard<std::mutex> lock(mStateMutex);
@@ -449,42 +458,54 @@ namespace MaxDoF::Game::World::Engine::Audio
             mTimeSinceWorldFrame = 0.0f;
             mEngineTraceTimer += dt;
             mMusicTraceTimer += dt;
+            mCalibrationTraceTimer += dt;
 
             const bool shouldTraceMusic = (mMusicTraceTimer >= AcousticConfig::cEngineTracePeriod);
             if (shouldTraceMusic)
                 mMusicTraceTimer = 0.0f;
 
+            const bool shouldTraceCalib = (mCalibrationTraceTimer >= AcousticConfig::cEngineTracePeriod);
+            if (shouldTraceCalib)
+                mCalibrationTraceTimer = 0.0f;
+
             for (size_t i = 1; i < mVoices.size(); ++i)
             {
-                if (mVoices[i].timeLeft > 0.0f)
+                if (mVoices[i].timeLeft <= 0.0f)
+                    continue;
+
+                if (!IsCalibrationSoundType(mVoices[i].type))
                 {
                     mVoices[i].timeLeft -= dt;
                     if (mVoices[i].timeLeft < 0.0f)
                         mVoices[i].timeLeft = 0.0f;
+                }
 
-                    if (shouldTraceMusic &&
-                        mVoices[i].timeLeft > 0.0f &&
-                        mVoices[i].type == Sounds::cMusic &&
-                        numMusicToTrace < musicToTrace.size())
-                    {
-                        musicToTrace[numMusicToTrace++] = MusicToTrace{
-                            i,
-                            mVoices[i].generation,
-                            mVoices[i].worldPos
-                        };
-                    }
+                const bool isActiveMusic = (shouldTraceMusic && mVoices[i].type == Sounds::cMusic);
+                const bool isActiveCalib = (shouldTraceCalib &&
+                                            IsCalibrationSoundType(mVoices[i].type) &&
+                                            !mCalibrationIgnoreDistanceAndEcho);
+
+                if (mVoices[i].timeLeft > 0.0f &&
+                    (isActiveMusic || isActiveCalib) &&
+                    numVoicesToTrace < voicesToTrace.size())
+                {
+                    voicesToTrace[numVoicesToTrace++] = VoiceToTrace{
+                        i,
+                        mVoices[i].generation,
+                        mVoices[i].worldPos
+                    };
                 }
             }
         }
 
-        for (size_t m = 0; m < numMusicToTrace; ++m)
+        for (size_t m = 0; m < numVoicesToTrace; ++m)
         {
             bool directVis = true;
             std::array<AcousticBounce, cMaxAcousticBounces> tracedBounces{};
             size_t tracedCount = 0;
 
             TraceAcousticPaths(
-                musicToTrace[m].worldPos,
+                voicesToTrace[m].worldPos,
                 listenerWorldPos,
                 directVis,
                 tracedBounces,
@@ -492,8 +513,8 @@ namespace MaxDoF::Game::World::Engine::Audio
             );
 
             std::lock_guard<std::mutex> lock(mStateMutex);
-            Voice& v = mVoices[musicToTrace[m].voiceIndex];
-            if (v.timeLeft > 0.0f && v.generation == musicToTrace[m].generation)
+            Voice& v = mVoices[voicesToTrace[m].voiceIndex];
+            if (v.timeLeft > 0.0f && v.generation == voicesToTrace[m].generation)
             {
                 v.directVisible = directVis;
                 v.numBounces = tracedCount;
@@ -544,6 +565,87 @@ namespace MaxDoF::Game::World::Engine::Audio
                 v.numBounces = 0;
                 v.faust.SetParam("engage", 0.0f);
                 break;
+            }
+        }
+    }
+
+    void AudioEngine::StartCalibrationSound(Sounds sound, const AudioVec3& worldPos, bool ignoreDistanceAndEcho)
+    {
+        if (!IsCalibrationSoundType(sound))
+            return;
+
+        StopCalibrationSound();
+
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        mCalibrationIgnoreDistanceAndEcho = ignoreDistanceAndEcho;
+        mCalibrationTraceTimer = AcousticConfig::cEngineTracePeriod;
+
+        Voice* chosen = AcquireVoiceSlot(sound);
+        if (!chosen)
+            return;
+
+        ++chosen->generation;
+        chosen->worldPos = worldPos;
+        chosen->shipAttached = false;
+        chosen->directVisible = true;
+        chosen->isHeadphoneCue = ignoreDistanceAndEcho;
+        chosen->numBounces = 0;
+        chosen->minDistance = 1.0f;
+        chosen->timeLeft = 1e8f;
+        chosen->faust.SetParam("engage", 1.0f);
+    }
+
+    void AudioEngine::StopCalibrationSound()
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            if (!IsCalibrationSoundType(mVoices[i].type))
+                continue;
+
+            mVoices[i].timeLeft = 0.0f;
+            mVoices[i].numBounces = 0;
+            mVoices[i].isHeadphoneCue = false;
+            mVoices[i].faust.SetParam("engage", 0.0f);
+        }
+    }
+
+    void AudioEngine::SetCalibrationSoundPosition(const AudioVec3& worldPos)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            if (IsCalibrationSoundType(mVoices[i].type) && mVoices[i].timeLeft > 0.0f)
+                mVoices[i].worldPos = worldPos;
+        }
+    }
+
+    void AudioEngine::SetCalibrationSoundParam(const std::string& paramName, float value)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            if (IsCalibrationSoundType(mVoices[i].type))
+                mVoices[i].faust.SetParam(paramName, value);
+        }
+    }
+
+    void AudioEngine::SetCalibrationIgnoreDistanceAndEcho(bool ignoreDistanceAndEcho)
+    {
+        std::lock_guard<std::mutex> lock(mStateMutex);
+        mCalibrationIgnoreDistanceAndEcho = ignoreDistanceAndEcho;
+        mCalibrationTraceTimer = AcousticConfig::cEngineTracePeriod;
+
+        for (size_t i = 1; i < mVoices.size(); ++i)
+        {
+            if (!IsCalibrationSoundType(mVoices[i].type) || mVoices[i].timeLeft <= 0.0f)
+                continue;
+
+            mVoices[i].isHeadphoneCue = ignoreDistanceAndEcho;
+            if (ignoreDistanceAndEcho)
+            {
+                mVoices[i].directVisible = true;
+                mVoices[i].numBounces = 0;
             }
         }
     }
@@ -678,7 +780,6 @@ namespace MaxDoF::Game::World::Engine::Audio
             mDeviceId = 0;
         }
     }
-
     void AudioEngine::RenderAudio(float* interleavedOut)
     {
         float reflectionBoost = AcousticConfig::cReflectionBoost;
@@ -700,7 +801,7 @@ namespace MaxDoF::Game::World::Engine::Audio
             size_t numBounces = 0;
         };
 
-        std::array<VoiceSnapshot, 80> snapshots{};
+        std::array<VoiceSnapshot, 84> snapshots{};
         const size_t voiceCount = std::min(mVoices.size(), snapshots.size());
         AudioVec3 listenerPos{};
         AudioQuat listenerRot{};
@@ -895,6 +996,7 @@ namespace MaxDoF::Game::World::Engine::Audio
                 v.bounceFilters[b].prevGainR = 0.0f;
             }
         }
+
         constexpr float cAttackCoeff  = 0.02f;
         constexpr float cReleaseCoeff = 0.00015f;
         constexpr float cThreshold    = 1.6f;
@@ -927,8 +1029,9 @@ namespace MaxDoF::Game::World::Engine::Audio
         }
 
         if (offsetFrames < totalFrames)
-        {
-            std::memset(out + offsetFrames * 2, 0, static_cast<size_t>(totalFrames - offsetFrames) * sizeof(float) * 2);
-        }
+    {
+
+    std::memset(out + offsetFrames * 2, 0, static_cast<size_t>(totalFrames - offsetFrames) * sizeof(float) * 2);
+    }
     }
 }

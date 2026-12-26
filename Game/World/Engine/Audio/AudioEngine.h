@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include <SDL.h>
@@ -51,6 +52,12 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         void StopWorldEvent(Sounds sound, const AudioVec3& worldPos);
 
+        void StartCalibrationSound(Sounds sound, const AudioVec3& worldPos, bool ignoreDistanceAndEcho);
+        void StopCalibrationSound();
+        void SetCalibrationSoundPosition(const AudioVec3& worldPos);
+        void SetCalibrationSoundParam(const std::string& paramName, float value);
+        void SetCalibrationIgnoreDistanceAndEcho(bool ignoreDistanceAndEcho);
+
     private:
         struct Voice
         {
@@ -80,7 +87,8 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         void CreateVoice(Sounds type);
         Voice* AcquireVoiceSlot(Sounds sound);
-        void TraceAcousticPaths(
+        void TraceAcousticPaths
+        (
             const AudioVec3& sourcePos,
             const AudioVec3& listenerPos,
             bool& outDirectVisible,
@@ -103,18 +111,20 @@ namespace MaxDoF::Game::World::Engine::Audio
         AudioVec3 mListenerWorldPos{};
         AudioVec3 mListenerVelocity{};
         float mTimeSinceWorldFrame = 0.0f;
-        AudioQuat mListenerRot{0.0f, 0.0f, 0.0f, 1.0f};
-        AudioVec3 mEngineOffset{0.0, 0.0, 0.45};
+        AudioQuat mListenerRot{ 0.0f, 0.0f, 0.0f, 1.0f };
+        AudioVec3 mEngineOffset{ 0.0, 0.0, 0.45 };
         float mEngineThrust = 1.0f;
         bool mEngineActive = false;
 
         float mEngineTraceTimer = 0.0f;
         float mMusicTraceTimer = 0.0f;
+        float mCalibrationTraceTimer = 0.0f;
+        bool mCalibrationIgnoreDistanceAndEcho = true;
         std::array<AcousticBounce, cMaxAcousticBounces> mCachedEngineBounces{};
         size_t mNumCachedEngineBounces = 0;
 
         SDL_AudioDeviceID mDeviceId = 0;
-        std::atomic<bool> mRunning{false};
+        std::atomic<bool> mRunning{ false };
         float mLimiterEnvelope = 0.0f;
         float mReflectionBoost = AcousticConfig::cReflectionBoost;
     };

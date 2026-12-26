@@ -94,4 +94,44 @@ namespace MaxDoF::Game::World::Engine::Audio
 
         mEngine->StopWorldEvent(sound, worldPos);
     }
-} // namespace MaxDoF::Game::World::Engine::Audio
+
+        void AudioSystem::StartCalibrationSound(Sounds sound, const AudioVec3& worldPos, bool ignoreDistanceAndEcho)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->StartCalibrationSound(sound, worldPos, ignoreDistanceAndEcho);
+    }
+
+    void AudioSystem::StopCalibrationSound()
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->StopCalibrationSound();
+    }
+
+    void AudioSystem::SetCalibrationSoundPosition(const AudioVec3& worldPos)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->SetCalibrationSoundPosition(worldPos);
+    }
+
+    void AudioSystem::SetCalibrationSoundParam(const std::string& paramName, float value)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->SetCalibrationSoundParam(paramName, value);
+    }
+
+    void AudioSystem::SetCalibrationIgnoreDistanceAndEcho(bool ignoreDistanceAndEcho)
+    {
+        if (!mEngine)
+            return;
+
+        mEngine->SetCalibrationIgnoreDistanceAndEcho(ignoreDistanceAndEcho);
+    }
+}

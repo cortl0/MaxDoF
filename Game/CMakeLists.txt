@@ -81,6 +81,8 @@ create_audio_library(MaxDoFAudio ${MAXDOF_PATH_DEPENDENCIES})
 
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Barrel.dsp" "Barrel")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/BuoyPing.dsp" "BuoyPing")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/CalibrationImpulse.dsp" "CalibrationImpulse")
+add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/CalibrationNoise.dsp" "CalibrationNoise")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Engine.dsp" "ShipEngine")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Explosion.dsp" "Explosion")
 add_faust_dsp(MaxDoFAudio "Game/World/Engine/Audio/Dsp/Launch.dsp" "Launch")

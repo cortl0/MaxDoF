@@ -13,6 +13,8 @@ namespace MaxDoF::Game::World::Engine::Audio
         cBarrel,
         cBuoyPing,
         cBuoyRadio,
+        cCalibrationImpulse,
+        cCalibrationNoise,
         cExplosion,
         cLaunch,
         cMusic,

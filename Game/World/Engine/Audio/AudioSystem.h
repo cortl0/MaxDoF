@@ -6,6 +6,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "AudioExport.h"
 #include "AudioTypes.h"
@@ -36,6 +37,12 @@ namespace MaxDoF::Game::World::Engine::Audio
         void SetHrtfProfile(const Hrtf::Profile& profile);
         void SetReflectionBoost(float boost);
         void StopEvent(Sounds sound, const AudioVec3& worldPos);
+
+        void StartCalibrationSound(Sounds sound, const AudioVec3& worldPos, bool ignoreDistanceAndEcho);
+        void StopCalibrationSound();
+        void SetCalibrationSoundPosition(const AudioVec3& worldPos);
+        void SetCalibrationSoundParam(const std::string& paramName, float value);
+        void SetCalibrationIgnoreDistanceAndEcho(bool ignoreDistanceAndEcho);
 
     private:
         std::unique_ptr<AudioEngine> mEngine;
