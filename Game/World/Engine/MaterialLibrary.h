@@ -40,6 +40,7 @@ namespace MaxDoF::Game::World::Engine
         Ogre::String getBlackArtifactMaterialName() const;
         Ogre::String getWhiteMedkitMaterialName() const;
         Ogre::String getBuoyMaterialName(Common::Types::BuoyColor color) const;
+        Ogre::String getTranslucentHeadMaterialName() const;
 
         void applyTextureToItem(Ogre::Item* item, const Ogre::String& textureFileName) const;
         void applyUniqueTextureToItem(

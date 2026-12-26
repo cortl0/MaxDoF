@@ -172,6 +172,29 @@ namespace MaxDoF::Game::World::Engine
         return ensureUnlitColorMaterial("BuoyMaterial_Blue", Ogre::ColourValue(0.15f, 0.55f, 1.0f, 1.0f));
     }
 
+    Ogre::String MaterialLibrary::getTranslucentHeadMaterialName() const
+    {
+        const Ogre::String matName = "CalibrationHeadMaterial_Translucent";
+        auto* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        auto* hlmsUnlit = static_cast<Ogre::HlmsUnlit*>(hlmsManager->getHlms(Ogre::HLMS_UNLIT));
+        if (!hlmsUnlit->getDatablock(matName))
+        {
+            Ogre::HlmsMacroblock macro;
+            macro.mDepthWrite = false;
+            macro.mCullMode = Ogre::CULL_NONE;
+
+            Ogre::HlmsBlendblock blend;
+            blend.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
+
+            auto* unlitDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(
+                hlmsUnlit->createDatablock(matName, matName, macro, blend, Ogre::HlmsParamVec())
+            );
+            unlitDatablock->setUseColour(true);
+            unlitDatablock->setColour(Ogre::ColourValue(0.18f, 0.92f, 1.0f, 0.30f));
+        }
+        return matName;
+    }
+
     void MaterialLibrary::applyTextureToItem(Ogre::Item* item, const Ogre::String& textureFileName) const
     {
         if (!item)

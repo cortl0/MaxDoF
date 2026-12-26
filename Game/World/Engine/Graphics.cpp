@@ -226,6 +226,26 @@ namespace MaxDoF::Game::World::Engine
         return node;
     }
 
+    Ogre::SceneNode*
+    Graphics::createTranslucentHeadSphere
+    (
+        const Common::Types::GraphPose& pose,
+        float radius,
+        Ogre::SceneNode* parent
+    )
+    {
+        auto* node = createSphere(pose, radius, parent);
+        if (node && node->numAttachedObjects() > 0)
+        {
+            if (auto* item = dynamic_cast<Ogre::Item*>(node->getAttachedObject(0)))
+            {
+                item->setDatablock(mMaterialLibrary.getTranslucentHeadMaterialName());
+                item->setCastShadows(false);
+            }
+        }
+        return node;
+    }
+
     Ogre::SceneNode* Graphics::createBuoySphere(
         const Common::Types::GraphPose& pose,
         float radius,

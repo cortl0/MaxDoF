@@ -102,6 +102,13 @@ namespace MaxDoF::Game::World::Engine
             Common::Types::Entity::Type entityType = Common::Types::Entity::Type::cOtherObject
         );
 
+        Ogre::SceneNode* createTranslucentHeadSphere
+        (
+            const Common::Types::GraphPose& pose,
+            float radius,
+            Ogre::SceneNode* parent = nullptr
+        );
+
         UI::TextOverlayManager& getTextOverlayManager() noexcept { return mTextOverlayManager; }
         void setPositionOfGlobalStaticNode(const Ogre::Vector3&);
         void printAllMaterials();

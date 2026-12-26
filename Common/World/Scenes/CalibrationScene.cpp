@@ -10,6 +10,7 @@
 
 #ifdef MAXDOF_CLIENT_BUILD
 #include <Jolt/Physics/Body/BodyInterface.h>
+#include <OgreItem.h>
 #include <OgreSceneManager.h>
 
 #include "Common/World/Maps/HighLevelGraph.h"
@@ -66,6 +67,9 @@ namespace MaxDoF::Common::World::Scenes
         mBattleLogic.SetShip(mShip.get());
 
 #ifdef MAXDOF_CLIENT_BUILD
+        if (mShip->getEntity().graphNode)
+            mShip->getEntity().graphNode->setVisible(false, true);
+
         const std::string dataDir = Game::Core::Graphics::PlatformPaths::getDataPath();
         mDefaultProfile.LoadFromFile(dataDir + "HrtfProfile.cfg");
         mProfile = mDefaultProfile;
@@ -108,15 +112,15 @@ namespace MaxDoF::Common::World::Scenes
         auto& graphics = mWorldManager.getGraphics();
         auto* sceneManager = graphics.getGraphicsSystem()->getSceneManager();
 
-        mHeadVisualNode = graphics.createBuoySphere(
+        const float initialHeadRadius = std::max(0.004f, mProfile.headRadiusMeters);
+        mHeadVisualNode = graphics.createTranslucentHeadSphere(
             Types::GraphPose{ Ogre::Vector3::ZERO, Ogre::Quaternion::IDENTITY },
-            0.5f,
-            Types::BuoyColor::Cyan
+            initialHeadRadius
         );
 
         mSourceVisualNode = graphics.createBuoySphere(
             Types::GraphPose{ Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Quaternion::IDENTITY },
-            0.06f,
+            0.05f,
             Types::BuoyColor::Yellow
         );
 
@@ -274,6 +278,7 @@ namespace MaxDoF::Common::World::Scenes
     void CalibrationScene::applyProfileToAudio()
     {
         mWorldManager.setHrtfProfile(mProfile);
+        updateVisualNodesTransform();
     }
 
     void CalibrationScene::resetProfileToDefault()
@@ -449,22 +454,24 @@ namespace MaxDoF::Common::World::Scenes
         if (mHeadVisualNode)
         {
             const bool showHeadSphere = (mCameraViewMode == CameraViewMode::RearObserver);
-            mHeadVisualNode->setVisible(showHeadSphere);
-            const float headDiameterMeters = mProfile.headRadiusMeters * 2.0f;
-            mHeadVisualNode->setScale(Ogre::Vector3::UNIT_SCALE * headDiameterMeters);
+            mHeadVisualNode->setVisible(showHeadSphere, true);
+            const float visualDiameterMeters = std::max(0.008f, mProfile.headRadiusMeters * 2.0f);
+            mHeadVisualNode->setScale(Ogre::Vector3(visualDiameterMeters, visualDiameterMeters, visualDiameterMeters));
             mHeadVisualNode->setPosition(Ogre::Vector3::ZERO);
+            mHeadVisualNode->_getFullTransformUpdated();
         }
 
         if (mSourceVisualNode)
         {
             const bool showSourceSphere = !mBlindMetrics.active;
-            mSourceVisualNode->setVisible(showSourceSphere);
+            mSourceVisualNode->setVisible(showSourceSphere, true);
             const JPH::Vec3 relativeSourcePos = JPH::Vec3(mSourceWorldPos - listenerPos);
             mSourceVisualNode->setPosition(
                 relativeSourcePos.GetX(),
                 relativeSourcePos.GetY(),
                 relativeSourcePos.GetZ()
             );
+            mSourceVisualNode->_getFullTransformUpdated();
         }
     }
 #endif

@@ -6,6 +6,7 @@
 #include "Game/UI/CalibrationWindow.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 
 #include "Game/UI/UiScale.h"
@@ -15,6 +16,46 @@ namespace MaxDoF::Game::UI
     namespace
     {
         constexpr float cTooltipDelaySeconds = 0.25f;
+
+        bool RenderWrappedButton(const std::string& label, bool isFirstInGroup, bool isHighlighted = false)
+        {
+            const ImGuiStyle& style = ImGui::GetStyle();
+            const float buttonWidth = ImGui::CalcTextSize(label.c_str()).x + style.FramePadding.x * 2.0f;
+            const float windowRightEdge = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+
+            if (!isFirstInGroup)
+            {
+                const float nextRightEdge = ImGui::GetItemRectMax().x + style.ItemSpacing.x + buttonWidth;
+                if (nextRightEdge < windowRightEdge)
+                    ImGui::SameLine();
+            }
+
+            if (isHighlighted)
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.85f, 1.0f));
+
+            const bool clicked = ImGui::Button(label.c_str());
+
+            if (isHighlighted)
+                ImGui::PopStyleColor();
+
+            return clicked;
+        }
+
+        bool RenderFullWidthSliderFloat
+        (
+            const std::string& label,
+            const char* hiddenId,
+            float* value,
+            float minValue,
+            float maxValue,
+            const char* format,
+            ImGuiSliderFlags flags = 0
+        )
+        {
+            ImGui::TextWrapped("%s", label.c_str());
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            return ImGui::SliderFloat(hiddenId, value, minValue, maxValue, format, flags);
+        }
     }
 
     void CalibrationWindow::resetState() noexcept
@@ -122,10 +163,10 @@ namespace MaxDoF::Game::UI
             return;
         }
 
-        const float panelWidth = std::min(screenWidth * 0.44f, 640.0f * uiScale);
+        const float panelWidth = std::min(screenWidth * 0.48f, 700.0f * uiScale);
         const float panelMaxHeight = screenHeight - 48.0f * uiScale;
         ImGui::SetNextWindowPos(ImVec2(24.0f * uiScale, 24.0f * uiScale), ImGuiCond_Always);
-        ImGui::SetNextWindowSizeConstraints(ImVec2(panelWidth, 200.0f * uiScale), ImVec2(panelWidth, panelMaxHeight));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(panelWidth, 240.0f * uiScale), ImVec2(panelWidth, panelMaxHeight));
         ImGui::SetNextWindowBgAlpha(0.92f);
 
         constexpr ImGuiWindowFlags windowFlags =
@@ -140,16 +181,22 @@ namespace MaxDoF::Game::UI
             renderHeaderControls(scene, loc, deltaTimeSeconds);
             ImGui::Separator();
 
-            if (mCurrentStep == 0)
-                renderStepPrepareAndBalance(scene, loc, deltaTimeSeconds);
-            else if (mCurrentStep == 1)
-                renderStepHorizontalAndHead(scene, loc, deltaTimeSeconds);
-            else if (mCurrentStep == 2)
-                renderStepElevationAndFrontBack(scene, loc, deltaTimeSeconds);
-            else if (mCurrentStep == 3)
-                renderStepTrials(scene, loc, false, deltaTimeSeconds);
-            else
-                renderStepTrials(scene, loc, true, deltaTimeSeconds);
+            const float childMaxHeight = std::max(140.0f * uiScale, panelMaxHeight - 170.0f * uiScale);
+            ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, childMaxHeight));
+            if (ImGui::BeginChild("MaxDoF_CalibStepScroll", ImVec2(0.0f, 0.0f), ImGuiChildFlags_AutoResizeY))
+            {
+                if (mCurrentStep == 0)
+                    renderStepPrepareAndBalance(scene, loc, deltaTimeSeconds);
+                else if (mCurrentStep == 1)
+                    renderStepHorizontalAndHead(scene, loc, deltaTimeSeconds);
+                else if (mCurrentStep == 2)
+                    renderStepElevationAndFrontBack(scene, loc, deltaTimeSeconds);
+                else if (mCurrentStep == 3)
+                    renderStepTrials(scene, loc, false, deltaTimeSeconds);
+                else
+                    renderStepTrials(scene, loc, true, deltaTimeSeconds);
+            }
+            ImGui::EndChild();
         }
         ImGui::End();
 
@@ -174,14 +221,8 @@ namespace MaxDoF::Game::UI
 
         for (int idx = 0; idx < 5; ++idx)
         {
-            if (idx > 0)
-                ImGui::SameLine();
-
             const bool isSelected = (mCurrentStep == idx);
-            if (isSelected)
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.85f, 1.0f));
-
-            if (ImGui::Button(loc.get(stepKeys[idx]).c_str()))
+            if (RenderWrappedButton(loc.get(stepKeys[idx]), idx == 0, isSelected))
             {
                 mCurrentStep = idx;
                 scene.cancelBlindTrial();
@@ -191,9 +232,6 @@ namespace MaxDoF::Game::UI
                 if (mCurrentStep == 0)
                     scene.setSourceAnglesDegrees(0.0f, 0.0f);
             }
-
-            if (isSelected)
-                ImGui::PopStyleColor();
         }
 
         ImGui::Spacing();
@@ -208,8 +246,7 @@ namespace MaxDoF::Game::UI
             scene.setCameraViewMode(CalibrationScene::CameraViewMode::RearObserver);
         renderTooltipWithDelay(loc.get("calib.tip.cam_rear").c_str(), deltaTimeSeconds);
 
-        ImGui::SameLine();
-        if (ImGui::Button(loc.get("calib.btn.save").c_str()))
+        if (RenderWrappedButton(loc.get("calib.btn.save"), false))
         {
             if (scene.saveProfileToUserFile())
             {
@@ -219,8 +256,7 @@ namespace MaxDoF::Game::UI
         }
         renderTooltipWithDelay(loc.get("calib.tip.save").c_str(), deltaTimeSeconds);
 
-        ImGui::SameLine();
-        if (ImGui::Button(loc.get("calib.btn.reset").c_str()))
+        if (RenderWrappedButton(loc.get("calib.btn.reset"), false))
         {
             scene.resetProfileToDefault();
             scene.getProfile().bypassSpatialHrtf = (mCurrentStep == 0);
@@ -253,21 +289,21 @@ namespace MaxDoF::Game::UI
         if (ImGui::RadioButton(loc.get("calib.signal.impulse").c_str(), &signalIndex, 1))
             scene.setSignalType(CalibrationScene::SignalType::Impulse);
 
-        if (ImGui::SliderFloat(loc.get("calib.signal.tilt").c_str(), &mSignalTilt, -1.0f, 1.0f, "%.2f"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.signal.tilt"), "##SignalTilt", &mSignalTilt, -1.0f, 1.0f, "%.2f"))
             scene.setSignalParam("tilt", mSignalTilt);
         renderTooltipWithDelay(loc.get("calib.tip.signal_tilt").c_str(), deltaTimeSeconds);
 
-        if (ImGui::SliderFloat(loc.get("calib.signal.softness").c_str(), &mSignalSoftness, 0.0f, 1.0f, "%.2f"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.signal.softness"), "##SignalSoft", &mSignalSoftness, 0.0f, 1.0f, "%.2f"))
             scene.setSignalParam("softness", mSignalSoftness);
         renderTooltipWithDelay(loc.get("calib.tip.signal_softness").c_str(), deltaTimeSeconds);
 
-        if (ImGui::SliderFloat(loc.get("calib.signal.pulse_rate").c_str(), &mSignalPulseRate, 0.0f, 8.0f, "%.2f Hz"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.signal.pulse_rate"), "##SignalRate", &mSignalPulseRate, 0.0f, 8.0f, "%.2f Hz"))
             scene.setSignalParam("pulse_rate", mSignalPulseRate);
         renderTooltipWithDelay(loc.get("calib.tip.signal_pulse_rate").c_str(), deltaTimeSeconds);
 
         if (scene.getSignalType() == CalibrationScene::SignalType::Noise)
         {
-            if (ImGui::SliderFloat(loc.get("calib.signal.pulse_depth").c_str(), &mSignalPulseDepth, 0.0f, 1.0f, "%.2f"))
+            if (RenderFullWidthSliderFloat(loc.get("calib.signal.pulse_depth"), "##SignalDepth", &mSignalPulseDepth, 0.0f, 1.0f, "%.2f"))
                 scene.setSignalParam("pulse_depth", mSignalPulseDepth);
 
             ImGui::Checkbox(loc.get("calib.signal.custom_eq_toggle").c_str(), &mShowCustomSignalEq);
@@ -275,24 +311,23 @@ namespace MaxDoF::Game::UI
 
             if (mShowCustomSignalEq)
             {
-                if (ImGui::SliderFloat(loc.get("calib.signal.eq_freq").c_str(), &mCustomEqFreqHz, 40.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic))
+                if (RenderFullWidthSliderFloat(loc.get("calib.signal.eq_freq"), "##CustomEqFreq", &mCustomEqFreqHz, 40.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic))
                     scene.setSignalParam("eq_freq", mCustomEqFreqHz);
 
-                if (ImGui::SliderFloat(loc.get("calib.signal.eq_gain").c_str(), &mCustomEqGainDb, -24.0f, 24.0f, "%.1f dB"))
+                if (RenderFullWidthSliderFloat(loc.get("calib.signal.eq_gain"), "##CustomEqGain", &mCustomEqGainDb, -24.0f, 24.0f, "%.1f dB"))
                     scene.setSignalParam("eq_gain", mCustomEqGainDb);
 
-                if (ImGui::SliderFloat(loc.get("calib.signal.eq_q").c_str(), &mCustomEqQ, 0.3f, 12.0f, "%.2f"))
+                if (RenderFullWidthSliderFloat(loc.get("calib.signal.eq_q"), "##CustomEqQ", &mCustomEqQ, 0.3f, 12.0f, "%.2f"))
                     scene.setSignalParam("eq_q", mCustomEqQ);
             }
         }
 
         ImGui::Separator();
         auto& profile = scene.getProfile();
-        if (ImGui::SliderFloat(loc.get("calib.param.ear_balance").c_str(), &profile.earBalanceDb, -60.0f, 60.0f, "%.1f dB"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.param.ear_balance"), "##EarBalance", &profile.earBalanceDb, -60.0f, 60.0f, "%.1f dB"))
             scene.applyProfileToAudio();
         renderTooltipWithDelay(loc.get("calib.tip.ear_balance").c_str(), deltaTimeSeconds);
     }
-
     void CalibrationWindow::renderStepHorizontalAndHead
     (
         Common::World::Scenes::CalibrationScene& scene,
@@ -314,7 +349,7 @@ namespace MaxDoF::Game::UI
             scene.setAutoOrbitEnabled(autoOrbit);
 
         float azimuth = scene.getSourceAzimuthDegrees();
-        if (ImGui::SliderFloat(loc.get("calib.orbit.azimuth").c_str(), &azimuth, -180.0f, 180.0f, "%.1f deg"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.orbit.azimuth"), "##HorizAzimuth", &azimuth, -180.0f, 180.0f, "%.1f deg"))
         {
             scene.setAutoOrbitEnabled(false);
             scene.setSourceAnglesDegrees(azimuth, scene.getSourceElevationDegrees());
@@ -324,21 +359,22 @@ namespace MaxDoF::Game::UI
         auto& profile = scene.getProfile();
 
         float headDiameterMeters = profile.headRadiusMeters * 2.0f;
-        if (ImGui::SliderFloat(loc.get("calib.param.head_diameter").c_str(), &headDiameterMeters, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic))
+        if (RenderFullWidthSliderFloat(loc.get("calib.param.head_diameter"), "##HeadDiameter", &headDiameterMeters, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic))
         {
             profile.headRadiusMeters = headDiameterMeters * 0.5f;
             scene.applyProfileToAudio();
         }
         renderTooltipWithDelay(loc.get("calib.tip.head_diameter").c_str(), deltaTimeSeconds);
 
-        if (ImGui::SliderFloat(loc.get("calib.param.ild_strength").c_str(), &profile.ildStrength, 0.0f, 1.0f, "%.2f"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.param.ild_strength"), "##IldStrength", &profile.ildStrength, 0.0f, 1.0f, "%.2f"))
             scene.applyProfileToAudio();
         renderTooltipWithDelay(loc.get("calib.tip.ild_strength").c_str(), deltaTimeSeconds);
 
-        if (ImGui::SliderFloat(loc.get("calib.param.head_shadow").c_str(), &profile.headShadowCutoffHz, 200.0f, 16000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic))
+        if (RenderFullWidthSliderFloat(loc.get("calib.param.head_shadow"), "##HeadShadow", &profile.headShadowCutoffHz, 200.0f, 16000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic))
             scene.applyProfileToAudio();
         renderTooltipWithDelay(loc.get("calib.tip.head_shadow").c_str(), deltaTimeSeconds);
     }
+
     void CalibrationWindow::renderStepElevationAndFrontBack
     (
         Common::World::Scenes::CalibrationScene& scene,
@@ -353,9 +389,9 @@ namespace MaxDoF::Game::UI
         float azimuth = scene.getSourceAzimuthDegrees();
         float elevation = scene.getSourceElevationDegrees();
         bool anglesChanged = false;
-        if (ImGui::SliderFloat(loc.get("calib.orbit.azimuth").c_str(), &azimuth, -180.0f, 180.0f, "%.1f deg"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.orbit.azimuth"), "##ElevAzimuth", &azimuth, -180.0f, 180.0f, "%.1f deg"))
             anglesChanged = true;
-        if (ImGui::SliderFloat(loc.get("calib.orbit.elevation").c_str(), &elevation, -90.0f, 90.0f, "%.1f deg"))
+        if (RenderFullWidthSliderFloat(loc.get("calib.orbit.elevation"), "##ElevAngle", &elevation, -90.0f, 90.0f, "%.1f deg"))
             anglesChanged = true;
         if (anglesChanged)
         {
@@ -367,43 +403,43 @@ namespace MaxDoF::Game::UI
         auto& profile = scene.getProfile();
         bool changed = false;
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_down_l").c_str(), &profile.pinnaNotchDownLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_down_l"), "##NotchDownL", &profile.pinnaNotchDownLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_down").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_down_r").c_str(), &profile.pinnaNotchDownRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_down_r"), "##NotchDownR", &profile.pinnaNotchDownRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_down").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_hor_l").c_str(), &profile.pinnaNotchHorizonLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_hor_l"), "##NotchHorL", &profile.pinnaNotchHorizonLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_hor").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_hor_r").c_str(), &profile.pinnaNotchHorizonRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_hor_r"), "##NotchHorR", &profile.pinnaNotchHorizonRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_hor").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_up_l").c_str(), &profile.pinnaNotchUpLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_up_l"), "##NotchUpL", &profile.pinnaNotchUpLeftHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_up").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_up_r").c_str(), &profile.pinnaNotchUpRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_up_r"), "##NotchUpR", &profile.pinnaNotchUpRightHz, 1500.0f, 18000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.notch_up").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_depth_l").c_str(), &profile.pinnaNotchDepthLeftDb, -30.0f, 0.0f, "%.1f dB");
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_depth_r").c_str(), &profile.pinnaNotchDepthRightDb, -30.0f, 0.0f, "%.1f dB");
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_q_l").c_str(), &profile.pinnaNotchQLeft, 0.3f, 15.0f, "%.2f");
-        changed |= ImGui::SliderFloat(loc.get("calib.param.notch_q_r").c_str(), &profile.pinnaNotchQRight, 0.3f, 15.0f, "%.2f");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_depth_l"), "##NotchDepthL", &profile.pinnaNotchDepthLeftDb, -30.0f, 0.0f, "%.1f dB");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_depth_r"), "##NotchDepthR", &profile.pinnaNotchDepthRightDb, -30.0f, 0.0f, "%.1f dB");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_q_l"), "##NotchQL", &profile.pinnaNotchQLeft, 0.3f, 15.0f, "%.2f");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.notch_q_r"), "##NotchQR", &profile.pinnaNotchQRight, 0.3f, 15.0f, "%.2f");
 
         ImGui::Separator();
-        changed |= ImGui::SliderFloat(loc.get("calib.param.front_freq").c_str(), &profile.frontPresenceFreqHz, 800.0f, 8000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.front_freq"), "##FrontFreq", &profile.frontPresenceFreqHz, 800.0f, 8000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.front_presence").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.front_gain").c_str(), &profile.frontPresenceGainDb, -6.0f, 15.0f, "%.1f dB");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.front_gain"), "##FrontGain", &profile.frontPresenceGainDb, -6.0f, 15.0f, "%.1f dB");
         renderTooltipWithDelay(loc.get("calib.tip.front_presence").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.rear_lowpass").c_str(), &profile.rearLowpassHz, 800.0f, 16000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.rear_lowpass"), "##RearLP", &profile.rearLowpassHz, 800.0f, 16000.0f, "%.0f Hz", ImGuiSliderFlags_Logarithmic);
         renderTooltipWithDelay(loc.get("calib.tip.rear_lowpass").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.top_shelf").c_str(), &profile.topShelfGainDb, -18.0f, 15.0f, "%.1f dB");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.top_shelf"), "##TopShelf", &profile.topShelfGainDb, -18.0f, 15.0f, "%.1f dB");
         renderTooltipWithDelay(loc.get("calib.tip.top_shelf").c_str(), deltaTimeSeconds);
 
-        changed |= ImGui::SliderFloat(loc.get("calib.param.bottom_shelf").c_str(), &profile.bottomShelfGainDb, -18.0f, 15.0f, "%.1f dB");
+        changed |= RenderFullWidthSliderFloat(loc.get("calib.param.bottom_shelf"), "##BottomShelf", &profile.bottomShelfGainDb, -18.0f, 15.0f, "%.1f dB");
         renderTooltipWithDelay(loc.get("calib.tip.bottom_shelf").c_str(), deltaTimeSeconds);
 
         if (changed)
@@ -436,7 +472,9 @@ namespace MaxDoF::Game::UI
         };
 
         int currentDof = static_cast<int>(scene.getDofTrialMode());
-        if (ImGui::Combo(loc.get("calib.dof.label").c_str(), &currentDof, dofItems, 10))
+        ImGui::TextWrapped("%s", loc.get("calib.dof.label").c_str());
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::Combo("##DofModeCombo", &currentDof, dofItems, 10))
             scene.setDofTrialMode(static_cast<CalibrationScene::DofTrialMode>(currentDof));
         renderTooltipWithDelay(loc.get("calib.tip.dof_mode").c_str(), deltaTimeSeconds);
 

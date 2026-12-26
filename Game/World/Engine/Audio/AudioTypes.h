@@ -36,7 +36,7 @@ namespace MaxDoF::Game::World::Engine::Audio
         static constexpr float  cLaunchMinDist      = 0.7f;   // Радиус полной громкости выстрела (м)
         static constexpr float  cLaunchGain         = 0.30f;  // Усиление синтезатора выстрела
         static constexpr float  cEngineMinDist      = 1.0f;   // Радиус полной громкости двигателя (м)
-        static constexpr float  cEngineGain         = 0.15f;  // Усиление синтезатора двигателя
+        static constexpr float  cEngineGain         = 0.02f;  // Усиление синтезатора двигателя
         static constexpr float  cBuoyPingMinDist    = 2.0f;   // Радиус полной громкости внешнего пинга буя (м)
         static constexpr float  cBuoyPingGain       = 1.0f;   // Усиление внешнего пинга буя (с эхом)
         static constexpr float  cBuoyRadioGain      = 0.1f;  // Фиксированная тихая громкость радиопинга в наушниках
