@@ -503,6 +503,7 @@ namespace MaxDoF::Common::World::Engine
     {
 #ifdef MAXDOF_CLIENT_BUILD
         mAudioSystem.ClearWorld();
+        mAudioSystem.StopCalibrationSound();
 #endif
 
         std::vector<JPH::uint32> indices;

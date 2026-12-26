@@ -143,7 +143,46 @@ namespace MaxDoF::Common::World::Engine
         void setReflectionBoost(float boost) { mAudioSystem.SetReflectionBoost(boost); }
         void setTranslator(std::function<const std::string&(const std::string&)> fn)
         { mTranslateFn = std::move(fn); }
-        
+
+        void setCalibrationSoundPosition(const JPH::RVec3& worldPos)
+        {
+            mAudioSystem.SetCalibrationSoundPosition({ worldPos.GetX(), worldPos.GetY(), worldPos.GetZ() });
+        }
+
+        void setCalibrationSoundParam(const std::string& paramName, float value)
+        {
+            mAudioSystem.SetCalibrationSoundParam(paramName, value);
+        }
+
+        void setCalibrationIgnoreDistanceAndEcho(bool ignoreDistanceAndEcho)
+        {
+            mAudioSystem.SetCalibrationIgnoreDistanceAndEcho(ignoreDistanceAndEcho);
+        }
+
+        void setHrtfProfile(const Game::World::Engine::Audio::Hrtf::Profile& profile)
+        {
+            mAudioSystem.SetHrtfProfile(profile);
+        }
+
+        void startCalibrationSound
+        (
+            Game::World::Engine::Audio::Sounds sound,
+            const JPH::RVec3& worldPos,
+            bool ignoreDistanceAndEcho
+        )
+        {
+            mAudioSystem.StartCalibrationSound(
+                sound,
+                { worldPos.GetX(), worldPos.GetY(), worldPos.GetZ() },
+                ignoreDistanceAndEcho
+            );
+        }
+
+        void stopCalibrationSound()
+        {
+            mAudioSystem.StopCalibrationSound();
+        }
+
         void StopSound(const JPH::RVec3& position, Game::World::Engine::Audio::Sounds);
 #endif
         const std::string& tr(const std::string& key) const
