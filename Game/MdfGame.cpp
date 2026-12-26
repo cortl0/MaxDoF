@@ -182,13 +182,27 @@ namespace MaxDoF::Game
 
         mScene->CreateScene();
         mTextOverlayManager.setSceneObjectivesKey( mScene->GetObjectivesLocalizationKey() );
-        mScene->GetShip().connectCameraToShip( mGraphicsSystem->getCamera() );
-        connectControllerToShip();
+
+        const bool isCalibration = ( selection == UI::Menu::SceneSelection::CalibrationScene );
+        if( isCalibration )
+        {
+            auto *calibrationScene = static_cast<Common::World::Scenes::CalibrationScene *>( mScene.get() );
+            calibrationScene->attachCamera( mGraphicsSystem->getCamera() );
+            mCalibrationWindow.resetState();
+            mCalibrationUiOpen = true;
+        }
+        else
+        {
+            mScene->GetShip().connectCameraToShip( mGraphicsSystem->getCamera() );
+            connectControllerToShip();
+        }
 
         mState = GameState::InGame;
-        mMenuRenderer.setActive( false );
-        mMenuRenderer.renderEmptyFrameIfNeeded();
-        mGraphicsSystem->getWindowManager().setRelativeMouseMode( true );
+        mMenuRenderer.setActive( isCalibration );
+        if( !isCalibration )
+            mMenuRenderer.renderEmptyFrameIfNeeded();
+        mGraphicsSystem->getWindowManager().setRelativeMouseMode( !isCalibration );
+
         SDL_PumpEvents();
         SDL_GetRelativeMouseState( nullptr, nullptr );
         mIgnoreNextMouseMotion = true;
@@ -442,6 +456,43 @@ namespace MaxDoF::Game
             }
         }
 
+        if (mCurrentSceneSelection == UI::Menu::SceneSelection::CalibrationScene)
+        {
+            auto* calibrationScene = static_cast<Common::World::Scenes::CalibrationScene*>(mScene.get());
+            if (mCalibrationUiOpen)
+            {
+                data.mouse_dx = 0.0f;
+                data.mouse_dy = 0.0f;
+            }
+
+            if (!mExitConfirmOpen)
+            {
+                mCalibrationWindow.render(
+                    mMenuRenderer,
+                    *calibrationScene,
+                    mLocalizationManager,
+                    mCalibrationUiOpen,
+                    timeSinceLast
+                );
+            }
+
+            if (const auto& window = mGraphicsSystem->getRenderWindow())
+            {
+                const Ogre::uint32 height = window->getHeight();
+                if (height > 0)
+                {
+                    mWorldManager.getGraphics().getTextOverlayManager()
+                        .updateLayout(static_cast<float>(height));
+                }
+            }
+
+            calibrationScene->applyControlInput(timeSinceLast, data, mMouseSensitivity);
+            mWorldManager.update(timeSinceLast, mScene->GetShip().getEntity().physId);
+            mScene->Update(timeSinceLast);
+            mWorldManager.getGraphics().getTextOverlayManager().updateChat(timeSinceLast);
+            return;
+        }
+
         if (!mScene->GetShip().isAlive())
         {
             data = World::Ships::ControllerData{};
@@ -515,6 +566,31 @@ namespace MaxDoF::Game
             return false;
         }
 
+        if (mState == GameState::InGame && mCurrentSceneSelection == UI::Menu::SceneSelection::CalibrationScene)
+        {
+            auto* calibrationScene = static_cast<Common::World::Scenes::CalibrationScene*>(mScene.get());
+            if (mCalibrationUiOpen)
+            {
+                mMenuRenderer.processEvent(evt);
+                if (evt.type == SDL_KEYUP)
+                    return keyReleased(evt.key);
+                return false;
+            }
+
+            if (evt.type == SDL_KEYUP &&
+                calibrationScene->getBlindTrialMetrics().active &&
+                (evt.key.keysym.scancode == SDL_SCANCODE_RETURN || evt.key.keysym.scancode == SDL_SCANCODE_SPACE))
+            {
+                calibrationScene->confirmBlindTrialAim();
+                mCalibrationUiOpen = true;
+                mKeyboardController.reset();
+                mMouseController.reset();
+                if (mGraphicsSystem)
+                    mGraphicsSystem->getWindowManager().setRelativeMouseMode(false);
+                return false;
+            }
+        }
+
         switch( evt.type )
         {
             case SDL_KEYDOWN:
@@ -556,6 +632,19 @@ namespace MaxDoF::Game
         }
         else if( arg.keysym.scancode == SDL_SCANCODE_TAB )
         {
+            if (mCurrentSceneSelection == UI::Menu::SceneSelection::CalibrationScene)
+            {
+                mCalibrationUiOpen = !mCalibrationUiOpen;
+                mKeyboardController.reset();
+                mMouseController.reset();
+                if (mGraphicsSystem)
+                {
+                    mGraphicsSystem->getWindowManager().setRelativeMouseMode(!mCalibrationUiOpen);
+                    if (!mCalibrationUiOpen)
+                        mIgnoreNextMouseMotion = true;
+                }
+                return false;
+            }
             toggleBuoySelector();
             return false;
         }

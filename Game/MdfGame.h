@@ -21,6 +21,7 @@
 #include "Game/Core/Input/MouseController.h"
 #include "Game/System/Settings/SettingsManager.h"
 #include "Game/UI/BuoySelectorWindow.h"
+#include "Game/UI/CalibrationWindow.h"
 #include "Game/UI/ConfirmDialogWindow.h"
 #include "Game/UI/TextOverlayManager.h"
 #include "Game/UI/Menu/ImGuiMenuRenderer.h"
@@ -41,6 +42,8 @@ namespace MaxDoF::Game
         bool mQuitRequested{ false };
         bool mBuoySelectorOpen{ false };
         UI::BuoySelectorWindow mBuoySelectorWindow;
+        bool mCalibrationUiOpen{ true };
+        UI::CalibrationWindow mCalibrationWindow;
         UI::Menu::SceneSelection mCurrentSceneSelection{ UI::Menu::SceneSelection::QuestScene };
         bool mExitConfirmOpen{ false };
         float mMouseSensitivity{ 1.0f };
